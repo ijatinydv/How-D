@@ -30,3 +30,16 @@ def test_one_long_change_keeps_its_full_interval():
     assert [(e.start_ms, e.end_ms) for e in events] == [
         (0, 3000), (3000, 6000), (6000, 6500),
     ]
+
+
+def test_bridge_between_overlapping_changes_respects_total_span():
+    events = group_changes([Change(0, 2800, (0,)), Change(2000, 4500, (2,)),
+                            Change(2400, 2600, (1,))])
+    assert all(e.end_ms - e.start_ms <= 3000 for e in events)
+    assert max(e.end_ms for e in events) == 4500
+
+
+def test_full_grid_and_row_boundary():
+    full = tuple(range(80 * 45))
+    assert group_changes([Change(0, 200, full)])[0].cells == full
+    assert len(group_changes([Change(0, 200, (79, 80))])) == 2

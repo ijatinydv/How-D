@@ -15,14 +15,17 @@ class Event:
     uncertain: bool = False
 
 
+def _neighbors(cell: int, cols: int):
+    row, col = divmod(cell, cols)
+    for y in range(max(0, row - 1), row + 2):
+        for x in range(max(0, col - 1), min(cols, col + 2)):
+            yield y * cols + x
+
+
 def _touches(left: set[int], right: set[int], cols: int) -> bool:
-    for a in left:
-        ay, ax = divmod(a, cols)
-        for b in right:
-            by, bx = divmod(b, cols)
-            if abs(ax - bx) <= 1 and abs(ay - by) <= 1:
-                return True
-    return False
+    if len(left) > len(right):
+        left, right = right, left
+    return any(n in right for cell in left for n in _neighbors(cell, cols))
 
 
 def _components(cells: tuple[int, ...], cols: int) -> list[set[int]]:
@@ -33,7 +36,7 @@ def _components(cells: tuple[int, ...], cols: int) -> list[set[int]]:
         frontier = list(part)
         while frontier:
             cell = frontier.pop()
-            neighbors = {other for other in remaining if _touches({cell}, {other}, cols)}
+            neighbors = remaining.intersection(_neighbors(cell, cols))
             remaining -= neighbors
             part |= neighbors
             frontier.extend(neighbors)
@@ -70,6 +73,9 @@ def group_changes(
                        _touches(set(event.cells), component, cols)]
             if matches:
                 start = min(e.start_ms for e in matches)
+                # Pairwise checks cannot bound a union when a short edit
+                # connects two overlapping events with different end times.
+                matches = [e for e in matches if e.end_ms - start <= max_event_ms]
                 end = max([end] + [e.end_ms for e in matches])
                 cells = component.union(*(set(e.cells) for e in matches))
                 active = [e for e in active if e not in matches]
