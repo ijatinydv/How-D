@@ -4,6 +4,7 @@ import { withContext } from "../search/context";
 import { buildIndex } from "../search/query";
 import { playlist, type Clip } from "../search/playlist";
 import { CanvasOverlay } from "../selection/CanvasOverlay";
+import { YoutubePanel } from "./YoutubePanel";
 import { History, moments } from "./History";
 import { createController, type Playback } from "./controller";
 
@@ -19,7 +20,7 @@ const presets: Record<string, [string, Canvas][]> = {
   calibration: [["Left mark",[.14,.3,.065,.065]],["Right mark",[.765,.58,.065,.065]]],
 };
 
-export default function Player({lesson, title}: {lesson: Lesson; title: string}) {
+export default function Player({lesson, title, youtubeId}: {lesson: Lesson; title: string; youtubeId?:string}) {
   const {media, events} = lesson;
   const video = useRef<HTMLVideoElement>(null);
   const controller = useRef<ReturnType<typeof createController> | null>(null);
@@ -32,6 +33,7 @@ export default function Player({lesson, title}: {lesson: Lesson; title: string})
   const [time, setTime] = useState(0);
   const [source, setSource] = useState(false);
   const [speed, setSpeed] = useState(1);
+  const [external,setExternal] = useState(false);
   const [history,setHistory] = useState(false);
   const [broken, setBroken] = useState(false);
   const [posterMissing, setPosterMissing] = useState(false);
@@ -45,7 +47,7 @@ export default function Player({lesson, title}: {lesson: Lesson; title: string})
   const hasContext = expanded.length > selected.length;
   const visible = includeContext ? expanded : selected;
   const clips = useMemo(() => playlist(visible, media.durationMs), [visible, media.durationMs]);
-  const included = clips.filter(c => !excluded.has(c.startMs));
+  const included = useMemo(()=>clips.filter(c => !excluded.has(c.startMs)),[clips,excluded]);
   const enabledIds = new Set(included.flatMap(c => c.eventIds));
   const edits = selected.filter(e => enabledIds.has(e.id));
   const duration = included.reduce((sum, c) => sum + c.endMs - c.startMs, 0);
@@ -67,6 +69,7 @@ export default function Player({lesson, title}: {lesson: Lesson; title: string})
   }, []);
 
   function reset() {
+    setExternal(false);
     setHistory(false);
     controller.current?.stop();
     setStatus("idle");
@@ -92,6 +95,7 @@ export default function Player({lesson, title}: {lesson: Lesson; title: string})
   }
 
   function play(fromSource: boolean, index = 0, startMs = 0) {
+    setExternal(false);
     setHistory(false);
     setSource(fromSource);
     video.current!.playbackRate = speed;
@@ -170,6 +174,13 @@ export default function Player({lesson, title}: {lesson: Lesson; title: string})
               onClick={() => select(region)}>{name}</button>)}
             {box && <button onClick={() => select(null)} className="ml-auto p-2 text-muted underline">Clear selection</button>}
           </div>
+          {youtubeId && included.length>0 && (external ?
+            <YoutubePanel id={youtubeId} duration={media.durationMs} clips={included} close={reset} /> :
+            <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-line bg-white p-3">
+              <button className="rounded-lg border border-line px-3 py-2 text-sm font-semibold"
+                onClick={()=>{reset(); setExternal(true);}}>Load YouTube</button>
+              <p className="flex-1 text-xs text-muted">Connects to YouTube and shares browser data. Clip timing may vary.</p>
+            </div>)}
         </div>
         <aside className="rounded-2xl border border-line bg-white p-5 shadow-sm">
           <h2 className="text-xl font-bold tracking-tight">Your lesson</h2>
