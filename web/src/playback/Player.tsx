@@ -4,6 +4,7 @@ import { withContext } from "../search/context";
 import { buildIndex } from "../search/query";
 import { playlist, type Clip } from "../search/playlist";
 import { CanvasOverlay } from "../selection/CanvasOverlay";
+import { History, moments } from "./History";
 import { createController, type Playback } from "./controller";
 
 function clock(ms: number) {
@@ -31,6 +32,7 @@ export default function Player({lesson, title}: {lesson: Lesson; title: string})
   const [time, setTime] = useState(0);
   const [source, setSource] = useState(false);
   const [speed, setSpeed] = useState(1);
+  const [history,setHistory] = useState(false);
   const [broken, setBroken] = useState(false);
   const [posterMissing, setPosterMissing] = useState(false);
   const find = useMemo(() => buildIndex(lesson), [lesson]);
@@ -44,6 +46,8 @@ export default function Player({lesson, title}: {lesson: Lesson; title: string})
   const visible = includeContext ? expanded : selected;
   const clips = useMemo(() => playlist(visible, media.durationMs), [visible, media.durationMs]);
   const included = clips.filter(c => !excluded.has(c.startMs));
+  const enabledIds = new Set(included.flatMap(c => c.eventIds));
+  const edits = selected.filter(e => enabledIds.has(e.id));
   const duration = included.reduce((sum, c) => sum + c.endMs - c.startMs, 0);
   const active = status === "playing" || status === "seeking";
   const selecting = status === "idle";
@@ -63,6 +67,7 @@ export default function Player({lesson, title}: {lesson: Lesson; title: string})
   }, []);
 
   function reset() {
+    setHistory(false);
     controller.current?.stop();
     setStatus("idle");
     setTime(0);
@@ -87,6 +92,7 @@ export default function Player({lesson, title}: {lesson: Lesson; title: string})
   }
 
   function play(fromSource: boolean, index = 0, startMs = 0) {
+    setHistory(false);
     setSource(fromSource);
     video.current!.playbackRate = speed;
     if (fromSource) controller.current?.start([{startMs, endMs:media.durationMs, eventIds:[]}]);
@@ -117,14 +123,16 @@ export default function Player({lesson, title}: {lesson: Lesson; title: string})
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_330px]">
         <div className="min-w-0">
           <div className="overflow-hidden rounded-2xl bg-ink shadow-sm">
-            <div className="relative aspect-video bg-black">
+            <div className={"relative aspect-video bg-black" + (history ? " mb-16" : "")}>
               <video ref={video} src={media.src} playsInline preload="metadata"
                 aria-label="Original recording" className="absolute inset-0 h-full w-full"
                 onError={() => { reset(); setBroken(true); }}
                 onTimeUpdate={e => setTime(e.currentTarget.currentTime*1000)} />
               {showPoster && <img alt="Finished frame" className="absolute inset-0 h-full w-full object-contain"
                 src={media.poster} onError={() => setPosterMissing(true)} />}
-              <CanvasOverlay lesson={lesson} box={playingControl || source ? null : box} onSelect={select} />
+              {history && box && showPoster ?
+                <History box={box} media={media} times={moments(edits,media.durationMs)} /> :
+                <CanvasOverlay lesson={lesson} box={playingControl || source ? null : box} onSelect={select} />}
             </div>
             <div className="px-4 py-4 text-white sm:px-5">
               <div aria-label="Matching moments on source timeline" className="relative mb-4 h-1.5 rounded bg-white/20">
@@ -143,6 +151,11 @@ export default function Player({lesson, title}: {lesson: Lesson; title: string})
                   onChange={e => {const rate = Number(e.target.value); setSpeed(rate); video.current!.playbackRate = rate;}}>
                   {[0.5,1,1.5].map(n => <option className="text-ink" key={n} value={n}>{n}×</option>)}
                 </select>
+                {!!edits.length && !posterMissing && !broken &&
+                  <button aria-pressed={history} className="text-sm underline"
+                    onClick={() => {reset(); setHistory(!history);}}>
+                    {history ? "Close history" : "Region history"}
+                  </button>}
                 {!selecting && <button className="text-sm underline" onClick={reset}>Final frame</button>}
               </div>
             </div>
