@@ -21,3 +21,11 @@ ffprobe -v error -show_entries stream=codec_name,width,height,avg_frame_rate:for
 Review first, middle and final frames. Re-record if the canvas shifts. Check that deliberate changes remain visible for at least 600 ms. Log missing steps or speedups explicitly.
 
 Run .venv/Scripts/python.exe scripts/calibration.py for the 20-second synthetic control. Its original geometric shapes use no external assets. The entire frame is the canvas. The script checks two permanent marks and a brief cursor flash.
+
+## Phase 4 fixture provenance
+
+Run `node scripts/demo_media.cjs` after installing web dependencies and Chrome. It renders three original synthetic SVG sequences using geometric shapes and system text. Each clip is a fixed 60-second 1280×720 canvas at 30 fps, without camera footage, third-party illustrations, personal information or audio. The frames are staged layer changes, not recordings of a real creator. Use them for reproducible development and identify them as synthetic when presenting.
+
+The boxes and timestamps in fixtures/annotations were labeled from the scripted sequences before tuning. Run `python -m pytest engine/tests/test_demo_media.py` against the generated MP4s to check all nine targets and three unchanged controls without the engine detector. Missing recordings skip the corresponding check. Keep annotations out of production queries. Real creator footage and user evaluation remain release checks.
+
+External processing is separate from local generation. Keep per-run authorization in the local project ledger. Generating a clip does not grant blanket upload approval.
