@@ -22,3 +22,14 @@ it("rejects malformed lessons and ambiguous catalog entries", async () => {
   respond([entry,entry]);
   await expect(getCatalog()).rejects.toThrow();
 });
+
+it("accepts legacy catalogs and validates unique video mappings",async ()=>{
+  const old = {id:"a",title:"One",manifest:"a.json"};
+  const mapped = {...old,id:"b",youtubeId:"A_1234-5678"};
+  respond([old,mapped]);
+  expect(await getCatalog()).toEqual([old,mapped]);
+  for(const youtubeId of [null, "bad", mapped.youtubeId]){
+    respond([{...old,youtubeId},mapped]);
+    await expect(getCatalog()).rejects.toThrow();
+  }
+});

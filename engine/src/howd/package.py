@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import re
 import json
 import os
 from pathlib import Path
@@ -61,6 +63,21 @@ def inspect(manifest: Path) -> dict:
     return {"id": lesson.id, "category": lesson.category,
             "durationMs": lesson.media.durationMs, "events": len(lesson.events),
             "manifest": str(Path(manifest))}
+
+
+def youtube_mapping(config: dict, source: Path, others: list[dict]) -> dict[str, str]:
+    if "youtube" not in config:
+        return {}
+    mapping = config["youtube"]
+    video_id = mapping.get("id") if isinstance(mapping, dict) else None
+    if not isinstance(video_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]{11}", video_id):
+        raise ValueError("Invalid YouTube video ID")
+    if any(item.get("youtubeId") == video_id for item in others):
+        raise ValueError("Duplicate YouTube video ID")
+    with source.open("rb") as stream:
+        if hashlib.file_digest(stream, "sha256").hexdigest() != mapping.get("sourceSha256"):
+            raise ValueError("Recheck the YouTube mapping against this source")
+    return {"youtubeId": video_id}
 
 
 def build(lesson_id: str, *, recordings: Path = RECORDINGS,
@@ -129,7 +146,9 @@ def build(lesson_id: str, *, recordings: Path = RECORDINGS,
             raise ValueError("catalog must be an array")
         entry = {"id": lesson_id, "title": title,
                  "manifest": f"{lesson_id}/{final.name}/lesson.json"}
-        catalog = [item for item in catalog if item.get("id") != lesson_id] + [entry]
+        catalog = [item for item in catalog if item.get("id") != lesson_id]
+        entry.update(youtube_mapping(config, source, catalog))
+        catalog.append(entry)
         final.parent.mkdir(parents=True, exist_ok=True)
         os.replace(staging, final)
         staging = None

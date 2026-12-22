@@ -1,7 +1,8 @@
+import { validId } from "./youtube";
 import type { Lesson } from "./types";
 import { validateLesson } from "./validate";
 
-export interface CatalogEntry { id: string; title: string; manifest: string }
+export interface CatalogEntry { id: string; title: string; manifest: string; youtubeId?: string }
 
 function lessonPath(path: string): string {
   if (!path || path.startsWith("/") || path.includes("\\") || path.includes(":") || path.includes("?") || path.includes("#") || path.split("/").some(part => !part || part === "." || part === "..")) {
@@ -27,7 +28,13 @@ export async function getCatalog(): Promise<CatalogEntry[]> {
   }
   if (new Set(input.map(entry => entry.id)).size !== input.length ||
       input.some(entry => !entry.id.trim() || !entry.title.trim())) throw new Error("Invalid catalog entries");
-  return input.map(entry => ({ id: entry.id, title: entry.title, manifest: lessonPath(entry.manifest) }));
+  const mapped = input.filter(entry => entry.youtubeId !== undefined);
+  if (mapped.some(entry => !validId(entry.youtubeId)) ||
+      new Set(mapped.map(entry => entry.youtubeId)).size !== mapped.length) {
+    throw new Error("Invalid YouTube mapping");
+  }
+  return input.map(entry => ({ id: entry.id, title: entry.title, manifest: lessonPath(entry.manifest),
+    ...(entry.youtubeId ? {youtubeId:entry.youtubeId} : {}) }));
 }
 
 export async function loadLesson(manifest: string): Promise<Lesson> {
