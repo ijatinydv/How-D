@@ -55,6 +55,12 @@ npm.cmd --prefix web run test:e2e
 
 Choose Portrait in layers, select Eye and open **Region history**. Drag the slider or use the arrow keys to step through historical crops over the finished frame. **Play lesson** returns to the recording. Enable **Show base layers** to include the early fills.
 
+## YouTube playback
+
+Paste a linked YouTube watch or youtu.be URL into **YouTube link** and choose **Find lesson**. Select a region, choose **Load YouTube**, then **Play clips on YouTube**. The catalog lookup runs locally. Loading the embed contacts YouTube.
+
+The included synthetic recordings have no linked uploads. Only recordings with a [verified creator mapping](docs/recording-guide.md#link-an-indexed-youtube-video) can use this player. Unrecognized links leave the current lesson available.
+
 ## Development
 
 - [Recording guide](docs/recording-guide.md) covers the three demonstration videos.

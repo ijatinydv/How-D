@@ -33,3 +33,7 @@ Label assistance alone leaves timestamps and cells unchanged, so its row reuses 
 ## Browser measurements
 
 Windows, Intel Core i5-1155G7, Chrome 159.0.8154.113, local production export. Run `npm.cmd --prefix web run test:e2e` after building. The full 11-test run recorded **3.5 ms p95** across 30 portrait preset clicks after three warmups (nearest rank 29). Timing starts at a programmatic click and ends at the selected button's DOM update, excluding paint. One warm Eye lesson took **22.1 ms** from click to the video playing event. Network hosting, cold start and YouTube latency remain unmeasured.
+
+## Phase 6.5 verification
+
+The offline regression run passed 52 Python tests, 35 Vitest tests and 14 Chrome journeys. Three browser journeys injected a simulated IFrame API and test catalog mapping. They covered local resolution, opt-in, mobile layout, clip exclusion, blocked playback, cancellation, retry and recovery after an embed error. Fake-clock checks exercised end boundaries and drift handling. No authorized matching upload was available. Real playback, YouTube timing drift and browser permissions on a deployed origin remain unverified.
