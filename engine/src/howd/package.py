@@ -12,7 +12,8 @@ from uuid import uuid4
 import cv2
 from .categories.art import ArtProfile
 from .categories.ui import DesignProfile
-from .categories.base import Profile, apply_review
+from .categories.math_board import BoardProfile, write_ink
+from .categories.base import apply_review
 from .contracts import Lesson, check_rect
 from .ingest import normalize, samples
 from .vision.changes import detect
@@ -49,7 +50,7 @@ def validate(manifest: Path) -> Lesson:
     """Validate the contract and assets referenced by a manifest."""
     manifest = Path(manifest)
     lesson = Lesson.model_validate_json(manifest.read_text(encoding="utf-8"))
-    for asset in (lesson.media.src, lesson.media.poster):
+    for asset in [lesson.media.src, lesson.media.poster, *(e.thumbnail for e in lesson.events if e.thumbnail)]:
         if not (manifest.parent / asset).is_file():
             raise ValueError(f"Missing package asset: {asset}")
     return lesson
@@ -104,12 +105,16 @@ def build(lesson_id: str, *, recordings: Path = RECORDINGS,
                 controls = group_changes(detect(panel_frames, noise_floor=30),
                                          duration_ms=info.duration_ms)
             profile = DesignProfile(controls)
+        elif category == "math_board":
+            profile = BoardProfile(config.get("blocks"), config.get("operationBands", []), canvas)
         else:
-            profile = ArtProfile() if category == "art" else Profile("board_step")
+            profile = ArtProfile()
         events = profile.describe(grouped, info.duration_ms)
         review = configs.parent / "overrides" / f"{lesson_id}.json"
         if review.is_file() and not unreviewed:
             events = apply_review(events, source, _json(review))
+        if category == "math_board":
+            write_ink(staging, events)
         document = {"version": 1, "id": lesson_id, "category": category,
                     "media": {"src": "source.mp4", "poster": "poster.webp",
                               "width": info.width, "height": info.height,

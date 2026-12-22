@@ -2,7 +2,7 @@
 
 **Goal** — Select a detail in a finished drawing, interface or equation and watch a short, ordered lesson assembled from the original footage. Every explanation links to a visible source moment. The viewer can change selections without another upload or model call.
 
-**Status** — Proposed design, 22 December 2026. The Python indexer, Next.js player and Phase 4 art review workflow are implemented. Cross-region context and interactive history remain planned. This document describes the target design, budgets and tests. No runtime, benchmark results or hosting are assumed.
+**Status** — Proposed design, 22 December 2026. The Python indexer and Next.js player support reviewed art, design panel and equation examples through Phase 5. Interactive history remains planned. This document describes the target design, budgets and tests. No runtime, benchmark results or hosting are assumed.
 
 **Architecture** — A local Python command processes each recording once into a portable lesson package. A statically exported Next.js App Router application searches it in the browser and plays excerpts from a single source video. Category-specific rules attach context to visual changes. The same package contract can later connect a hosted upload worker to the player.
 
@@ -174,6 +174,14 @@ Each profile defines canvas rules, change thresholds, context candidates, a labe
 | Mathematics | Digital whiteboard, dark ink, one new equation per line, no scrolling or erasing. Group strokes by overlapping vertical bands and reading order. | Select a final line to find direct strokes. Suggest prior rows in the same column and derivation block. Use cropped line images as evidence. Show a toggle for previous steps. | Separate adjacent examples by marked blocks or whitespace. If notation is uncertain, show original ink. Human-check all transcriptions. Never present inferred algebra as captured footage. |
 
 **Acceptance examples.** The eye lesson includes the late highlight and excludes hair-only work. The button lesson includes its verified radius adjustment and excludes an unrelated panel action. Selecting the last line of 2x + 6 = 14 → 2x = 8 → x = 4 offers the previous two lines without pulling in a neighboring example. Each category also needs a second selectable target and a blank-area test.
+
+### 6.1 Reviewed context in Phase 5
+
+The design profile analyzes the normalized panel separately from the selectable canvas. Only the preceding four seconds qualify for candidate controls. A simultaneous change to all four corners of a previously solid rectangular fill is indexed across the component so a center click finds the rounding. This heuristic assumes stable positions. The player removes the selection mask during a control clip.
+
+Math configs declare disjoint blocks in canvas-relative coordinates and optional operationBands as vertical start/end fractions. Only changes inside those blocks are indexed. Simultaneous fragments sharing a vertical band merge inside each block. An earlier row directly above the new row becomes a candidate. The manifest stores the full-frame crop, a WebP thumbnail of actual ink and a boardRole of equation or operation. Unreadable steps retain an image without an inferred transcription.
+
+In the reviewed override, prerequisites contains IDs of approved earlier candidates. Both endpoints must be reviewed. Playback includes only author-verified links, deduplicates shared steps and orders by time. The player traverses two hops for design and the earlier chain for math, capped at 12 unique prerequisites. Toggle controls return to the source selection and stop active playback. These profiles require neither inference nor new API credentials.
 
 ## 7. Browser mechanics
 

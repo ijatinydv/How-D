@@ -106,3 +106,31 @@ test("button replays the full properties panel and omits unrelated settings", as
   await page.getByRole("button",{name:"Title", exact:true}).click();
   await expect(radius).toHaveCount(0);
 });
+
+test("equation prerequisites respect columns, show ink and switch off", async ({page}) => {
+  await page.goto("/");
+  await page.getByLabel("Recording", {exact:true}).selectOption("equation");
+  const frame = page.getByRole("button",{name:/Select an area/});
+  const bounds = (await frame.boundingBox())!;
+  await frame.click({position:{x:bounds.width*.125,y:bounds.height*.81}});
+  await expect(page.getByText("Previous equation",{exact:true})).toHaveCount(2);
+  await expect(page.getByText("Operation",{exact:true})).toHaveCount(2);
+  await expect(page.getByRole("checkbox")).toHaveCount(5);
+  const ink = page.getByAltText("Original board notation");
+  await expect(ink).toHaveCount(5);
+  await expect.poll(() => ink.evaluateAll(images => images.every(img => (img as HTMLImageElement).naturalWidth > 0))).toBe(true);
+  await expect(page.getByText(/3y|y = 5/)).toHaveCount(0);
+  await page.getByRole("button",{name:"Hide previous steps"}).click();
+  await expect(page.getByRole("checkbox")).toHaveCount(1);
+  await expect(page.getByText(/x = 4/)).toBeVisible();
+  await page.getByRole("button",{name:"Play lesson"}).click();
+  await expect.poll(()=>page.locator("video").evaluate((v:HTMLVideoElement)=>v.currentTime)).toBeGreaterThan(50);
+  await page.getByRole("button",{name:"Show previous steps"}).click();
+  await expect(page.getByRole("checkbox")).toHaveCount(5);
+  await page.getByRole("button",{name:"Solve y",exact:true}).click();
+  await expect(page.getByText(/y = 5/)).toBeVisible();
+  await expect(page.getByText(/2x|x = 4/)).toHaveCount(0);
+  await expect(page.getByText("Previous equation",{exact:true})).toHaveCount(2);
+  await page.getByRole("button",{name:"First row",exact:true}).click();
+  await expect(page.getByRole("checkbox")).toHaveCount(1);
+});

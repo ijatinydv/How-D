@@ -43,3 +43,9 @@ it("counts unique dependencies toward the limit, preserving direct hits", () => 
   const root = event("root", 400, [link("0"),...earlier.map(e=>link(e.id))]);
   expect(withContext(lesson([root,...earlier]),[root])).toHaveLength(13);
 });
+
+it("includes the full verified derivation on a math board", () => {
+  const events = Array.from({length:5},(_,i)=>event(String(i),100*i+10,i ? [link(String(i-1))] : []));
+  const board: Lesson = {...lesson(events),category:"math_board"};
+  expect(withContext(board,[events[4]])).toEqual(events);
+});

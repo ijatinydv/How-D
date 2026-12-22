@@ -96,3 +96,44 @@ def test_button_lesson_excludes_font_change(tmp_path):
     assert settings[0].kind == "control" and not settings[0].cells
     assert "44" in settings[0].label
     assert all("font" not in e.label.lower() for e in hits + settings)
+
+
+def test_board_groups_same_row_without_crossing_columns():
+    from howd.categories.math_board import BoardProfile
+    profile = BoardProfile(blocks=[[0,0,.5,1],[.5,0,.5,1]])
+    events = [Event(100,300,(4,6,48)), Event(1000,1200,(80*6+4,80*6+52))]
+    records = profile.describe(events, 2000)
+    assert len(records) == 4
+    assert records[0]["cells"] == [4,6]
+    assert [row["links"][0]["targetId"] for row in records[2:]] == ["e1","e2"]
+    assert all(row["label"] == "Recorded notation" for row in records)
+    assert records[0]["crop"][0] + records[0]["crop"][2] <= .5
+
+
+def test_board_rejects_overlapping_blocks():
+    from howd.categories.math_board import BoardProfile
+    with pytest.raises(ValueError):
+        BoardProfile(blocks=[[0,0,.6,1],[.5,0,.5,1]])
+
+
+def test_reviewed_equations_include_only_their_own_rows_and_ink(tmp_path):
+    if not (ROOT / "fixtures/recordings/equation.mp4").exists():
+        pytest.skip("Generate the synthetic recordings first")
+    manifest = build("equation", lessons=tmp_path)
+    lesson = validate(manifest)
+    by_id = {e.id:e for e in lesson.events}
+    for final, times in [(51000,[3000,15000,27000,39000]),(55000,[9000,21000,33000,45000])]:
+        current = next(e for e in lesson.events if e.startMs == final)
+        assert current.boardRole == "equation"
+        for step, timestamp in enumerate(reversed(times)):
+            assert len(current.links) == 1
+            link = current.links[0]
+            assert link.origin == "author" and link.relation == "verified_context"
+            current = by_id[link.targetId]
+            assert current.startMs == timestamp
+            assert current.boardRole == ("operation" if step % 2 == 0 else "equation")
+        assert not current.links
+    for e in lesson.events:
+        assert e.crop and (manifest.parent/e.thumbnail).stat().st_size > 0
+        x, _, width, _ = e.crop
+        assert x >= .5 or x + width <= .5

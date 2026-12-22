@@ -3,6 +3,22 @@
     "Event": {
       "additionalProperties": false,
       "properties": {
+        "boardRole": {
+          "anyOf": [
+            {
+              "enum": [
+                "operation",
+                "equation"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Boardrole"
+        },
         "broad": {
           "default": false,
           "title": "Broad",

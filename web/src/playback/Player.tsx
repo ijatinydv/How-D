@@ -13,6 +13,7 @@ function clock(ms: number) {
 
 const presets: Record<string, [string, Canvas][]> = {
   portrait: [["Eye", [.4,.43,.075,.08]], ["Smile", [.46,.62,.08,.06]], ["Hair", [.315,.19,.06,.12]]],
+  equation: [["Solve x", [.07,.75,.18,.11]], ["Solve y", [.58,.75,.2,.11]], ["First row", [.07,.2,.32,.12]]],
   button: [["Button", [.235,.66,.28,.13]], ["Title", [.23,.455,.31,.057]], ["Footer", [.30,.80,.18,.05]]],
   calibration: [["Left mark",[.14,.3,.065,.065]],["Right mark",[.765,.58,.065,.065]]],
 };
@@ -198,8 +199,11 @@ export default function Player({lesson, title}: {lesson: Lesson; title: string})
                   <button className="flex-1 text-left text-sm font-semibold hover:text-accent aria-current:text-accent"
                     aria-current={activeClip === clip} disabled={!enabled || broken} onClick={() => play(false,included.indexOf(clip))}>
                     {prerequisite && <span className="mb-1 block text-xs font-bold text-accent">
-                      {prerequisite.kind === "control" ? "Panel setting" : "Previous step"}
+                      {prerequisite.kind === "control" ? "Panel setting" :
+                        prerequisite.boardRole === "operation" ? "Operation" : "Previous equation"}
                     </span>}
+                    {edits.map(edit => edit.thumbnail && <img key={edit.id} alt="Original board notation"
+                      className="my-1 max-h-11 max-w-full rounded object-contain" src={edit.thumbnail} />)}
                     {label === "Visible canvas change" ? "Edit "+String(i+1).padStart(2,"0") : label}
                     <span className="block text-xs font-normal text-muted">{((clip.endMs-clip.startMs)/1000).toFixed(1)}s · {credit}</span>
                   </button>

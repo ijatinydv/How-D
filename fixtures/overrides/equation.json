@@ -1,0 +1,85 @@
+{
+  "sourceSha256": "e136f8ca0b7e58a0fdea6c80680192c12754f849ce226fa0e02e6bf2d7b863fe",
+  "edits": {
+    "e1": {
+      "startMs": 3000,
+      "origin": "author",
+      "label": "Start with 2x + 6 = 14"
+    },
+    "e2": {
+      "startMs": 9000,
+      "origin": "author",
+      "label": "Start with 3y + 4 = 19"
+    },
+    "e3": {
+      "startMs": 15000,
+      "origin": "author",
+      "label": "Subtract 6 from both sides",
+      "prerequisites": [
+        "e1"
+      ]
+    },
+    "e4": {
+      "startMs": 21000,
+      "origin": "author",
+      "label": "Subtract 4 from both sides",
+      "prerequisites": [
+        "e2"
+      ]
+    },
+    "e5": {
+      "startMs": 27000,
+      "origin": "author",
+      "label": "Simplify to 2x = 8",
+      "prerequisites": [
+        "e3"
+      ]
+    },
+    "e6": {
+      "startMs": 33000,
+      "origin": "author",
+      "label": "Simplify to 3y = 15",
+      "prerequisites": [
+        "e4"
+      ]
+    },
+    "e8": {
+      "startMs": 39000,
+      "origin": "author",
+      "label": "Divide both sides by 2",
+      "prerequisites": [
+        "e5"
+      ]
+    },
+    "e9": {
+      "startMs": 45000,
+      "origin": "author",
+      "label": "Divide both sides by 3",
+      "prerequisites": [
+        "e6"
+      ]
+    },
+    "e10": {
+      "startMs": 51000,
+      "origin": "author",
+      "label": "Read the result x = 4",
+      "prerequisites": [
+        "e8"
+      ]
+    },
+    "e11": {
+      "startMs": 55000,
+      "origin": "author",
+      "label": "Read the result y = 5",
+      "prerequisites": [
+        "e9"
+      ]
+    }
+  },
+  "removals": {
+    "e7": {
+      "startMs": 34000,
+      "reason": "No scripted edit in this interval. Compression changes only."
+    }
+  }
+}

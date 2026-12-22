@@ -33,5 +33,11 @@ export async function getCatalog(): Promise<CatalogEntry[]> {
 export async function loadLesson(manifest: string): Promise<Lesson> {
   const url = lessonsUrl(manifest);
   const lesson = validateLesson(await fetchJson(url));
-  return { ...lesson, media: { ...lesson.media, src: new URL(lesson.media.src, url).pathname, poster: new URL(lesson.media.poster, url).pathname } };
+  const asset = (path: string) => new URL(path, url).pathname;
+  return {
+    ...lesson,
+    events: lesson.events.map(event => event.thumbnail
+      ? { ...event, thumbnail: asset(event.thumbnail) } : event),
+    media: { ...lesson.media, src: asset(lesson.media.src), poster: asset(lesson.media.poster) },
+  };
 }

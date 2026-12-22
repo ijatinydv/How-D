@@ -1,1 +1,8 @@
-{"category":"math_board","title":"Linear equations","canvas":[0,0,1,1],"synthetic":true}
+{
+  "category": "math_board",
+  "title": "Linear equations",
+  "canvas": [0, 0, 1, 1],
+  "synthetic": true,
+  "blocks": [[0, 0, 0.5, 1], [0.5, 0, 0.5, 1]],
+  "operationBands": [[0.35, 0.45], [0.60, 0.70]]
+}

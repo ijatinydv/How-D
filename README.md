@@ -18,6 +18,8 @@ npm.cmd --prefix web ci
 .\.venv\Scripts\python.exe -m howd.cli build --id calibration
 node scripts/demo_media.cjs
 .\.venv\Scripts\python.exe -m howd.cli build --id portrait
+.\.venv\Scripts\python.exe -m howd.cli build --id button
+.\.venv\Scripts\python.exe -m howd.cli build --id equation
 npm.cmd --prefix web run build
 npm.cmd --prefix web run dev
 ~~~
@@ -30,11 +32,17 @@ Open the address printed by Next.js. No API key is needed for the starter. The e
 
 Choose **Portrait in layers** and click the left eye or draw a rectangle over it. The checkboxes select which moments to keep. Play the clips, adjust speed, or open the original recording at a timestamp. **Final frame** returns to the poster. Keyboard users can focus the image and use arrows to move or Shift plus arrows to resize.
 
-The two example recordings are synthetic and have no narration. Matching uses observed visual changes on a fixed grid. The portrait includes reviewed Novita and author descriptions. Choose Eye to play the outline, iris, pupil and highlight, or include the two earlier base layers. Verified cross-region prerequisites are later work. Rebuild the export after changing the lesson catalog.
+All demo recordings are synthetic, without narration. They use a stationary canvas. Reviewed labels and links are tied to the source MP4 and event timestamps.
+
+- **Portrait in layers** — Pick Eye to see the outline, iris, pupil and highlight. Add the two earlier base layers if useful.
+- **Travel card** — Click the center of Explore now. The related radius setting plays at full frame. Hide related controls to watch only edits on the canvas.
+- **Linear equations** — Click x = 4 or y = 5. Inspect the original ink next to each step. Hide previous steps to isolate the result.
+
+Rebuild the export after changing the lesson catalog.
 
 ## Verification
 
-After building both example packages, run the following from the root. The Playwright tests start a temporary loopback server for the static export. For manual preview use npm.cmd --prefix web run preview on port 4173.
+After building all four packages, run the following from the root. The Playwright tests start a temporary loopback server for the static export. For manual preview use npm.cmd --prefix web run preview on port 4173.
 
 ~~~powershell
 .\.venv\Scripts\python.exe -m pytest -q engine/tests

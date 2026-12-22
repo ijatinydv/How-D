@@ -15,7 +15,7 @@ export function withContext(lesson: Lesson, hits: Event[]): Event[] {
   let traversed = 0;
   for (let i = 0; i < queue.length && traversed < 12; i++) {
     const { event, depth } = queue[i];
-    if (!event.reviewed || depth >= 2) continue;
+    if (!event.reviewed || (depth >= 2 && lesson.category !== "math_board")) continue;
     for (const link of event.links) {
       if (link.relation !== "verified_context" || link.origin !== "author") continue;
       const target = byId.get(link.targetId);
