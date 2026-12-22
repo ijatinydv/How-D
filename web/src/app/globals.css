@@ -1,1 +1,17 @@
 @import "tailwindcss";
+
+@theme {
+  --color-ink: #211f33;
+  --color-muted: #625f76;
+  --color-line: #dfdfe8;
+  --color-accent: #5342d9;
+  --color-paper: #f6f6fa;
+}
+
+body { background: var(--color-paper); color: var(--color-ink); font-family: Arial, Helvetica, sans-serif; }
+button:not(:disabled), select, input { cursor: pointer; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+button, select { transition: background-color .15s; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #8476ff; outline-offset: 2px; }
+video { object-fit: contain; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

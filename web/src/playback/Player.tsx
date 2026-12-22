@@ -1,0 +1,187 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { Canvas, Lesson } from "../lesson/types";
+import { buildIndex } from "../search/query";
+import { playlist, type Clip } from "../search/playlist";
+import { CanvasOverlay } from "../selection/CanvasOverlay";
+import { createController, type Playback } from "./controller";
+
+function clock(ms: number) {
+  const secs = Math.floor(ms / 1000);
+  return [Math.floor(secs / 60), secs % 60].map(n => String(n).padStart(2, "0")).join(":");
+}
+
+const presets: Record<string, [string, Canvas][]> = {
+  portrait: [["Eye", [.4,.43,.075,.08]], ["Smile", [.46,.62,.08,.06]], ["Hair", [.315,.19,.06,.12]]],
+  calibration: [["Left mark",[.14,.3,.065,.065]],["Right mark",[.765,.58,.065,.065]]],
+};
+
+export default function Player({lesson, title}: {lesson: Lesson; title: string}) {
+  const {media, events} = lesson;
+  const video = useRef<HTMLVideoElement>(null);
+  const controller = useRef<ReturnType<typeof createController> | null>(null);
+  const [box, setBox] = useState<Canvas | null>(null);
+  const [excluded, setExcluded] = useState<Set<number>>(new Set());
+  const [status, setStatus] = useState<Playback>("idle");
+  const [current, setCurrent] = useState(0);
+  const [time, setTime] = useState(0);
+  const [source, setSource] = useState(false);
+  const [speed, setSpeed] = useState(1);
+  const [broken, setBroken] = useState(false);
+  const [posterMissing, setPosterMissing] = useState(false);
+  const find = useMemo(() => buildIndex(lesson), [lesson]);
+  const hits = useMemo(() => box ? find(box) : [], [box, find]);
+  const clips = useMemo(() => playlist(hits, media.durationMs), [hits, media.durationMs]);
+  const included = clips.filter(c => !excluded.has(c.startMs));
+  const duration = included.reduce((sum, c) => sum + c.endMs - c.startMs, 0);
+  const active = status === "playing" || status === "seeking";
+  const selecting = status === "idle";
+  const showPoster = selecting && !posterMissing;
+  const activeClip = !source && !selecting ? included[current] : undefined;
+  const byId = useMemo(() => new Map(events.map(e => [e.id,e])), [events]);
+
+  useEffect(() => {
+    const ctrl = createController(video.current!, (state, index) => {
+      setStatus(state);
+      setCurrent(index);
+    });
+    controller.current = ctrl;
+    return () => ctrl.stop();
+  }, []);
+
+  function reset() {
+    controller.current?.stop();
+    setStatus("idle");
+    setTime(0);
+    setSource(false);
+    setCurrent(0);
+  }
+
+  function select(next: Canvas | null) {
+    reset();
+    setBox(next);
+    setExcluded(new Set());
+  }
+
+  function toggle(clip: Clip) {
+    reset();
+    const next = new Set(excluded);
+    if (next.has(clip.startMs)) next.delete(clip.startMs);
+    else next.add(clip.startMs);
+    setExcluded(next);
+  }
+
+  function play(fromSource: boolean, index = 0, startMs = 0) {
+    setSource(fromSource);
+    video.current!.playbackRate = speed;
+    if (fromSource) controller.current?.start([{startMs, endMs:media.durationMs, eventIds:[]}]);
+    else controller.current?.start(included, index);
+  }
+
+  function mainAction() {
+    if (status === "playing") controller.current?.pause();
+    else if (status === "blocked" || status === "paused") controller.current?.resume();
+    else play(source || !box);
+  }
+
+  const actionLabel = status === "seeking" ? "Seeking…" : active ? "Pause" :
+    status === "paused" ? "Resume" : status === "blocked" ? "Try play again" :
+    status === "finished" ? "Replay" : box ? "Play lesson" : "Play source";
+
+  return (
+    <section className="pb-10">
+      <div className="my-6 flex flex-wrap items-end justify-between gap-3 lg:my-8">
+        <div>
+          <p className="mb-2 text-xs font-bold tracking-[.16em] text-accent uppercase">
+            {lesson.id in presets ? "Synthetic demo" : "Recording"} · {clock(media.durationMs)}
+          </p>
+          <h1 className="text-3xl font-bold tracking-[-.04em] sm:text-4xl">{title}</h1>
+        </div>
+        <p className="text-sm text-muted">Click a detail or drag a box to find when it changed.</p>
+      </div>
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_330px]">
+        <div className="min-w-0">
+          <div className="overflow-hidden rounded-2xl bg-ink shadow-sm">
+            <div className="relative aspect-video bg-black">
+              <video ref={video} src={media.src} playsInline preload="metadata"
+                aria-label="Original recording" className="absolute inset-0 h-full w-full"
+                onError={() => { reset(); setBroken(true); }}
+                onTimeUpdate={e => setTime(e.currentTarget.currentTime*1000)} />
+              {showPoster && <img alt="Finished frame" className="absolute inset-0 h-full w-full object-contain"
+                src={media.poster} onError={() => setPosterMissing(true)} />}
+              <CanvasOverlay lesson={lesson} box={box} onSelect={select} />
+            </div>
+            <div className="px-4 py-4 text-white sm:px-5">
+              <div aria-label="Matching moments on source timeline" className="relative mb-4 h-1.5 rounded bg-white/20">
+                {(box ? included : playlist(events,media.durationMs)).map(c => <span key={c.startMs}
+                  className="absolute h-full min-w-0.5 rounded bg-[#69ffd0]"
+                  style={{left:100*c.startMs/media.durationMs+"%",width:100*(c.endMs-c.startMs)/media.durationMs+"%"}} />)}
+                {!selecting && <span className="absolute -top-1 h-3.5 w-1 rounded bg-white" style={{left:100*time/media.durationMs+"%"}}/>}
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <button className="rounded-lg bg-white px-4 py-2 text-sm font-bold text-ink hover:bg-indigo-100"
+                  onClick={mainAction} disabled={broken || status === "seeking" || (selecting && !!box && !included.length)}>
+                  <span aria-hidden="true">{active ? "Ⅱ" : "▶"} </span>{actionLabel}
+                </button>
+                <span className="font-mono text-xs">{clock(selecting ? 0 : time)} / {clock(media.durationMs)}</span>
+                <select className="ml-auto rounded-md bg-white/10 px-2 py-1 text-sm" value={speed} aria-label="Playback speed"
+                  onChange={e => {const rate = Number(e.target.value); setSpeed(rate); video.current!.playbackRate = rate;}}>
+                  {[0.5,1,1.5].map(n => <option className="text-ink" key={n} value={n}>{n}×</option>)}
+                </select>
+                {!selecting && <button className="text-sm underline" onClick={reset}>Final frame</button>}
+              </div>
+            </div>
+          </div>
+          {(broken || posterMissing || status === "blocked") && <p role="alert" className="mt-3 text-sm">
+            {broken ? "Video unavailable." : posterMissing ? "Final frame unavailable." : "Playback was blocked. Press Try play again."}
+            {(broken || posterMissing) && <button className="ml-2 underline" onClick={() => {setBroken(false); setPosterMissing(false); video.current?.load();}}>Retry</button>}
+          </p>}
+          <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+            {presets[lesson.id]?.map(([name,region]) => <button key={name} aria-pressed={box === region}
+              className="rounded-full border border-line bg-white px-4 py-2 font-semibold hover:bg-indigo-50 aria-pressed:border-accent aria-pressed:text-accent"
+              onClick={() => select(region)}>{name}</button>)}
+            {box && <button onClick={() => select(null)} className="ml-auto p-2 text-muted underline">Clear selection</button>}
+          </div>
+        </div>
+        <aside className="rounded-2xl border border-line bg-white p-5 shadow-sm">
+          <h2 className="text-xl font-bold tracking-tight">Your lesson</h2>
+          <p aria-live="polite" className="mt-1 text-sm text-muted">
+            {!box ? "Choose an area to get started." : !clips.length ? "No edits here. Try a larger area." :
+            included.length + " of " + clips.length + " clips · " + (duration/1000).toFixed(1) + "s selected"}
+          </p>
+          {!box ? <div className="my-6 rounded-xl border border-dashed border-indigo-200 bg-indigo-50/50 px-6 py-9 text-center">
+            <svg aria-hidden="true" className="mx-auto mb-5" width="94" height="74" viewBox="0 0 94 74" fill="none">
+              <rect x="8" y="5" width="70" height="53" rx="6" fill="#e2dfff" stroke="#5342d9" strokeWidth="2" strokeDasharray="5 4"/>
+              <path d="M26 33Q43 12 61 33Q43 50 26 33Z" fill="white" stroke="#5342d9" strokeWidth="2"/>
+              <circle cx="43" cy="32" r="7" fill="#5342d9"/>
+              <path d="M58 42L87 55L74 58L70 71Z" fill="#211f33" stroke="white" strokeWidth="2"/>
+            </svg>
+            <p className="font-bold">Start from the final frame</p>
+            <p className="mt-2 text-sm leading-relaxed text-muted">Select a detail to collect its edits. Trim the list, then replay the original footage.</p>
+          </div> : <>
+            <div className="mt-4 max-h-80 divide-y divide-line overflow-auto">
+              {clips.map((clip,i) => {
+                const label = byId.get(clip.eventIds[0])?.label;
+                const enabled = !excluded.has(clip.startMs);
+                return <div key={clip.startMs} className="flex items-center gap-3 py-3">
+                  <input type="checkbox" className="size-4 shrink-0 accent-accent" aria-label={"Include clip "+(i+1)}
+                    checked={enabled} onChange={() => toggle(clip)} />
+                  <button className="flex-1 text-left text-sm font-semibold hover:text-accent aria-current:text-accent"
+                    aria-current={activeClip === clip} disabled={!enabled || broken} onClick={() => play(false,included.indexOf(clip))}>
+                    {label === "Visible canvas change" ? "Edit "+String(i+1).padStart(2,"0") : label}
+                    <span className="block text-xs font-normal text-muted">{((clip.endMs-clip.startMs)/1000).toFixed(1)}s</span>
+                  </button>
+                  <button disabled={broken} title="Watch from here in source" aria-label={"Source at "+clock(clip.startMs)}
+                    className="rounded-md bg-paper px-2 py-1 font-mono text-xs text-accent hover:bg-indigo-100"
+                    onClick={() => play(true,0,clip.startMs)}>{clock(clip.startMs)} ↗</button>
+                </div>;
+              })}
+            </div>
+            <button className="mt-4 w-full rounded-xl bg-accent px-3 py-3 text-sm font-bold text-white hover:bg-indigo-800"
+              disabled={!included.length || broken} onClick={() => play(false)}>Play selected clips</button>
+          </>}
+          <p className="mt-4 border-t border-line pt-4 text-xs leading-relaxed text-muted">Focus the frame and use arrow keys to move your selection. Hold Shift to resize.</p>
+        </aside>
+      </div>
+    </section>
+  );
+}
