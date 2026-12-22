@@ -4,7 +4,7 @@ Select a detail in a finished drawing, interface or equation and watch how it wa
 
 ## Project status
 
-Initial scaffold. The React entry point displays a title and tagline. Video indexing, the lesson player and the AI adapter are planned. The [architecture](docs/ARCHITECURE.md) describes the target system. The [example manifest](contracts/examples/minimal.json) is illustrative and has no associated footage.
+Python indexes fixed-canvas recordings. Next.js App Router, TypeScript and Tailwind CSS power the static frontend. The [architecture](docs/ARCHITECURE.md) describes the target system. The [example manifest](contracts/examples/minimal.json) is illustrative and has no associated footage.
 
 ## Local setup
 
@@ -14,11 +14,13 @@ Use Node 24, Python 3.13 and FFmpeg with ffprobe on PATH. From the repository ro
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -c engine/requirements-dev.lock -e "./engine[dev]"
 npm.cmd --prefix web ci
+.\.venv\Scripts\python.exe scripts/calibration.py
+.\.venv\Scripts\python.exe -m howd.cli build --id calibration
 npm.cmd --prefix web run build
 npm.cmd --prefix web run dev
 ~~~
 
-Open the address printed by Vite. No API key is needed for the starter. The engine lives under engine/src/howd. Browser code lives under web/src. Keep public lesson files and private input recordings separate.
+Open the address printed by Next.js. No API key is needed for the starter. The engine lives under engine/src/howd. Browser code lives under web/src. Keep public lesson files and private input recordings separate.
 
 ## Development
 

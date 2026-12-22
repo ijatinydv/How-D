@@ -4,9 +4,9 @@
 
 **Status** — Proposed design, 22 December 2026. The repository includes a starter web application and Python package. This document describes the target design, budgets and tests. No runtime, benchmark results or hosting are assumed.
 
-**Architecture** — A local Python command processes each recording once into a portable lesson package. A static React application searches it in the browser and plays excerpts from a single source video. Category-specific rules attach context to visual changes. The same package contract can later connect a hosted upload worker to the player.
+**Architecture** — A local Python command processes each recording once into a portable lesson package. A statically exported Next.js App Router application searches it in the browser and plays excerpts from a single source video. Category-specific rules attach context to visual changes. The same package contract can later connect a hosted upload worker to the player.
 
-**Stack** — Python 3.13, FFmpeg/ffprobe, NumPy, OpenCV, Pydantic, pytest, a structured-output vision model, React, TypeScript, Vite, Vitest and Playwright. Use plain HTML video and Canvas 2D. Lock versions after the first working install. Python, Node, npm, FFmpeg and ffprobe are on the current machine's PATH.
+**Stack** — Python 3.13, FFmpeg/ffprobe, NumPy, OpenCV, Pydantic, pytest, a structured-output vision model, Next.js App Router, React, TypeScript, Tailwind CSS via PostCSS, Vitest and Playwright. Use plain HTML video and Canvas 2D. Lock versions after the first working install. Python, Node, npm, FFmpeg and ffprobe are on the current machine's PATH.
 
 ## 1. Delivery constraints
 
@@ -39,6 +39,8 @@ flowchart TD
   J --> K[Original video excerpt player]
   K --> I
 ~~~
+
+Next.js renders a static page shell. Studio.tsx uses the client directive for DOM events, media, and lesson loading after mount. Tailwind utilities and theme tokens live in web/src/app/globals.css. Run next build after generating public/lessons and serve web/out at the origin root with range support. Production playback requires no Node process. Use a separate backend or change deployment mode before adding dynamic routes.
 
 The only network dependency during authoring is optional model inference. The browser requests static files from one origin. There is no database, application server, account system, queue or GPU requirement for judging. A static host must support media byte ranges. Keep a locally served production build ready.
 
@@ -84,7 +86,8 @@ engine/
 web/
   package.json
   src/
-    App.tsx
+    app/                          # layout.tsx, page.tsx and globals.css
+    Studio.tsx                     # interactive client boundary
     lesson/                       # generated types, validate.ts, load.ts
     selection/                    # CanvasOverlay.tsx, coordinates.ts
     search/                       # query.ts, context.ts, playlist.ts
@@ -190,7 +193,7 @@ All times IST. Each task starts with the listed failing fixture or assertion, im
 | Dec 22, 21:15–22:15 · 1h | Check submission access, record one 20-second calibration clip, initialize engine/ and web/, write contracts.py and examples/minimal.json. | Both runtimes accept the fixture and reject an invalid ID. |
 | Dec 22, 22:15–00:15 · 2h | Implement ingest.py, changes.py and a first package.py. Use a drawing with two distant edits and a cursor flash. | CLI outputs playable video and timestamps for real marks. Inspect the change map before stopping. |
 | Dec 23, 09:00–12:00 · 3h | Complete events.py, coordinates.ts and query.ts. Record the three owned demos and independent target intervals. | Eye selection finds two separated edits. Blank area returns empty. |
-| Dec 23, 13:00–16:00 · 3h | Implement playlist.ts, controller.ts, Player.tsx and App.tsx with the art package. | First end-to-end selection plays only relevant original moments. Test repeated selections. |
+| Dec 23, 13:00–16:00 · 3h | Implement playlist.ts, controller.ts, Player.tsx and Studio.tsx with the art package. | First end-to-end selection plays only relevant original moments. Test repeated selections. |
 | Dec 23, 17:00–19:00 · 2h | Implement explain/provider.py, validate.py and art.py. Test invalid model references, timeout and cached rerun. | At least one reviewed AI-generated lesson and a working offline replay. |
 | Dec 23, 20:00–22:00 · 2h | Implement ui.py and context.ts. Test unrelated toolbar changes. | Button selection offers its verified full-frame panel action. |
 | Dec 24, 09:00–12:00 · 3h | Implement math_board.py and row context controls. Validate notation and separate derivations. | Final equation offers the correct preceding rows. All three packages build. |

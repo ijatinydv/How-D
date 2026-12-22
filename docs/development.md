@@ -5,7 +5,7 @@ Start with the root README. Run commands from the repository root. Use the virtu
 ## Ownership
 
 - engine/src/howd owns authoring and the Pydantic contract. contracts/examples/minimal.json represents a small accepted document. Generate the public schema from models when they exist.
-- web/src consumes versioned packages. Keep geometry, search and playlist logic independent of React. Keep model credentials out of all client code.
+- web/src consumes versioned packages. Next.js App Router exports web/out. Put Tailwind theme styles in src/app/globals.css and interactive components behind the Studio client boundary. Keep geometry, search and playlist logic independent of React. Keep model credentials out of all client code.
 - fixtures/configs, annotations and overrides are separate inputs. Never use evaluation annotations to decide which clips to return. Keep original recordings and generated public packages outside version control by default.
 - scripts contains repository-level tooling. Package modules must work independently of scripts.
 

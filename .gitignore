@@ -12,6 +12,10 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 node_modules/
+.next/
+/web/out/
+/web/next-env.d.ts
+*.tsbuildinfo
 dist/
 build/
 coverage/
