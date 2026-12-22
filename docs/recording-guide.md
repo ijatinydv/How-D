@@ -19,3 +19,5 @@ ffprobe -v error -show_entries stream=codec_name,width,height,avg_frame_rate:for
 ~~~
 
 Review first, middle and final frames. Re-record if the canvas shifts. Check that deliberate changes remain visible for at least 600 ms. Log missing steps or speedups explicitly.
+
+Run .venv/Scripts/python.exe scripts/calibration.py for the 20-second synthetic control. Its original geometric shapes use no external assets. The entire frame is the canvas. The script checks two permanent marks and a brief cursor flash.
