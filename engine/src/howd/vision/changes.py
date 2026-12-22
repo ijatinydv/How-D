@@ -5,6 +5,7 @@ from typing import Iterable
 from collections import deque
 
 import numpy as np
+import cv2
 
 
 @dataclass(frozen=True)
@@ -69,18 +70,26 @@ def detect(
     while after:
         old_time, old_frame = before[-1]
         start_ms, new_frame = after[0]
-        old_image = np.median([frame for _, frame in before], axis=0)
+        # Matching both medians is impossible when the adjacent frames are
+        # identical. Static screen recordings have many such boundaries.
+        if np.array_equal(old_frame, new_frame):
+            before.append(after.popleft())
+            item = read_one()
+            if item is not None:
+                after.append(item)
+            continue
+        old_image = _median([frame for _, frame in before])
         after_frames = [frame for _, frame in after]
-        new_image = np.median(after_frames, axis=0)
-        difference = np.max(np.abs(new_image - old_image), axis=2) > threshold
+        new_image = _median(after_frames)
+        difference = _changed(new_image, old_image, threshold)
         # The boundary must actually cross from the old state to the new one.
-        old_match = np.max(np.abs(old_frame.astype(float) - old_image), axis=2) <= threshold
-        new_match = np.max(np.abs(new_frame.astype(float) - new_image), axis=2) <= threshold
+        old_match = ~_changed(old_frame, old_image, threshold)
+        new_match = ~_changed(new_frame, new_image, threshold)
         mask = difference & old_match & new_match
         following = after_frames[:2]
         if len(following) == 2:
             for frame in following:
-                mask &= np.max(np.abs(frame.astype(float) - old_image), axis=2) > threshold
+                mask &= _changed(frame, old_image, threshold)
         if np.any(mask):
             counts = np.bincount(cell_ids[mask], minlength=cols * rows)
             cells = tuple(np.flatnonzero(counts >= min_pixels_per_cell).tolist())
@@ -95,3 +104,16 @@ def detect(
         if item is not None:
             after.append(item)
     return output
+
+
+def _median(frames):
+    if len(frames) == 1:
+        return frames[0]
+    if len(frames) == 2:
+        return cv2.addWeighted(frames[0], .5, frames[1], .5, 0)
+    a, b, c = frames
+    return cv2.max(cv2.min(a, b), cv2.min(cv2.max(a, b), c))
+
+
+def _changed(a, b, threshold):
+    return cv2.inRange(cv2.absdiff(a, b), (0, 0, 0), (threshold,) * 3) == 0
