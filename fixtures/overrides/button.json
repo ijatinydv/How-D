@@ -1,0 +1,103 @@
+{
+  "sourceSha256": "74f1da2ac39a95489536ecfeb99a647be451946dd33bdbf5e17144e283fdd111",
+  "edits": {
+    "e1": {
+      "startMs": 2000,
+      "origin": "author",
+      "label": "Draw a white card with rounded corners"
+    },
+    "e2": {
+      "startMs": 6000,
+      "origin": "author",
+      "label": "Place a golden banner at the top"
+    },
+    "e3": {
+      "startMs": 10000,
+      "origin": "author",
+      "label": "Add the coral sun"
+    },
+    "e4": {
+      "startMs": 14000,
+      "origin": "author",
+      "label": "Draw the first teal peak"
+    },
+    "e6": {
+      "startMs": 18000,
+      "origin": "author",
+      "label": "Layer the darker mountain over the first"
+    },
+    "e7": {
+      "startMs": 22000,
+      "origin": "author",
+      "label": "Add the title Beyond the peaks"
+    },
+    "e10": {
+      "startMs": 26000,
+      "origin": "author",
+      "label": "Add the highlands subtitle"
+    },
+    "e11": {
+      "startMs": 30000,
+      "origin": "author",
+      "label": "Draw a teal rectangle below the subtitle"
+    },
+    "p2": {
+      "startMs": 36000,
+      "origin": "author",
+      "label": "Set the corner radius to 44"
+    },
+    "e13": {
+      "startMs": 38000,
+      "origin": "author",
+      "label": "Round the four corners of the button",
+      "prerequisites": [
+        "p2"
+      ]
+    },
+    "e14": {
+      "startMs": 43000,
+      "origin": "author",
+      "label": "Center the white Explore now text"
+    },
+    "p3": {
+      "startMs": 48000,
+      "origin": "author",
+      "label": "Set the font size to 18 px"
+    },
+    "e16": {
+      "startMs": 53000,
+      "origin": "author",
+      "label": "Add the footer below the button"
+    }
+  },
+  "removals": {
+    "p1": {
+      "startMs": 9000,
+      "reason": "No scripted edit in this interval. Compression changes only."
+    },
+    "e5": {
+      "startMs": 17000,
+      "reason": "No scripted edit in this interval. Compression changes only."
+    },
+    "e8": {
+      "startMs": 25000,
+      "reason": "No scripted edit in this interval. Compression changes only."
+    },
+    "e9": {
+      "startMs": 25000,
+      "reason": "No scripted edit in this interval. Compression changes only."
+    },
+    "e12": {
+      "startMs": 34000,
+      "reason": "No scripted edit in this interval. Compression changes only."
+    },
+    "e15": {
+      "startMs": 50000,
+      "reason": "No scripted edit in this interval. Compression changes only."
+    },
+    "p4": {
+      "startMs": 50000,
+      "reason": "No scripted edit in this interval. Compression changes only."
+    }
+  }
+}

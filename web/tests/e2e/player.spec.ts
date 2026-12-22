@@ -82,3 +82,27 @@ test("mobile touch selects at double pixel density", async ({browser, baseURL}) 
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   } finally { await page.close(); }
 });
+
+test("button replays the full properties panel and omits unrelated settings", async ({page}) => {
+  await page.goto("/");
+  await page.getByLabel("Recording", {exact:true}).selectOption("button");
+  const frame = page.getByRole("button",{name:/Select an area/});
+  const bounds = (await frame.boundingBox())!;
+  await frame.click({position:{x:bounds.width*0.374,y:bounds.height*0.724}});
+  const radius = page.getByRole("button",{name:/Set the corner radius to 44/});
+  await expect(radius).toBeVisible();
+  await expect(page.getByText("Panel setting")).toHaveCount(1);
+  await expect(page.getByText(/Set the font size/)).toHaveCount(0);
+  await page.getByLabel("Playback speed").selectOption("0.5");
+  await radius.click();
+  await expect.poll(() => page.locator("video").evaluate((v:HTMLVideoElement) => v.currentTime)).toBeGreaterThan(35.4);
+  await expect(frame.locator('[aria-hidden="true"]')).toHaveCount(0);
+  await page.getByRole("button",{name:"Hide related controls"}).click();
+  await expect(page.locator("video")).toHaveJSProperty("paused", true);
+  await expect(radius).toHaveCount(0);
+  await expect(page.getByText(/Round the four corners/)).toBeVisible();
+  await page.getByRole("button",{name:"Show related controls"}).click();
+  await expect(radius).toBeVisible();
+  await page.getByRole("button",{name:"Title", exact:true}).click();
+  await expect(radius).toHaveCount(0);
+});

@@ -8,6 +8,21 @@ from pydantic import BaseModel, ConfigDict, Field
 from ..vision.events import Event
 
 
+def merge_bands(events: list[Event], cols: int) -> list[Event]:
+    """Merge simultaneous fragments in overlapping rows within one block."""
+    grouped = []
+    for event in sorted(events, key=lambda e: (e.start_ms, min(e.cells))):
+        if (grouped and grouped[-1].start_ms == event.start_ms and
+                max(grouped[-1].cells)//cols >= min(event.cells)//cols):
+            prev = grouped.pop()
+            event = Event(event.start_ms, max(prev.end_ms, event.end_ms),
+                          tuple(sorted(set(prev.cells).union(event.cells))),
+                          event.global_change or prev.global_change,
+                          event.uncertain or prev.uncertain)
+        grouped.append(event)
+    return grouped
+
+
 class Profile:
     def __init__(self, kind: str = "edit"):
         self.kind = kind
@@ -25,6 +40,7 @@ class Edit(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, str_strip_whitespace=True)
     startMs: int
     origin: Literal["model", "author"]
+    prerequisites: list[str] = Field(default_factory=list)
     label: str = Field(min_length=1, max_length=160)
 
 
@@ -59,7 +75,15 @@ def apply_review(events: list[dict], source: Path, data: dict) -> list[dict]:
         if key in review.removals:
             continue
         edit = review.edits.get(key)
+        links = [edge for edge in event["links"] if edge["targetId"] not in review.removals]
         if edit:
+            approved = set(edit.prerequisites)
+            candidates = {edge["targetId"] for edge in links}
+            if not approved <= candidates or not approved <= review.edits.keys():
+                raise ValueError(f"Expected a reviewed candidate prerequisite for {key}")
+            links = [dict(edge, origin="author", relation="verified_context")
+                     if edge["targetId"] in approved else edge for edge in links]
             event = dict(event, label=edit.label, origin=edit.origin, reviewed=True)
+        event = dict(event, links=links)
         output.append(event)
     return output

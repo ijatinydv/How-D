@@ -11,6 +11,7 @@ from uuid import uuid4
 
 import cv2
 from .categories.art import ArtProfile
+from .categories.ui import DesignProfile
 from .categories.base import Profile, apply_review
 from .contracts import Lesson, check_rect
 from .ingest import normalize, samples
@@ -93,8 +94,18 @@ def build(lesson_id: str, *, recordings: Path = RECORDINGS,
         if final_frame is None or not cv2.imwrite(str(staging / "poster.webp"), final_frame):
             raise ValueError("Unable to write poster")
         grouped = group_changes(changes, cols=80, duration_ms=info.duration_ms)
-        profile = ArtProfile() if category == "art" else Profile(
-            "board_step" if category == "math_board" else "edit")
+        if category == "ui":
+            controls = []
+            if "panel" in config:
+                panel = tuple(config["panel"])
+                panel_frames = ((ms, crop) for ms, crop, _ in
+                                _canvas_samples(staging / "source.mp4", panel))
+                # A narrow panel is upscaled. Suppress amplified codec speckle.
+                controls = group_changes(detect(panel_frames, noise_floor=30),
+                                         duration_ms=info.duration_ms)
+            profile = DesignProfile(controls)
+        else:
+            profile = ArtProfile() if category == "art" else Profile("board_step")
         events = profile.describe(grouped, info.duration_ms)
         review = configs.parent / "overrides" / f"{lesson_id}.json"
         if review.is_file() and not unreviewed:

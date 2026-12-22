@@ -13,6 +13,7 @@ function clock(ms: number) {
 
 const presets: Record<string, [string, Canvas][]> = {
   portrait: [["Eye", [.4,.43,.075,.08]], ["Smile", [.46,.62,.08,.06]], ["Hair", [.315,.19,.06,.12]]],
+  button: [["Button", [.235,.66,.28,.13]], ["Title", [.23,.455,.31,.057]], ["Footer", [.30,.80,.18,.05]]],
   calibration: [["Left mark",[.14,.3,.065,.065]],["Right mark",[.765,.58,.065,.065]]],
 };
 
@@ -48,6 +49,8 @@ export default function Player({lesson, title}: {lesson: Lesson; title: string})
   const showPoster = selecting && !posterMissing;
   const activeClip = !source && !selecting ? included[current] : undefined;
   const byId = useMemo(() => new Map(events.map(e => [e.id,e])), [events]);
+
+  const playingControl = activeClip?.eventIds.some(id => byId.get(id)?.kind === "control");
 
   useEffect(() => {
     const ctrl = createController(video.current!, (state, index) => {
@@ -120,7 +123,7 @@ export default function Player({lesson, title}: {lesson: Lesson; title: string})
                 onTimeUpdate={e => setTime(e.currentTarget.currentTime*1000)} />
               {showPoster && <img alt="Finished frame" className="absolute inset-0 h-full w-full object-contain"
                 src={media.poster} onError={() => setPosterMissing(true)} />}
-              <CanvasOverlay lesson={lesson} box={box} onSelect={select} />
+              <CanvasOverlay lesson={lesson} box={playingControl || source ? null : box} onSelect={select} />
             </div>
             <div className="px-4 py-4 text-white sm:px-5">
               <div aria-label="Matching moments on source timeline" className="relative mb-4 h-1.5 rounded bg-white/20">

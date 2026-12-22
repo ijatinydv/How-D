@@ -49,3 +49,50 @@ def test_portrait_review_against_actual_recording(tmp_path):
     assert "outline" in eye[0].label and "highlight" in eye[-1].label
     assert all("hair" not in e.label for e in eye)
     assert sorted(p.name for p in path.parent.iterdir()) == ["lesson.json", "poster.webp", "source.mp4"]
+
+
+def test_only_recent_panel_changes_are_candidates():
+    from howd.categories.ui import DesignProfile
+    profile = DesignProfile([Event(t, t+200, (2,)) for t in (800, 1000, 3000, 5000)])
+    rows = profile.describe([Event(5000, 5200, (20,))], 6000)
+    controls = {row["id"]: row for row in rows if row["kind"] == "control"}
+    assert len(controls) == 4 and all(not c["cells"] for c in controls.values())
+    edit = next(row for row in rows if row["kind"] == "edit")
+    assert [controls[edge["targetId"]]["startMs"] for edge in edit["links"]] == [1000, 3000]
+    assert all(edge["relation"] == "possible_context" for edge in edit["links"])
+
+
+def test_review_cannot_promote_an_unrelated_control(tmp_path):
+    from howd.categories.ui import DesignProfile
+    import hashlib
+    source = tmp_path / "movie"
+    source.write_bytes(b"fixture")
+    rows = DesignProfile([Event(500, 700, (1,))]).describe([Event(8000, 8200, (20,))], 9000)
+    edits = {r["id"]: {"startMs": r["startMs"], "origin":"author", "label":"Step"} for r in rows}
+    edits["e1"]["prerequisites"] = ["p1"]
+    with pytest.raises(ValueError, match="candidate"):
+        apply_review(rows, source, {"sourceSha256":hashlib.sha256(b"fixture").hexdigest(),"edits":edits})
+
+
+def test_rounded_corners_reach_the_button_center():
+    from howd.categories.ui import DesignProfile
+    fill = tuple(row*80+col for row in range(5) for col in range(8))
+    events = [Event(30000,30200,fill), Event(38000,38200,(0,320)), Event(38000,38200,(7,327))]
+    rows = DesignProfile([]).describe(events, 40000)
+    assert rows[-1]["cells"] == list(fill)
+    assert len(rows) == 2
+
+
+def test_button_lesson_excludes_font_change(tmp_path):
+    if not (ROOT / "fixtures/recordings/button.mp4").exists():
+        pytest.skip("Generate the synthetic recordings first")
+    lesson = validate(build("button", lessons=tmp_path))
+    center = 32 * 80 + 40
+    hits = [e for e in lesson.events if center in e.cells]
+    assert {e.startMs for e in hits} == {2000,30000,38000,43000}
+    linked = {link.targetId for e in hits for link in e.links if link.relation == "verified_context"}
+    settings = [e for e in lesson.events if e.id in linked]
+    assert [e.startMs for e in settings] == [36000]
+    assert settings[0].kind == "control" and not settings[0].cells
+    assert "44" in settings[0].label
+    assert all("font" not in e.label.lower() for e in hits + settings)
