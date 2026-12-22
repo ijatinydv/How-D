@@ -4,7 +4,7 @@ The deterministic detector owns time and location. AI may describe visible chang
 
 ## Provider boundary
 
-Authoring reads HOWD_MODEL and GEMINI_API_KEY from the local process environment when enabled. A .env.example file only documents names. Do not send frames without permission. Send small labeled crops, candidate IDs and their timestamps. Avoid full recordings and user identifiers. Cache by model, prompt version, inputs and pipeline version. Cap at six evidence sets per request, 12 calls including retries per recording and 30 seconds per call.
+The planned Python adapter uses https://api.novita.ai/openai/chat/completions with HOWD_MODEL=deepseek/deepseek-v4.1-flash-1214 and NOVITA_API_KEY from the local process environment. Require HOWD_ALLOW_INFERENCE=1 before any paid request. Keep the browser independent of Novita. A .env.example file only documents names. Do not send frames without permission. Send small labeled crops, candidate IDs and their timestamps. Avoid full recordings and user identifiers. Cache by model, prompt version, inputs and pipeline version. Cap at six evidence sets per request, 12 calls including retries per recording and 30 seconds per call.
 
 ## Suggested model instruction
 

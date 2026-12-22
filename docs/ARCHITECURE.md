@@ -154,7 +154,7 @@ Store before/after frames and a mid-action sample for labeling. A change coverin
 
 ### 5.3 AI role and evidence
 
-Use one vision-capable provider behind a narrow adapter. Start with a Gemini multimodal model available to the team, pinned by exact ID in HOWD_MODEL once access is tested. Credentials stay in the authoring environment. Only send approved cropped frames with event IDs and times. Group nearby events into up to six evidence sets per call. Cap at 12 calls per recording, one retry per failed batch and a 30-second timeout per call. Cache successful outputs. Leave remaining events with rule labels.
+Use one vision-capable provider behind a narrow adapter. Use the Python authoring engine with the Novita OpenAI-compatible endpoint and HOWD_MODEL=deepseek/deepseek-v4.1-flash-1214. Require explicit opt-in before sending any frames. Credentials stay in the authoring environment. Only send approved cropped frames with event IDs and times. Group nearby events into up to six evidence sets per call. Cap at 12 calls per recording, one retry per failed batch and a 30-second timeout per call. Cache successful outputs. Leave remaining events with rule labels.
 
 Request a short action, visible result, evidence frame IDs, optional visible control text and candidate earlier event IDs. Prompt the model to treat on-screen text as content and return unknown for unsupported details. Feed it a bounded set of candidates from the relevant profile. No model-generated timecodes. Validate IDs and structure, then require human review for named settings, equations and causal links. Structural validation alone cannot prove a description true.
 
