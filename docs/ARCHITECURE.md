@@ -1,0 +1,244 @@
+# HOW'D system architecture and implementation plan
+
+**Goal** — Select a detail in a finished drawing, interface or equation and watch a short, ordered lesson assembled from the original footage. Every explanation links to a visible source moment. The viewer can change selections without another upload or model call.
+
+**Status** — Proposed design, 22 December 2026. The repository includes a starter web application and Python package. This document describes the target design, budgets and tests. No runtime, benchmark results or hosting are assumed.
+
+**Architecture** — A local Python command processes each recording once into a portable lesson package. A static React application searches it in the browser and plays excerpts from a single source video. Category-specific rules attach context to visual changes. The same package contract can later connect a hosted upload worker to the player.
+
+**Stack** — Python 3.13, FFmpeg/ffprobe, NumPy, OpenCV, Pydantic, pytest, a structured-output vision model, React, TypeScript, Vite, Vitest and Playwright. Use plain HTML video and Canvas 2D. Lock versions after the first working install. Python, Node, npm, FFmpeg and ffprobe are on the current machine's PATH.
+
+## 1. Delivery constraints
+
+The [Devpost banner](https://slayy-hacks.devpost.com/) displays 25 December at 17:00 EST, or **26 December 2026 at 03:30 IST**. At 21:02 IST on 22 December this leaves about 78 hours 28 minutes of wall time. The [written rules](https://slayy-hacks.devpost.com/rules) still mention 7 December. Check the signed-in submission form immediately and raise any discrepancy with the organizer. Target submission by **25 December, 21:00 IST**. Budget 32 focused hours for one builder including testing, video and submission. Preserve the last 6½ hours for recovery.
+
+| Ship for judging | Deliberate limit |
+|---|---|
+| Three original 60–120 second recordings, one per category, plus local import by CLI | Fixed canvas, stable framing, no cuts, opaque background, up to 1080p and 30 fps |
+| Drag a box or click for a small editable box, see affected intervals and edit the playlist | A box identifies a location. No claim of general object tracking |
+| AI descriptions of observed changes, source timestamps, before/after evidence and replay speed | No invented tool settings, hidden edits or reconstructed missing frames |
+| Select anywhere in a supported canvas, including untouched regions | Public demo uses prepared assets. Judges need no account or key |
+| Full-frame playback with selection overlay, optional focus crop and region history preview | No server-side rendering of a new MP4 per query |
+
+Position this as a source-linked learning tool. [Prochronism of Drawing](https://fukuchilab.org/en/projects/misc/prochronism_of_drawing/) already demonstrates region-based replay. [Chronicle](https://www.youtube.com/watch?v=tXkxsfXj2S0) links document content and history. Our differentiator to test is instant selection on a plain recording plus relevant context from outside the selected area. Prioritize an honest demonstration over general video support.
+
+## 2. Runtime and ownership
+
+~~~mermaid
+flowchart TD
+  A[Original MP4 and recording config] --> B[Local ingest and normalization]
+  B --> C[Frame sampler and stable change detector]
+  C --> D[Spatial index and event builder]
+  D --> E[Category rules and evidence frames]
+  E --> F[Optional vision model]
+  F --> G[Schema validation and human review]
+  E --> G
+  G --> H[Versioned static package]
+  H --> I[Browser selection and interval search]
+  I --> J[Context links and editable lesson]
+  J --> K[Original video excerpt player]
+  K --> I
+~~~
+
+The only network dependency during authoring is optional model inference. The browser requests static files from one origin. There is no database, application server, account system, queue or GPU requirement for judging. A static host must support media byte ranges. Keep a locally served production build ready.
+
+**Author flow.** Record → set category and canvas rectangle in JSON → run CLI → inspect suggested labels and links → validate package → publish approved assets. Corrections live in a separate overrides file with reasons. Preserve raw predictions for evaluation.
+
+**Viewer flow.** Choose a demo → see the final stable frame → select a detail → inspect highlighted time ranges → press Play lesson → jump between steps, slow down or open the source at its real timestamp. A different selection cancels previous playback and recomputes locally. No chat prompt is required.
+
+## 3. Repository layout
+
+Add implementation files as their first task lands. Keep one repository and two independently testable applications. Directory names below are the intended layout, not existing scaffolding.
+
+~~~text
+docs/
+  ARCHITECURE.md
+  evaluation.md                   # raw vs reviewed results and limitations
+  recording-guide.md              # capture rules and permissions
+contracts/
+  lesson.v1.schema.json           # generated from Python models
+  examples/minimal.json           # shared cross-language fixture
+engine/
+  pyproject.toml
+  src/howd/
+    cli.py                        # build, validate, inspect
+    contracts.py                  # Pydantic source of truth
+    ingest.py                     # probe, normalize, emit timestamps
+    vision/
+      changes.py                  # stable canvas deltas
+      events.py                   # connected changes and time ranges
+    categories/
+      base.py                     # profile and context candidate interface
+      art.py
+      ui.py
+      math_board.py
+    explain/
+      provider.py                 # bounded inference and cache
+      validate.py                 # evidence and reference checks
+    package.py                    # atomic export and asset manifest
+  tests/
+    test_ingest.py
+    test_changes.py
+    test_profiles.py
+    test_package.py
+web/
+  package.json
+  src/
+    App.tsx
+    lesson/                       # generated types, validate.ts, load.ts
+    selection/                    # CanvasOverlay.tsx, coordinates.ts
+    search/                       # query.ts, context.ts, playlist.ts
+    playback/                     # Player.tsx, controller.ts, History.tsx
+  tests/                          # geometry, queries, playback, browser journeys
+  public/lessons/                 # generated publishable assets only
+fixtures/
+  recordings/                     # owned originals, ignored by default
+  configs/                        # canvas and panel bounds per recording
+  annotations/                    # independent ground truth by selection
+  overrides/                      # reviewed labels and links
+scripts/
+  export_contract.py
+  evaluate.py
+  build_demos.py
+.cache/howd/                      # ignored intermediates and inference cache
+.env.example
+.gitignore
+README.md
+~~~
+
+Dependencies point inward. Categories consume normalized frames and event records. They cannot control playback or invoke the provider directly. The frontend consumes versioned assets only. Generate TypeScript types from JSON Schema with json-schema-to-typescript and validate downloaded JSON using Ajv's 2020-12 entry point. Fail CI if regeneration changes checked-in contract files. No shared Python/TypeScript business logic beyond the contract.
+
+## 4. Data contract
+
+Each lessons/<id>/<build-id>/ directory contains source.mp4, poster.webp, lesson.json and optional evidence thumbnails. A small catalog.json points to valid builds. Derive build ID from normalized input identity, config, pipeline version, prompt/model version and overrides. Publish the catalog last. Retain the previous build until rollback is unnecessary.
+
+Use integer milliseconds on the normalized video clock, half-open ranges [start,end), and normalized [x,y,width,height] relative to the full unletterboxed source frame. Grid cells are relative to the canvas rectangle. A compact example follows. Values are illustrative.
+
+~~~json
+{
+  "version": 1,
+  "id": "portrait",
+  "category": "art",
+  "media": {"src":"source.mp4","poster":"poster.webp","width":1280,"height":720,"durationMs":90000},
+  "canvas": [0,0,1,1],
+  "grid": {"cols":80,"rows":45},
+  "events": [
+    {"id":"e1","startMs":12000,"endMs":13600,"cells":[810,811],
+     "kind":"edit","label":"A light stroke appears on the iris",
+     "origin":"model","reviewed":true,"evidenceMs":[11800,13800],"links":[]}
+  ]
+}
+~~~
+
+- Cell ID = row × cols + column. Deduplicate and sort. Store only changed cells per event. Build cell → event IDs in browser memory on load. The example omits optional confidence, crop and thumbnail fields.
+- Allowed kinds are edit, control and board_step. Origins are model, rule or author. Each link carries targetId, relation (possible_context or verified_context), evidenceMs and origin. Context always points to an earlier event. The player includes verified links by default and offers uncertain links separately.
+- Validate dimensions, bounds, unique IDs, ascending times, existing references, valid local relative asset paths and supported major version. Permit overlapping independent edits. Reject missing media, links to future events or impossible timestamps. Empty events are valid for an unchanged canvas.
+- Runtime playlist items contain sourceStartMs, sourceEndMs, eventIds, reason and role. Compute lesson duration from the union of padded ranges. Keep all selected ranges in memory. No new media file is produced.
+
+## 5. Offline analysis pipeline
+
+### 5.1 Ingest and time alignment
+
+1. Probe streams and duration using ffprobe. Reject corrupt, oversized, rotated-without-correction or unsupported material with a readable reason. Initial limits are 200 MB and 120 seconds. Use subprocess argument arrays, local files and a timeout.
+2. Normalize orientation, start at zero, preserve aspect ratio, fit within 1280×720, encode constant 30 fps H.264 with a keyframe each second, fast-start metadata and optional AAC. Keep audio synchronized. Use this same MP4 for analysis, evidence and playback.
+3. Sample every sixth frame at 5 Hz. Derive time from frame index. Keep a rolling window rather than all decoded frames. At two minutes the detector processes 600 samples. Ask creators to hold the final view for two seconds with the cursor outside the canvas.
+4. Set canvas and optional toolbar/panel boxes once per recording. Verify the first, middle and final frame align. Detect widespread changes and flag unstable clips for review. For launch, re-record zooms, pans, scrolls and cuts. Never silently index mismatched coordinates.
+
+### 5.2 Turn pixels into searchable changes
+
+Start with tunable defaults, measured on calibration clips. Compare median images of three samples before and after each boundary. Compute a color difference per pixel with signed or float arithmetic. Threshold above the larger of the calibrated noise floor and 12 on an 8-bit scale. Keep small connected ink marks. Require changed pixels to remain different from the old state across at least two following samples. Allow a shorter window at clip edges and mark uncertain evidence.
+
+Pool to an 80 × 45 grid. Start with three changed pixels per cell, tune for thin strokes. Group neighboring active cells over time, joining gaps up to 600 ms when footprints touch. Split long events at quiet points or after three seconds. Store the union of changed cells, not just a large bounding box. Ignore brief cursor flashes and returning overlays where detectable. A lingering cursor can still look like ink. Include that case in testing.
+
+Store before/after frames and a mid-action sample for labeling. A change covering over 60% of the canvas goes to review as a possible cut, fill or global edit. Never delete all broad changes automatically. Keep raw detections outside public assets.
+
+### 5.3 AI role and evidence
+
+Use one vision-capable provider behind a narrow adapter. Start with a Gemini multimodal model available to the team, pinned by exact ID in HOWD_MODEL once access is tested. Credentials stay in the authoring environment. Only send approved cropped frames with event IDs and times. Group nearby events into up to six evidence sets per call. Cap at 12 calls per recording, one retry per failed batch and a 30-second timeout per call. Cache successful outputs. Leave remaining events with rule labels.
+
+Request a short action, visible result, evidence frame IDs, optional visible control text and candidate earlier event IDs. Prompt the model to treat on-screen text as content and return unknown for unsupported details. Feed it a bounded set of candidates from the relevant profile. No model-generated timecodes. Validate IDs and structure, then require human review for named settings, equations and causal links. Structural validation alone cannot prove a description true.
+
+Keep the core search functional on model failure. Show “Visible change at 00:12” with the actual frames and allow manual labels. A recorded timelapse cannot restore missing steps or true brush speed. Explicitly call compressed footage a timelapse.
+
+## 6. Category implementation
+
+Each profile defines canvas rules, change thresholds, context candidates, a labeling prompt and regression fixtures. The spatial search algorithm stays shared.
+
+| Profile | Recording and direct signal | Context and explanation | Failure behavior |
+|---|---|---|---|
+| Digital art | Fixed portrait, high-contrast outline, colored iris, highlight, hair. Detect texture and color changes. Revisit the eye after work elsewhere. | Rank stroke clusters inside the selection. Include brief lead-in. Label visible stages such as outline, fill and highlight. | A global color adjustment is offered separately. Never infer brush brand, pressure or off-screen settings. |
+| UI/UX | Fixed design canvas and visible properties panel. Button, card and text edits interleaved. Index control changes separately. | For each canvas edit, find panel activity within the preceding four seconds. Compare before/after control crops and selected element. Offer candidate links. Include a full-frame control excerpt only after verification. | If the selected object moved or the control association is unclear, label the visible result and offer nearby context. Do not assert a hidden layer dependency. |
+| Mathematics | Digital whiteboard, dark ink, one new equation per line, no scrolling or erasing. Group strokes by overlapping vertical bands and reading order. | Select a final line to find direct strokes. Suggest prior rows in the same column and derivation block. Use cropped line images as evidence. Show a toggle for previous steps. | Separate adjacent examples by marked blocks or whitespace. If notation is uncertain, show original ink. Human-check all transcriptions. Never present inferred algebra as captured footage. |
+
+**Acceptance examples.** The eye lesson includes the late highlight and excludes hair-only work. The button lesson includes its verified radius adjustment and excludes an unrelated panel action. Selecting the last line of 2x + 6 = 14 → 2x = 8 → x = 4 offers the previous two lines without pulling in a neighboring example. Each category also needs a second selectable target and a blank-area test.
+
+## 7. Browser mechanics
+
+1. Render the poster with object-fit contain. Compute scale = min(viewWidth/sourceWidth, viewHeight/sourceHeight). Subtract centered letterbox offsets before division by displayed image size. Ignore clicks in black bars. Convert to canvas-local grid coordinates only after intersecting the source selection with the canvas. Recompute on resize. Test high-DPI and touch input.
+2. A click creates an adjustable box approximately 6% of canvas width. Dragging defines a rectangle. Provide keyboard move/resize, visible focus and accessible target presets. Never require a precise mouse click. Show selected bounds and highlighted activity on the timeline.
+3. Union postings for intersected cells. Keep a direct hit when at least one selected cell changed. Rank by intersection divided by the smaller footprint size. Mark broad weak hits as optional. Show an honest empty result and an expand-selection action rather than unrelated footage.
+4. Add verified earlier context up to two hops, deduplicate by ID and sort by source time. Math can include an entire verified line chain. Cap traversal at 12 links with a “show more” action. Pad by 600 ms before and 400 ms after, clamp to video duration and merge overlaps or gaps under 350 ms. Preserve the contributing evidence IDs.
+5. Use a single video element with a playlist cursor. Seek, await seeked and then play on user action. Use requestVideoFrameCallback when available and timeupdate as a fallback. At the end of a segment seek to the next. Cancel stale callbacks with a monotonically increasing selection ID. Handle autoplay rejection with a visible Play control. Support 0.5×, 1× and 1.5×, replay, original timestamps and full-source mode.
+6. For the visual reveal, freeze the poster and paint only the selected crop from the matching historical frames onto a canvas. Label this composite “Region history” and use full original frames for the actual lesson. Cache event snapshots for dragging. If seeking is slow, step between thumbnails. Never invent in-between pixels.
+
+## 8. Implementation sequence and time budget
+
+All times IST. Each task starts with the listed failing fixture or assertion, implements the smallest working path, reruns checks and checkpoints the result. Initialize Git locally if still absent. Keep original recordings, secrets and caches out of commits. Confirm asset licenses before public distribution.
+
+| Date and hours | Work and files | Exit condition |
+|---|---|---|
+| Dec 22, 21:15–22:15 · 1h | Check submission access, record one 20-second calibration clip, initialize engine/ and web/, write contracts.py and examples/minimal.json. | Both runtimes accept the fixture and reject an invalid ID. |
+| Dec 22, 22:15–00:15 · 2h | Implement ingest.py, changes.py and a first package.py. Use a drawing with two distant edits and a cursor flash. | CLI outputs playable video and timestamps for real marks. Inspect the change map before stopping. |
+| Dec 23, 09:00–12:00 · 3h | Complete events.py, coordinates.ts and query.ts. Record the three owned demos and independent target intervals. | Eye selection finds two separated edits. Blank area returns empty. |
+| Dec 23, 13:00–16:00 · 3h | Implement playlist.ts, controller.ts, Player.tsx and App.tsx with the art package. | First end-to-end selection plays only relevant original moments. Test repeated selections. |
+| Dec 23, 17:00–19:00 · 2h | Implement explain/provider.py, validate.py and art.py. Test invalid model references, timeout and cached rerun. | At least one reviewed AI-generated lesson and a working offline replay. |
+| Dec 23, 20:00–22:00 · 2h | Implement ui.py and context.ts. Test unrelated toolbar changes. | Button selection offers its verified full-frame panel action. |
+| Dec 24, 09:00–12:00 · 3h | Implement math_board.py and row context controls. Validate notation and separate derivations. | Final equation offers the correct preceding rows. All three packages build. |
+| Dec 24, 13:00–16:00 · 3h | Implement History.tsx, evidence previews, keyboard controls, touch, speed and responsive layout. | A judge can select an unplanned region and compare its history with the full source. |
+| Dec 24, 17:00–19:00 · 2h | Run scripts/evaluate.py, browser tests and check missed events, false positives and timing. | Save raw and reviewed metrics plus failure examples in docs/evaluation.md. |
+| Dec 24, 20:00–22:00 · 2h | Build production assets, deploy preview when hosting is authorized, test byte ranges and offline local backup. | Three demos work after a clean reload with model access disabled. Freeze features. |
+| Dec 25, 09:00–12:00 · 3h | Try fresh clips and uncoached tasks with available learners. Fix critical bugs only, rerun tests and freeze build. | Vetted release candidate, clear limitations and stable fallback. |
+| Dec 25, 13:00–16:00 · 3h | Record 2–4 minute demo, screenshots, README, credits and reproducible setup. | Replay video with sound off and verify captions and URLs. |
+| Dec 25, 17:00–20:00 · 3h | Prepare submission, verify links signed out, confirm eligibility and submit with owner authorization. | Save submission confirmation. Reserve 20:00–21:00 for last-minute issues. |
+
+**Cut order if late.** Drop animated region scrubbing first, then thumbnail caching and extra playback controls. Use click-through before/after frames. Restrict UI to stationary components and math to annotated blocks if needed. Clearly disclose author-assisted context. Protect all three demos, arbitrary selection, real footage, at least one real AI pass, evaluation and submission time. If deployment fails, provide the recorded demo and reproducible local build.
+
+## 9. Verification and operating targets
+
+Planned developer commands from repository root after scaffolding, shown for PowerShell. These are acceptance contracts, not commands already run.
+
+~~~powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e "./engine[dev]"
+npm --prefix web ci
+.\.venv\Scripts\python.exe scripts/export_contract.py
+.\.venv\Scripts\python.exe -m pytest engine/tests
+.\.venv\Scripts\python.exe scripts/build_demos.py
+.\.venv\Scripts\python.exe scripts/evaluate.py
+npm --prefix web run test
+npm --prefix web run build
+npm --prefix web run test:e2e
+npm --prefix web run preview
+~~~
+
+The bootstrap task creates the npm lockfile and scripts. Install Playwright's Chromium during setup. The demo builder invokes the same CLI for each config. A clean checkout should run the prepared demo without model keys. Regeneration requires permitted originals and optional inference credentials.
+
+- **Offline tests** cover variable-rate normalization, no audio, noise, persistent strokes, two unrelated simultaneous edits, small ink, edge timestamps, camera shifts and failed model output.
+- **Browser tests** cover box mapping on wide and tall displays, repeated seeks, empty results, overlapping clips, stale callbacks, missing assets and no external inference. Check playback start error against source timestamps with a target under 250 ms on the demo machine.
+- **Evaluation** uses three labeled targets per category plus blank controls. Annotate independently before tuning. Include a held-out recording per category where time permits. Compare raw spatial search against spatial search plus context and publish reviewed results separately. Compute temporal precision as intersecting milliseconds divided by retrieved milliseconds, recall as intersecting milliseconds divided by annotated milliseconds. Union overlaps first. Measure direct footage separately from reviewed prerequisite coverage. Report empty controls separately. Target ≥0.80 precision and ≥0.85 recall on nonempty demo targets before padding. Report misses honestly.
+- **User test** compare ordinary timeline scrubbing with HOW'D for finding all appearances of a chosen detail. Counterbalance order and use different comparable targets. Record elapsed time, missed stages and participant count. Label solo runs as developer tests. Shorter playlists alone do not prove learning gains.
+- **Performance goals** per demo under 35 MB video and 1 MB index, no eager preload of other demos, warm query p95 under 100 ms over 30 selections. Record build duration, model calls, validation failures and browser latency locally. No viewer analytics by default.
+- **Privacy and reliability** use original or licensed recordings, remove personal information, inspect panel crops before inference, keep keys out of browser bundles, render labels as text and publish only reviewed files. Rebuild to a temporary directory and validate before replacing assets. If media fails, offer retry and the full recording. If metadata fails, disable generated lessons with a visible reason.
+
+## 10. Extension path
+
+| Trigger | Extension | Stable boundary |
+|---|---|---|
+| Viewers want their own files | Add authenticated upload initiation, private object storage, a jobs table and a background worker invoking the same CLI. Enforce quotas, deletion, temporary access and isolated media decoding. | Package v1 and browser player |
+| Long videos exceed memory or build budget | Process overlapping time chunks, reconcile events at boundaries and shard postings by time. Cache per recording and analysis version. | Millisecond ranges and normalized coordinates |
+| Canvas pans or zooms | Estimate per-frame transforms with feature matching, reject weak alignment and map changes into canonical space. Split on cuts. | Category profiles consume registered changes |
+| Objects move independently | Add segmentation and tracked masks with manual correction. Evaluate identity switches before supporting physical crafts. | Search consumes spatial postings and stable object IDs |
+| Explanations need deeper provenance | Add aligned speech, OCR, editor action logs and reviewed dependency edges. Maintain distinctions between observed, suggested and verified. | Evidence references and context links |
+| Export becomes important | Use the playlist to render downloadable clips with FFmpeg only for authorized media. | Same source intervals and playback order |
+
+For hosted processing, jobs move through queued → analyzing → labeling → validating → ready, with failed and cancelled terminal states. Use idempotent build IDs, bounded retries and per-owner asset access. Start with one worker. Add a queue service only when measured concurrency warrants it. Keep this infrastructure outside the hackathon build.
