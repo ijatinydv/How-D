@@ -253,3 +253,12 @@ See README.md for the current setup with Chrome. Playwright serves the built exp
 | Export becomes important | Use the playlist to render downloadable clips with FFmpeg only for authorized media. | Same source intervals and playback order |
 
 For hosted processing, jobs move through queued → analyzing → labeling → validating → ready, with failed and cancelled terminal states. Use idempotent build IDs, bounded retries and per-owner asset access. Start with one worker. Add a queue service only when measured concurrency warrants it. Keep this infrastructure outside the hackathon build.
+
+## Phase 6.5 · YouTube playback (planned)
+
+Keep the Next.js app. No extension is required. Budget four additional hours after evaluation, preserving the six-hour release window.
+
+1. Index a creator-supplied original offline. Verify matching edits, geometry, duration and timestamps against the published cut before associating an optional unique youtubeId with a catalog version. Recheck on replacement. Follow [YouTube developer policies](https://developers.google.com/youtube/terms/developer-policies). Never download streams or derive history from the embed.
+2. Resolve HTTPS youtube.com/watch?v= and youtu.be links locally using exact hosts and an 11-character video ID. Ignore tracking and time parameters. Reject ambiguous or unknown links with an indexed lesson picker. Load external resources only after explicit opt-in.
+3. Keep selection and history on the local poster beside the unobstructed player per [embedded player requirements](https://developers.google.com/youtube/terms/required-minimum-functionality). Pass ordered clips to a separate [IFrame API](https://developers.google.com/youtube/iframe_api_reference) adapter. Convert milliseconds to seconds. On user play, load the first interval and check current time while playing to advance or pause at each end. Seeks can land on nearby keyframes and invalidate endSeconds. Cancel stale callbacks and timers on navigation or selection changes.
+4. Offer local playback on embedding errors, mismatched duration or offline use. Provide a manual play action for autoplay blocks. Test URL parsing and a fake clock offline, then measure drift with an authorized live embed separately.
