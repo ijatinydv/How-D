@@ -29,3 +29,7 @@ Nine synthetic targets, three per recording, plus three blank controls. Each cel
 All variants returned zero false positives on three blanks. Raw design retrieval added 50.0–50.2 s for Button and 25.0–25.2 s for Title. Review removed both. Default portrait recall was 57.1%. Iris, Smile and Hair each omitted 2.0–2.2 s and 14.0–14.2 s. **Show base layers** restores both. Default overall recall misses the 85% target.
 
 Label assistance alone leaves timestamps and cells unchanged, so its row reuses raw detections. No independent model accuracy was measured. These fixtures also inform review decisions. Results describe regression coverage on known synthetic examples. Generalization to unseen recordings and human time savings remain untested (zero participants).
+
+## Browser measurements
+
+Windows, Intel Core i5-1155G7, Chrome 159.0.8154.113, local production export. Run `npm.cmd --prefix web run test:e2e` after building. The full 11-test run recorded **3.5 ms p95** across 30 portrait preset clicks after three warmups (nearest rank 29). Timing starts at a programmatic click and ends at the selected button's DOM update, excluding paint. One warm Eye lesson took **22.1 ms** from click to the video playing event. Network hosting, cold start and YouTube latency remain unmeasured.

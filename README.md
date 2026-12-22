@@ -51,6 +51,10 @@ npm.cmd --prefix web run test
 npm.cmd --prefix web run test:e2e
 ~~~
 
+## Try region history
+
+Choose Portrait in layers, select Eye and open **Region history**. Drag the slider or use the arrow keys to step through historical crops over the finished frame. **Play lesson** returns to the recording. Enable **Show base layers** to include the early fills.
+
 ## Development
 
 - [Recording guide](docs/recording-guide.md) covers the three demonstration videos.

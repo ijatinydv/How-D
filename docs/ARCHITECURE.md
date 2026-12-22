@@ -2,7 +2,7 @@
 
 **Goal** — Select a detail in a finished drawing, interface or equation and watch a short, ordered lesson assembled from the original footage. Every explanation links to a visible source moment. The viewer can change selections without another upload or model call.
 
-**Status** — Proposed design, 22 December 2026. The Python indexer and Next.js player support reviewed art, design panel and equation examples through Phase 5. Interactive history remains planned. This document describes the target design, budgets and tests. No runtime, benchmark results or hosting are assumed.
+**Status** — Phase 6 implements local region history and evaluation for the three reviewed demos. See [measurements and limitations](evaluation.md). Phase 6.5 covers planned YouTube integration. Hosting remains pending.
 
 **Architecture** — A local Python command processes each recording once into a portable lesson package. A statically exported Next.js App Router application searches it in the browser and plays excerpts from a single source video. Category-specific rules attach context to visual changes. The same package contract can later connect a hosted upload worker to the player.
 
@@ -190,7 +190,7 @@ In the reviewed override, prerequisites contains IDs of approved earlier candida
 3. Union postings for intersected cells. Keep a direct hit when at least one selected cell changed. Rank by intersection divided by the smaller footprint size. Mark broad weak hits as optional. Show an honest empty result and an expand-selection action rather than unrelated footage.
 4. Add verified earlier context up to two hops, deduplicate by ID and sort by source time. Math can include an entire verified line chain. Cap traversal at 12 links with a “show more” action. Pad by 600 ms before and 400 ms after, clamp to video duration and merge overlaps or gaps under 350 ms. Preserve the contributing evidence IDs.
 5. Use a single video element with a playlist cursor. Seek, await seeked and then play on user action. Use requestVideoFrameCallback when available and timeupdate as a fallback. At the end of a segment seek to the next. Cancel stale callbacks with a monotonically increasing selection ID. Handle autoplay rejection with a visible Play control. Support 0.5×, 1× and 1.5×, replay, original timestamps and full-source mode.
-6. For the visual reveal, freeze the poster and paint only the selected crop from the matching historical frames onto a canvas. Label this composite “Region history” and use full original frames for the actual lesson. Cache event snapshots for dragging. If seeking is slow, step between thumbnails. Never invent in-between pixels.
+6. For the visual reveal, freeze the poster and paint only the selected crop from the matching historical frames onto a canvas. Label this composite “Region history” and use full original frames for the actual lesson. Step through a pre-edit frame and the ends of included direct edits with a native keyboard slider. Cache up to eight crops per preview, capped at 640 pixels on the longer side. Dispose the detached decoder on seek replacement or exit. Never invent in-between pixels.
 
 ## 8. Implementation sequence and time budget
 
