@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Canvas, Lesson } from "../lesson/types";
+import { withContext } from "../search/context";
 import { buildIndex } from "../search/query";
 import { playlist, type Clip } from "../search/playlist";
 import { CanvasOverlay } from "../selection/CanvasOverlay";
@@ -20,6 +21,7 @@ export default function Player({lesson, title}: {lesson: Lesson; title: string})
   const video = useRef<HTMLVideoElement>(null);
   const controller = useRef<ReturnType<typeof createController> | null>(null);
   const [box, setBox] = useState<Canvas | null>(null);
+  const [includeContext, setIncludeContext] = useState(true);
   const [showBase, setShowBase] = useState(false);
   const [excluded, setExcluded] = useState<Set<number>>(new Set());
   const [status, setStatus] = useState<Playback>("idle");
@@ -34,7 +36,11 @@ export default function Player({lesson, title}: {lesson: Lesson; title: string})
   const details = useMemo(() => hits.filter(edit => !edit.broad), [hits]);
   const hasBase = details.length > 0 && details.length < hits.length;
   const selected = hasBase && !showBase ? details : hits;
-  const clips = useMemo(() => playlist(selected, media.durationMs), [selected, media.durationMs]);
+  const expanded = useMemo(() => withContext(lesson, selected), [lesson, selected]);
+  const direct = useMemo(() => new Set(selected.map(event => event.id)), [selected]);
+  const hasContext = expanded.length > selected.length;
+  const visible = includeContext ? expanded : selected;
+  const clips = useMemo(() => playlist(visible, media.durationMs), [visible, media.durationMs]);
   const included = clips.filter(c => !excluded.has(c.startMs));
   const duration = included.reduce((sum, c) => sum + c.endMs - c.startMs, 0);
   const active = status === "playing" || status === "seeking";
@@ -64,6 +70,7 @@ export default function Player({lesson, title}: {lesson: Lesson; title: string})
     reset();
     setBox(next);
     setShowBase(false);
+    setIncludeContext(true);
     setExcluded(new Set());
   }
 
@@ -163,6 +170,11 @@ export default function Player({lesson, title}: {lesson: Lesson; title: string})
             <p className="font-bold">Start from the final frame</p>
             <p className="mt-2 text-sm leading-relaxed text-muted">Select a detail to collect its edits. Trim the list, then replay the original footage.</p>
           </div> : <>
+            {hasContext && <button aria-pressed={includeContext}
+              className="mt-3 rounded-lg border border-line px-3 py-2 text-sm font-semibold text-accent"
+              onClick={() => {reset(); setIncludeContext(!includeContext);}}>
+              {includeContext ? "Hide" : "Show"} {lesson.category === "math_board" ? "previous steps" : "related controls"}
+            </button>}
             {hasBase && <button className="mt-3 text-sm font-semibold text-accent"
               onClick={() => {reset(); setShowBase(!showBase);}}>
               {showBase ? "Hide base layers" : "Show base layers"} ({hits.length - details.length})
@@ -170,6 +182,7 @@ export default function Player({lesson, title}: {lesson: Lesson; title: string})
             <div className="mt-4 max-h-80 divide-y divide-line overflow-auto">
               {clips.map((clip,i) => {
                 const edits = clip.eventIds.map(id => byId.get(id)!);
+                const prerequisite = edits.find(edit => !direct.has(edit.id));
                 const label = [...new Set(edits.map(edit => edit.label))].join(" · ");
                 const credit = edits.every(edit => edit.reviewed)
                   ? (edits.every(edit => edit.origin === "model") ? "AI" :
@@ -181,6 +194,9 @@ export default function Player({lesson, title}: {lesson: Lesson; title: string})
                     checked={enabled} onChange={() => toggle(clip)} />
                   <button className="flex-1 text-left text-sm font-semibold hover:text-accent aria-current:text-accent"
                     aria-current={activeClip === clip} disabled={!enabled || broken} onClick={() => play(false,included.indexOf(clip))}>
+                    {prerequisite && <span className="mb-1 block text-xs font-bold text-accent">
+                      {prerequisite.kind === "control" ? "Panel setting" : "Previous step"}
+                    </span>}
                     {label === "Visible canvas change" ? "Edit "+String(i+1).padStart(2,"0") : label}
                     <span className="block text-xs font-normal text-muted">{((clip.endMs-clip.startMs)/1000).toFixed(1)}s · {credit}</span>
                   </button>
