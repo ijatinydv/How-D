@@ -12,12 +12,18 @@ def main(argv=None) -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     builder = commands.add_parser("build")
     builder.add_argument("--id", required=True)
+    suggest = commands.add_parser("suggest", help="Request local review suggestions for approved art crops")
+    suggest.add_argument("manifest", type=Path)
+    suggest.add_argument("--max-calls", type=int, choices=range(13), default=0)
     for name in ("validate", "inspect"):
         command = commands.add_parser(name)
         command.add_argument("manifest", type=Path)
     args = parser.parse_args(argv)
     if args.command == "build":
         print(build(args.id))
+    elif args.command == "suggest":
+        from .explain.review import review
+        print(json.dumps(review(args.manifest, args.max_calls)))
     elif args.command == "validate":
         lesson = validate(args.manifest)
         print(f"Valid package: {lesson.id}")
