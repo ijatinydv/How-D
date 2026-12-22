@@ -1,0 +1,37 @@
+import type { Lesson } from "./types";
+import { validateLesson } from "./validate";
+
+export interface CatalogEntry { id: string; title: string; manifest: string }
+
+function lessonPath(path: string): string {
+  if (!path || path.startsWith("/") || path.includes("\\") || path.includes(":") || path.includes("?") || path.includes("#") || path.split("/").some(part => !part || part === "." || part === "..")) {
+    throw new Error("Invalid lesson path");
+  }
+  return path;
+}
+
+function lessonsUrl(path: string): URL {
+  return new URL(`/lessons/${lessonPath(path)}`, window.location.origin);
+}
+
+async function fetchJson(url: URL): Promise<unknown> {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`Failed to load ${url.pathname}: ${response.status}`);
+  return response.json() as Promise<unknown>;
+}
+
+export async function getCatalog(): Promise<CatalogEntry[]> {
+  const input = await fetchJson(new URL("/lessons/catalog.json", window.location.origin));
+  if (!Array.isArray(input) || !input.every(entry => entry !== null && typeof entry === "object" && typeof entry.id === "string" && typeof entry.title === "string" && typeof entry.manifest === "string")) {
+    throw new Error("Invalid lesson catalog");
+  }
+  if (new Set(input.map(entry => entry.id)).size !== input.length ||
+      input.some(entry => !entry.id.trim() || !entry.title.trim())) throw new Error("Invalid catalog entries");
+  return input.map(entry => ({ id: entry.id, title: entry.title, manifest: lessonPath(entry.manifest) }));
+}
+
+export async function loadLesson(manifest: string): Promise<Lesson> {
+  const url = lessonsUrl(manifest);
+  const lesson = validateLesson(await fetchJson(url));
+  return { ...lesson, media: { ...lesson.media, src: new URL(lesson.media.src, url).pathname, poster: new URL(lesson.media.poster, url).pathname } };
+}
