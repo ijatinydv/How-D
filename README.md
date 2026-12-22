@@ -8,7 +8,7 @@ Python indexes fixed-canvas recordings. Next.js App Router, TypeScript and Tailw
 
 ## Local setup
 
-Use Node 24, Python 3.13 and FFmpeg with ffprobe on PATH. From the repository root in PowerShell run
+Use Node 24, Python 3.13, Google Chrome and FFmpeg with ffprobe on PATH. From the repository root in PowerShell run
 
 ~~~powershell
 python -m venv .venv
@@ -16,11 +16,30 @@ python -m venv .venv
 npm.cmd --prefix web ci
 .\.venv\Scripts\python.exe scripts/calibration.py
 .\.venv\Scripts\python.exe -m howd.cli build --id calibration
+node scripts/demo_media.cjs
+.\.venv\Scripts\python.exe -m howd.cli build --id portrait
 npm.cmd --prefix web run build
 npm.cmd --prefix web run dev
 ~~~
 
 Open the address printed by Next.js. No API key is needed for the starter. The engine lives under engine/src/howd. Browser code lives under web/src. Keep public lesson files and private input recordings separate.
+
+## Try the player
+
+Choose **Portrait in layers** and click the left eye or draw a rectangle over it. The checkboxes select which moments to keep. Play the clips, adjust speed, or open the original recording at a timestamp. **Final frame** returns to the poster. Keyboard users can focus the image and use arrows to move or Shift plus arrows to resize.
+
+The two example recordings are synthetic and have no narration. Matching uses observed visual changes on a fixed grid. Step numbers are chronological. AI labels and verified prerequisites are later work. Rebuild the export after changing the lesson catalog.
+
+## Verification
+
+After building both example packages, run the following from the root. The Playwright tests start a temporary loopback server for the static export. For manual preview use npm.cmd --prefix web run preview on port 4173.
+
+~~~powershell
+.\.venv\Scripts\python.exe -m pytest -q engine/tests
+npm.cmd --prefix web run typecheck
+npm.cmd --prefix web run test
+npm.cmd --prefix web run test:e2e
+~~~
 
 ## Development
 

@@ -1,0 +1,76 @@
+import { test, expect, type Page } from "@playwright/test";
+
+async function calibration(page: Page) {
+  await page.goto("/");
+  await page.getByLabel("Recording", {exact:true}).selectOption("calibration");
+  await expect(page.getByRole("heading",{name:"calibration"})).toBeVisible();
+  await expect.poll(() => page.locator("video").evaluate((v: HTMLVideoElement) => v.readyState)).toBeGreaterThan(0);
+}
+
+test("plays both calibration marks, interrupts and edits a lesson", async ({page}) => {
+  await calibration(page);
+  const frame = page.getByRole("button",{name:/Select an area/});
+  const bounds = (await frame.boundingBox())!;
+  const point = (x:number,y:number) => ({x:x*bounds.width,y:y*bounds.height});
+  const video = page.locator("video");
+  const current = () => video.evaluate((v: HTMLVideoElement) => v.currentTime);
+  await frame.click({position:point(.16,.33)});
+  await expect(page.getByText("1 of 1 clips", {exact:false})).toBeVisible();
+  await page.getByRole("button",{name:"Play lesson"}).click();
+  await expect.poll(current).toBeGreaterThanOrEqual(2.4);
+  await frame.click({position:point(.79,.61)});
+  await expect(video).toHaveJSProperty("paused", true);
+  await page.getByRole("button",{name:"Play lesson"}).click();
+  await expect.poll(current).toBeGreaterThanOrEqual(13.4);
+  await expect(page.getByRole("button",{name:"Replay"})).toBeVisible();
+  expect(await current()).toBeLessThan(14.86);
+  await page.getByRole("button",{name:"Clear selection"}).click();
+  await frame.click({position:point(.5,.5)});
+  await expect(page.getByText(/No edits here/)).toBeVisible();
+  const area = (await frame.boundingBox())!;
+  await page.mouse.move(area.x + 24,area.y + 24);
+  await page.mouse.down();
+  await page.mouse.move(area.x+area.width-24,area.y+area.height-24);
+  await page.mouse.up();
+  await expect(page.getByRole("checkbox")).toHaveCount(2);
+  await page.getByLabel("Include clip 2").uncheck();
+  await page.getByLabel("Playback speed").selectOption("1.5");
+  await page.getByRole("button",{name:"Play selected clips"}).click();
+  await expect(page.getByRole("button",{name:"Replay"})).toBeVisible();
+  expect(await current()).toBeGreaterThanOrEqual(3.59);
+  expect(await current()).toBeLessThan(4);
+  await expect(video).toHaveJSProperty("playbackRate",1.5);
+  await page.getByRole("button",{name:"Source at 00:13"}).click();
+  await expect.poll(current).toBeGreaterThanOrEqual(13.4);
+  await page.getByRole("button",{name:"Pause"}).click();
+  await expect(video).toHaveJSProperty("paused",true);
+  await page.getByRole("button",{name:"Final frame"}).click();
+  await page.getByRole("button",{name:"Clear selection"}).click();
+  await frame.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByText(/No edits here/)).toBeVisible();
+});
+
+test("portrait eye retrieves repeated edits and skips hair", async ({page}) => {
+  await page.goto("/");
+  await page.getByLabel("Recording",{exact:true}).selectOption("portrait");
+  await page.getByRole("button",{name:"Eye",exact:true}).click();
+  await expect(page.getByRole("button",{name:"Source at 00:53"})).toBeVisible();
+  await expect(page.getByRole("button",{name:"Source at 00:41"})).toHaveCount(0);
+  await page.getByRole("button",{name:"Play selected clips"}).click();
+  await expect.poll(() => page.locator("video").evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(13);
+  await page.getByRole("button",{name:"Clear selection"}).click();
+  await expect(page.locator("video")).toHaveJSProperty("paused",true);
+});
+
+test("mobile touch selects at double pixel density", async ({browser, baseURL}) => {
+  const page = await browser.newPage({baseURL,hasTouch:true,deviceScaleFactor:2,viewport:{width:390,height:844}});
+  try {
+    await calibration(page);
+    const frame = page.getByRole("button",{name:/Select an area/});
+    const rect = (await frame.boundingBox())!;
+    await frame.tap({position:{x:rect.width*.16,y:rect.height*.33}});
+    await expect(page.getByRole("checkbox")).toHaveCount(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  } finally { await page.close(); }
+});

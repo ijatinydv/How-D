@@ -2,7 +2,7 @@
 
 **Goal** — Select a detail in a finished drawing, interface or equation and watch a short, ordered lesson assembled from the original footage. Every explanation links to a visible source moment. The viewer can change selections without another upload or model call.
 
-**Status** — Proposed design, 22 December 2026. The repository includes a starter web application and Python package. This document describes the target design, budgets and tests. No runtime, benchmark results or hosting are assumed.
+**Status** — Proposed design, 22 December 2026. The Python indexer and Next.js Phase 3 player are implemented for fixed-canvas recordings. Later AI, context and history sections remain planned. This document describes the target design, budgets and tests. No runtime, benchmark results or hosting are assumed.
 
 **Architecture** — A local Python command processes each recording once into a portable lesson package. A statically exported Next.js App Router application searches it in the browser and plays excerpts from a single source video. Category-specific rules attach context to visual changes. The same package contract can later connect a hosted upload worker to the player.
 
@@ -208,7 +208,7 @@ All times IST. Each task starts with the listed failing fixture or assertion, im
 
 ## 9. Verification and operating targets
 
-Planned developer commands from repository root after scaffolding, shown for PowerShell. These are acceptance contracts, not commands already run.
+Planned release commands from repository root, shown for PowerShell. These are acceptance contracts, not commands already run.
 
 ~~~powershell
 python -m venv .venv
@@ -224,7 +224,7 @@ npm --prefix web run test:e2e
 npm --prefix web run preview
 ~~~
 
-The bootstrap task creates the npm lockfile and scripts. Install Playwright's Chromium during setup. The demo builder invokes the same CLI for each config. A clean checkout should run the prepared demo without model keys. Regeneration requires permitted originals and optional inference credentials.
+See README.md for the current setup with Chrome. Playwright serves the built export on a temporary loopback port. The demo builder invokes the same CLI for each config. A clean checkout should run the prepared demo without model keys. Regeneration requires permitted originals and optional inference credentials.
 
 - **Offline tests** cover variable-rate normalization, no audio, noise, persistent strokes, two unrelated simultaneous edits, small ink, edge timestamps, camera shifts and failed model output.
 - **Browser tests** cover box mapping on wide and tall displays, repeated seeks, empty results, overlapping clips, stale callbacks, missing assets and no external inference. Check playback start error against source timestamps with a target under 250 ms on the demo machine.
