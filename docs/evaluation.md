@@ -1,6 +1,6 @@
 # Evaluation protocol
 
-No performance measurements have been collected yet. Set up at least three nonempty target boxes and one blank control per category. Label relevant time intervals in advance, separately marking direct work and earlier context. Keep annotations isolated from production code.
+Set up at least three nonempty target boxes and one blank control per category. Label relevant time intervals in advance, separately marking direct work and earlier context. Keep annotations isolated from production code.
 
 A single annotation entry could look like this
 
@@ -11,3 +11,21 @@ A single annotation entry could look like this
 Use full-frame normalized boxes and half-open millisecond ranges. Merge overlaps before computing durations. Score direct retrieval before padding. Precision is overlap divided by retrieved duration. Recall is overlap divided by labeled duration. For an empty prediction on a nonempty target report recall zero and precision undefined. Count blank false positives separately. Compare direct-only, model-assisted and human-reviewed outputs. Report sample counts, missed stages and unrelated clips.
 
 Targets are 80% precision and 85% recall on nonempty demo targets, warm query p95 below 100 ms over 30 selections and playback start within 250 ms. Record hardware and browser. For practice tests compare finding all stages with standard scrubbing and with HOW’D. Report actual participant count and never label simulated data as user outcomes.
+
+## Phase 6 results
+
+Run `python scripts/evaluate.py` in the project environment with Node 24 and the original fixture recordings. The script rebuilds raw and reviewed packages in temporary workspace storage, runs the web index and context lookup, and logs partial or unmatched intervals. No model calls are needed.
+
+Nine synthetic targets, three per recording, plus three blank controls. Each cell shows matched / predicted / labeled milliseconds summed across boxes after merging within each box. Context is scored separately for the default selection.
+
+| Variant | Portrait | Design | Equation | Precision | Recall |
+|---|---|---|---|---:|---:|
+| Raw | 2800/2800/2800 | 1600/2000/1600 | 600/600/600 | 92.6% | 100% |
+| Assisted, label-only projection | 2800/2800/2800 | 1600/2000/1600 | 600/600/600 | 92.6% | 100% |
+| Reviewed with base layers | 2800/2800/2800 | 1600/1600/1600 | 600/600/600 | 100% | 100% |
+| Reviewed default | 1600/1600/2800 | 1600/1600/1600 | 600/600/600 | 100% | 76% |
+| Reviewed context | 0/0/0 | 200/200/200 | 1600/1600/1600 | 100% | 100% |
+
+All variants returned zero false positives on three blanks. Raw design retrieval added 50.0–50.2 s for Button and 25.0–25.2 s for Title. Review removed both. Default portrait recall was 57.1%. Iris, Smile and Hair each omitted 2.0–2.2 s and 14.0–14.2 s. **Show base layers** restores both. Default overall recall misses the 85% target.
+
+Label assistance alone leaves timestamps and cells unchanged, so its row reuses raw detections. No independent model accuracy was measured. These fixtures also inform review decisions. Results describe regression coverage on known synthetic examples. Generalization to unseen recordings and human time savings remain untested (zero participants).
