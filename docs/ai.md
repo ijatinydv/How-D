@@ -25,3 +25,14 @@ Install the optional authoring extra with `python -m pip install -e "./engine[ai
 The command reads fixed-canvas art events, skips reviewed rows, and extracts cropped before/after pairs around each changed region with a small margin. Each request contains one JPEG sheet with up to six pairs and their evidence IDs. The cache key includes the exact model, prompt, evidence, frame bytes and pipeline version. Accepted batches keep original response rows under .cache/howd/review/responses. A review report alongside that directory contains only validated proposals and their source times. Treat these files as private. Inspect each pair before applying a label.
 
 Unknown, malformed, uncited or ambiguous responses leave the deterministic event available. An invalid response is not retried. Network errors get one retry within the same budget. An authorization error stops further requests. Neither model output nor frame data is sent to the browser by this command.
+
+## Approve an art lesson
+
+1. Build with `python -m howd.cli build --id portrait --unreviewed` to inspect all observed events. This updates the local catalog. The optional `suggest` command targets the resulting lesson.json. Its output is a private proposal, never an automatic approval.
+2. Review the source at every proposed interval. Copy accepted text unchanged into fixtures/overrides/portrait.json with origin model. Use origin author for corrections and manual descriptions. Preserve the original event ID and startMs. For spurious edits, supply a removal with exact startMs and a reason. The review also records the original MP4 SHA-256 and model. A different input hash or a moved event stops the reviewed build.
+3. Run `python -m howd.cli build --id portrait` and rebuild the web export. The player distinguishes reviewed authorship and detected events. Large edits covering at least 15% of the grid and global changes are offered as optional base layers when more localized edits exist. When a selection contains only broad edits, those remain playable.
+4. Keep unreviewed manifests local. Publish only the catalog and the reviewed package directories it references. Prior local versions can remain under web/public/lessons after rebuilding. Review the export before distribution.
+
+### Synthetic portrait verification
+
+The limited run used deepseek/deepseek-v4.1-flash-1214 with four JPEG contact sheets. Of 22 detected edits, 14 model suggestions passed validation and visual review. One six-row response was malformed. Two further rows returned unknown. Visual review supplied five author labels and removed three codec artifacts. The resulting 19 edits include paired left and right features. This is one staged example, not an accuracy estimate for real tutorial footage.

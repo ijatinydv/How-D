@@ -3,6 +3,11 @@
     "Event": {
       "additionalProperties": false,
       "properties": {
+        "broad": {
+          "default": false,
+          "title": "Broad",
+          "type": "boolean"
+        },
         "cells": {
           "items": {
             "type": "integer"

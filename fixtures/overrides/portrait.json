@@ -1,0 +1,115 @@
+{
+  "sourceSha256": "af32bfdc7d614fd1dcbf300f6c4007ae62dbf9e3dcc1bc6025bc93b821ffac0a",
+  "model": "deepseek/deepseek-v4.1-flash-1214",
+  "edits": {
+    "e1": {
+      "startMs": 2000,
+      "origin": "author",
+      "label": "Start with a golden circle behind the portrait"
+    },
+    "e2": {
+      "startMs": 6000,
+      "origin": "author",
+      "label": "Outline the shoulders and fill them with teal"
+    },
+    "e3": {
+      "startMs": 10000,
+      "origin": "author",
+      "label": "Add a peach neck above the collar"
+    },
+    "e4": {
+      "startMs": 14000,
+      "origin": "author",
+      "label": "Outline the face and fill it with light peach"
+    },
+    "e5": {
+      "startMs": 18000,
+      "origin": "author",
+      "label": "Shape the dark fringe and side locks"
+    },
+    "e8": {
+      "startMs": 22000,
+      "origin": "model",
+      "label": "Add a white almond-shaped eye with a dark outline"
+    },
+    "e9": {
+      "startMs": 26000,
+      "origin": "model",
+      "label": "Add a white almond-shaped eye with a dark outline"
+    },
+    "e11": {
+      "startMs": 30000,
+      "origin": "model",
+      "label": "Add a teal iris to the eye"
+    },
+    "e12": {
+      "startMs": 30000,
+      "origin": "model",
+      "label": "Add a teal iris to the eye"
+    },
+    "e13": {
+      "startMs": 34000,
+      "origin": "model",
+      "label": "Add a dark L-shaped nose line"
+    },
+    "e14": {
+      "startMs": 38000,
+      "origin": "model",
+      "label": "Add an open smiling mouth with a red interior"
+    },
+    "e15": {
+      "startMs": 42000,
+      "origin": "model",
+      "label": "Add a curved purple highlight to the hair"
+    },
+    "e16": {
+      "startMs": 42000,
+      "origin": "model",
+      "label": "Add a curved purple highlight to the hair"
+    },
+    "e17": {
+      "startMs": 46000,
+      "origin": "model",
+      "label": "Add a dark pupil to the iris"
+    },
+    "e18": {
+      "startMs": 46000,
+      "origin": "model",
+      "label": "Add a dark pupil to the iris"
+    },
+    "e19": {
+      "startMs": 50000,
+      "origin": "model",
+      "label": "Add an eyebrow above the eye"
+    },
+    "e20": {
+      "startMs": 50000,
+      "origin": "model",
+      "label": "Add an eyebrow above the eye"
+    },
+    "e21": {
+      "startMs": 54000,
+      "origin": "model",
+      "label": "Add a white highlight to the iris"
+    },
+    "e22": {
+      "startMs": 54000,
+      "origin": "model",
+      "label": "Add a white highlight to the iris"
+    }
+  },
+  "removals": {
+    "e6": {
+      "startMs": 19000,
+      "reason": "Single-cell codec artifact. No visible edit in the before and after crops."
+    },
+    "e7": {
+      "startMs": 19000,
+      "reason": "Single-cell codec artifact. No visible edit in the before and after crops."
+    },
+    "e10": {
+      "startMs": 27000,
+      "reason": "Single-cell codec artifact. No visible edit in the before and after crops."
+    }
+  }
+}

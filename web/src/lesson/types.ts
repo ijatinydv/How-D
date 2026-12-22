@@ -11,6 +11,7 @@
  */
 export type Canvas = [number, number, number, number];
 export type Category = "art" | "ui" | "math_board";
+export type Broad = boolean;
 export type Cells = number[];
 export type Confidence = number | null;
 export type Crop = [number, number, number, number] | null;
@@ -52,6 +53,7 @@ export interface Lesson {
   version: Version;
 }
 export interface Event {
+  broad?: Broad;
   cells: Cells;
   confidence?: Confidence;
   crop?: Crop;

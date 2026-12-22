@@ -22,13 +22,15 @@ npm.cmd --prefix web run build
 npm.cmd --prefix web run dev
 ~~~
 
+If the regenerated MP4 differs from the reviewed recording, use the build option `--unreviewed` and follow the [review workflow](docs/ai.md) before expecting reviewed labels.
+
 Open the address printed by Next.js. No API key is needed for the starter. The engine lives under engine/src/howd. Browser code lives under web/src. Keep public lesson files and private input recordings separate.
 
 ## Try the player
 
 Choose **Portrait in layers** and click the left eye or draw a rectangle over it. The checkboxes select which moments to keep. Play the clips, adjust speed, or open the original recording at a timestamp. **Final frame** returns to the poster. Keyboard users can focus the image and use arrows to move or Shift plus arrows to resize.
 
-The two example recordings are synthetic and have no narration. Matching uses observed visual changes on a fixed grid. Step numbers are chronological. AI labels and verified prerequisites are later work. Rebuild the export after changing the lesson catalog.
+The two example recordings are synthetic and have no narration. Matching uses observed visual changes on a fixed grid. The portrait includes reviewed Novita and author descriptions. Choose Eye to play the outline, iris, pupil and highlight, or include the two earlier base layers. Verified cross-region prerequisites are later work. Rebuild the export after changing the lesson catalog.
 
 ## Verification
 

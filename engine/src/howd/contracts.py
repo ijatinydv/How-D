@@ -51,6 +51,7 @@ class Event(StrictModel):
     label: str = Field(min_length=1)
     origin: Literal["model", "rule", "author"]
     reviewed: bool
+    broad: bool = False
     evidenceMs: list[int] = Field(min_length=1)
     links: list[Link]
     confidence: float | None = Field(default=None, ge=0, le=1)

@@ -10,6 +10,8 @@ import tempfile
 from uuid import uuid4
 
 import cv2
+from .categories.art import ArtProfile
+from .categories.base import Profile, apply_review
 from .contracts import Lesson, check_rect
 from .ingest import normalize, samples
 from .vision.changes import detect
@@ -60,7 +62,8 @@ def inspect(manifest: Path) -> dict:
 
 
 def build(lesson_id: str, *, recordings: Path = RECORDINGS,
-          configs: Path = CONFIGS, lessons: Path = LESSONS) -> Path:
+          configs: Path = CONFIGS, lessons: Path = LESSONS,
+          unreviewed: bool = False) -> Path:
     """Stage a complete build and make it visible by replacing catalog last."""
     if not lesson_id or any(c not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-" for c in lesson_id):
         raise ValueError("id must use letters, digits, underscore or hyphen")
@@ -90,13 +93,12 @@ def build(lesson_id: str, *, recordings: Path = RECORDINGS,
         if final_frame is None or not cv2.imwrite(str(staging / "poster.webp"), final_frame):
             raise ValueError("Unable to write poster")
         grouped = group_changes(changes, cols=80, duration_ms=info.duration_ms)
-        kind = "board_step" if category == "math_board" else "edit"
-        events = [{"id": f"e{i}", "startMs": event.start_ms,
-                   "endMs": event.end_ms, "cells": list(event.cells),
-                   "kind": kind, "label": "Visible canvas change",
-                   "origin": "rule", "reviewed": False,
-                   "evidenceMs": [event.start_ms], "links": []}
-                  for i, event in enumerate(grouped, 1)]
+        profile = ArtProfile() if category == "art" else Profile(
+            "board_step" if category == "math_board" else "edit")
+        events = profile.describe(grouped, info.duration_ms)
+        review = configs.parent / "overrides" / f"{lesson_id}.json"
+        if review.is_file() and not unreviewed:
+            events = apply_review(events, source, _json(review))
         document = {"version": 1, "id": lesson_id, "category": category,
                     "media": {"src": "source.mp4", "poster": "poster.webp",
                               "width": info.width, "height": info.height,

@@ -2,7 +2,7 @@
 
 **Goal** — Select a detail in a finished drawing, interface or equation and watch a short, ordered lesson assembled from the original footage. Every explanation links to a visible source moment. The viewer can change selections without another upload or model call.
 
-**Status** — Proposed design, 22 December 2026. The Python indexer and Next.js Phase 3 player are implemented for fixed-canvas recordings. Later AI, context and history sections remain planned. This document describes the target design, budgets and tests. No runtime, benchmark results or hosting are assumed.
+**Status** — Proposed design, 22 December 2026. The Python indexer, Next.js player and Phase 4 art review workflow are implemented. Cross-region context and interactive history remain planned. This document describes the target design, budgets and tests. No runtime, benchmark results or hosting are assumed.
 
 **Architecture** — A local Python command processes each recording once into a portable lesson package. A statically exported Next.js App Router application searches it in the browser and plays excerpts from a single source video. Category-specific rules attach context to visual changes. The same package contract can later connect a hosted upload worker to the player.
 
@@ -42,7 +42,7 @@ flowchart TD
 
 Next.js renders a static page shell. Studio.tsx uses the client directive for DOM events, media, and lesson loading after mount. Tailwind utilities and theme tokens live in web/src/app/globals.css. Run next build after generating public/lessons and serve web/out at the origin root with range support. Production playback requires no Node process. Use a separate backend or change deployment mode before adding dynamic routes.
 
-The only network dependency during authoring is optional model inference. The browser requests static files from one origin. There is no database, application server, account system, queue or GPU requirement for judging. A static host must support media byte ranges. Keep a locally served production build ready.
+See [the AI review workflow](ai.md) for evidence extraction, recording-bound approvals and the optional broad event flag. The only network dependency during authoring is optional model inference. The browser requests static files from one origin. There is no database, application server, account system, queue or GPU requirement for judging. A static host must support media byte ranges. Keep a locally served production build ready.
 
 **Author flow.** Record → set category and canvas rectangle in JSON → run CLI → inspect suggested labels and links → validate package → publish approved assets. Corrections live in a separate overrides file with reasons. Preserve raw predictions for evaluation.
 
