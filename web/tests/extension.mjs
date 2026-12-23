@@ -121,8 +121,12 @@ try {
         await page.locator("#goal").fill("Draw the mark");
         await page.locator("#level").selectOption("advanced");
         await click("sendGuide");
-        await expect(page.locator("#guideStatus")).toContainText("AI suggestions",{timeout:12000});
+        await expect(page.locator("#guideStatus")).toContainText("AI picks",{timeout:12000});
         await expect(page.locator("#lesson article")).toHaveCount(1);
+        await expect(page.locator("#lesson h3")).toBeHidden();
+        await expect(page.locator("#lesson .primary")).toContainText("Replay original");
+        await page.locator("#lesson article summary").click();
+        await expect(page.locator("#lesson h3")).toContainText("A mark appears");
         await page.locator("#lesson .primary").click();
         await expect(page.locator("#status")).toHaveText("Replay complete.",{timeout:8000});
         await page.locator("#goal").fill("Different goal");
@@ -150,7 +154,7 @@ try {
         await page.locator("#tutor summary").filter({hasText:"Preview"}).click();
         await page.locator("#comparison canvas").screenshot({path:"../.cache/tutor-pairs.png"});
         await click("sendGuide");
-        await expect(page.locator("#guideStatus")).toContainText("AI suggestions",{timeout:50000});
+        await expect(page.locator("#guideStatus")).toContainText("AI picks",{timeout:50000});
         console.log("Hosted guide",await page.locator("#lesson").innerText());
         await page.locator("#lesson .primary").click();
         await expect(page.locator("#status")).toHaveText("Replay complete.",{timeout:12000});

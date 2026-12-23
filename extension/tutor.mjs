@@ -22,7 +22,7 @@ function display(steps,play,clock,preview){
   const best=steps.find(s=>s.rank===1);
   const top=document.createElement("button");
   top.className="primary";
-  top.textContent="▶ Best match · "+clock(best.clip.start)+" – "+clock(best.clip.end);
+  top.textContent="▶ Replay original · "+clock(best.clip.start)+" – "+clock(best.clip.end);
   top.onclick=()=>play([best.clip]);
   output.append(top);
   steps.forEach(({step,clip,rank},index)=>{
@@ -42,7 +42,11 @@ function display(steps,play,clock,preview){
     const replay=document.createElement("button");
     replay.textContent="▶ "+clock(clip.start)+" – "+clock(clip.end)+(rank===1?" · Top pick":"");
     replay.onclick=()=>play([clip]);
-    article.append(badge,title,image,explanation,practice,replay);
+    const notes=document.createElement("details");
+    const summary=document.createElement("summary");
+    summary.textContent="Optional AI notes · Verify against the video";
+    notes.append(summary,title,explanation,practice);
+    article.append(badge,replay,image,notes);
     output.append(article);
   });
 }
@@ -95,7 +99,7 @@ export function setupTutor(play,clock){
       if(current!==version) return;
       const steps=resolveSteps(result,rows);
       display(steps,play,clock,preview);
-      notify(steps.length ? "AI suggestions in playback order · Compare left and right. Details and sequence may be wrong." :
+      notify(steps.length ? "AI picks in playback order · Before and after shown below. Watch the original for technique." :
         "No clear match for that goal. Try a more specific region.");
     }catch(error){
       if(current===version) notify(error.name==="TimeoutError"?"Guide timed out. Check the service.":

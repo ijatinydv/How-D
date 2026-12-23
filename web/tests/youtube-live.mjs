@@ -117,7 +117,8 @@ try{
         const png=await panel.locator("#comparison canvas").evaluate(canvas=>canvas.toDataURL().split(",")[1]);
         await writeFile("../.cache/flower-pairs.png",Buffer.from(png,"base64"));
         await panel.locator("#sendGuide").click();
-        await expect(panel.locator("#guideStatus")).toContainText("AI suggestions",{timeout:50000});
+        await expect(panel.locator("#guideStatus")).toContainText("AI picks",{timeout:50000});
+        await panel.locator("#lesson article").filter({hasText:"BEST MATCH"}).locator("summary").click();
         const guide=await panel.locator("#lesson").innerText();
         console.log(guide);
         await panel.locator("#lesson").screenshot({path:"../.cache/flower-guide.png"});
@@ -129,8 +130,8 @@ try{
         expect(end).toBeGreaterThanOrEqual(24);
         expect(end).toBeLessThan(32);
         const top=await panel.locator("#lesson article").filter({hasText:"BEST MATCH"}).innerText();
-        expect(top).toMatch(/loop|oval|seed|scale|almond|teardrop|ellips|small circles/i);
-        expect(top).not.toMatch(/zig.?zag|without lifting|continuous stroke/i);
+        expect(top).toMatch(/center|centre|circle/i);
+        expect(top).not.toMatch(/zig.?zag|without lifting|continuous stroke|cross.?hatch|lattice|crisscross/i);
         continue;
       }
       const n=ranges.findIndex(text=>{

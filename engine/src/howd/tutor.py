@@ -20,9 +20,13 @@ unclear rows. If uncertain return {"steps":[]}. Describe the visible difference
 in each chosen row. Compare left and right within that row only. Exclude rows where
 the goal detail is already complete on both sides, even if briefly covered. Never
 infer the order of strokes, intent, intermediate actions or which tool was used.
-Describe only what is newly visible on the right. If one row suffices return just
-one. Explain how it helps and give one concrete practice check for
-the learner's level. Do not invent tools, settings, symbols or timestamps.
+Write change as a short caption (at most 16 words) for the original footage.
+Describe the visible result at the safest level of detail. If tiny marks are hard
+to resolve, describe the area, contrast, repetition or density instead of naming
+a technique. Never prescribe a method or guess how the marks were made.
+In why, connect this result to the goal. In practice, ask the learner to pause
+or replay and compare visible details at their level. Avoid unsupported geometry,
+tool settings and timestamps. If one row suffices return only one.
 Return only JSON: {"steps":[{"row":1,"change":"...","why":"...","practice":"..."}]}.
 Use one short English sentence per field."""
 
