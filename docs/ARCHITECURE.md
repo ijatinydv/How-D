@@ -314,3 +314,11 @@ The extension owns playback, ordinary pixel comparisons, timestamps and user con
 During earlier-playback scanning, retain bounded, transient low-resolution samples in memory. After a selection, split enabled matches into short windows, choose at most six comparisons and preview the cropped before/after sheet. Only an explicit send action may transmit that sheet, a learner goal, level and row count to the loopback backend. No audio, URL, timestamps or full recording. Discard samples at session end. Existing local replay stays usable without inference.
 
 An opt-in endpoint checks the configured extension origin, body size and shape and a finite process call budget. The backend sends one vision request per confirmed guide. The model may abstain. Accept only distinct rows from the supplied sheet. Resolve clip boundaries in Chrome and separate relevance order from chronological practice. Reject stale results after selection changes. Model descriptions require visual verification.
+
+### Phase 6.13 | Original-footage practice player
+
+The extension builds a session playlist from checked matches or the cloud tutor's recommended intervals. Sort by source time, merge overlaps, preserve each caption's original bounds and repeat each merged segment one to three times. The source player supplies the original picture and audio. No new video, media fetch, permission, hosted request or file export is required for practice.
+
+The controller seeks, waits for readiness and applies temporary speed and region magnification to the source video. The source tab uses its media clock for cue visibility. Normal playback keeps the viewer's rate. Cleanup must restore presentation on completion, Stop, interruption, navigation and popup exit. The selected region is the zoom target. Multiple selections use the most recent region.
+
+AI captions are optional, off by default and available only with a generated guide. Label captions as AI suggestions, render as plain text and allow corrections before playback. Do not derive timing from the model. Native captions and original footage remain authoritative. Keep full matches available for review when recommendations miss a step.
