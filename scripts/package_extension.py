@@ -8,7 +8,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = ("manifest.json", "action.js", "index.mjs", "source.mjs", "catalog.mjs",
-         "studio.css", "studio.html", "studio.mjs")
+         "service.mjs", "studio.css", "studio.html", "studio.mjs")
 
 
 def index_catalog(lessons):

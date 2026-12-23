@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "description": "Find and replay visible changes in a region of a tutorial you watch. Local, session-only analysis.",
   "minimum_chrome_version": "116",
+  "optional_host_permissions": ["http://127.0.0.1/*"],
   "permissions": ["activeTab", "tabCapture", "scripting"],
   "action": {"default_title": "Open HOW’D for this video"},
   "background": {"service_worker": "action.js"}

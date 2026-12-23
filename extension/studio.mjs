@@ -1,3 +1,4 @@
+import {lookup} from "./service.mjs";
 import {readyIndex} from "./catalog.mjs";
 import {Index,selection} from "./index.mjs";
 import {capture,sourceVideo} from "./source.mjs";
@@ -10,7 +11,7 @@ const small=new OffscreenCanvas(320,180).getContext("2d",{willReadFrequently:tru
 const video=document.createElement("video");
 video.muted=true;
 const index=new Index();
-let prepared;
+let prepared,request;
 const catalog=fetch(chrome.runtime.getURL("catalog.json")).then(r=>r.json()).catch(()=>({}));
 let active=false,finished=false,session=0,timer,stream,rect,drag,adding=false;
 let boxes=[],clips=[],moments=[],queue=[],replaying=false;
@@ -27,6 +28,7 @@ async function source(command="read",value=0){
   return frame.result;
 }
 function release(){
+  request?.abort();
   active=false;
   clearTimeout(timer);
   stream?.getTracks().forEach(track=>track.stop());
@@ -95,6 +97,7 @@ async function sample(token){
 }
 
 async function start(){
+  request?.abort();
   $("start").disabled=true;
   const token=++session;
   try {
@@ -245,6 +248,36 @@ $("step").oninput=async()=>{
     message(state.paused ? "Inspect the paused frame in the original tab." : "Wait for the video to be ready.");
   }catch{closeSession();}
 };
+$("lookup").onclick=async()=>{
+  const controller=request=new AbortController();
+  $("lookup").disabled=true;
+  try{
+    const allowed=await chrome.permissions.request({origins:["http://127.0.0.1/*"]});
+    if(!allowed) throw Error("Permission denied");
+    message("Checking for a full recording…");
+    const data=await lookup(id,controller.signal,message);
+    if(controller.signal.aborted) return;
+    if(!data?.events.length){
+      message(data ? "No stable edits found. Try live tracing." : "No registered recording. Trace playback instead.");
+      return;
+    }
+    const state=await source();
+    if(controller.signal.aborted) return;
+    if(!Number.isFinite(state.duration) || Math.abs(data.durationMs/1000-state.duration)>1){
+      message("Cannot confirm the cut. Wait for the main video or use live tracing.");
+      return;
+    }
+    (await catalog)[id]=data;
+    $("shared").hidden=true;
+    $("hint").textContent="Full index ready. Pause at the finished detail and choose Use current frame.";
+    $("start").textContent="Use current frame";
+    message("Earlier edits are searchable.");
+  }catch{
+    if(!controller.signal.aborted) message("Service unavailable or still processing. Retry later or trace playback.");
+  }finally{
+    $("lookup").disabled=false;
+  }
+};
 $("start").onclick=start;
 $("finish").onclick=finish;
 $("play").onclick=()=>replaying ? stopReplay() : play(clips.filter(c=>c.enabled));
@@ -264,7 +297,8 @@ if(!tabId || !id){
       $("hint").textContent="This video has a full index. Pause on a finished detail to find its earlier edits.";
       $("start").textContent="Use current frame";
     }else{
-      $("hint").textContent="No full index yet. Go back to the section you want, then start tracing before playing it. Only traced moments can be matched.";
+      $("shared").hidden=false;
+      $("hint").textContent="No bundled index. Check the service or trace a section. Go back to the section you want, then start tracing before playing it. Only traced moments can be matched.";
     }
   });
   chrome.tabs.onRemoved.addListener(tab=>{if(tab===tabId) closeSession();});

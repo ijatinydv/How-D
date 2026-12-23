@@ -19,6 +19,11 @@ try {
   const manifest=JSON.parse(await readFile(file,"utf8"));
   expect(manifest.host_permissions).toBeUndefined();
   manifest.host_permissions=["http://127.0.0.1/*"];
+  delete manifest.optional_host_permissions;
+  if(process.env.HOWD_TEST_PORT){
+    const modulePath=join(folder,"service.mjs");
+    await writeFile(modulePath,(await readFile(modulePath,"utf8")).replace(":4175/",":"+Number(process.env.HOWD_TEST_PORT)+"/"));
+  }
   await writeFile(file,JSON.stringify(manifest));
   const catalog=await (await fetch(origin+"/lessons/catalog.json")).json();
   const lessonData=await (await fetch(origin+"/lessons/"+catalog.find(item=>item.id==="portrait").manifest)).json();
@@ -32,12 +37,12 @@ try {
   await context.close();
   context=await launch(["--allowlisted-extension-id="+id]);
   const worker=await getWorker();
-  for(const [lesson,edit,x,y,indexed] of [
+  for(const [lesson,edit,x,y,indexed] of process.env.HOWD_TEST_PORT ? [["portrait",22,.43,.47,"service"]] : [
     ["calibration",3,.16,.33],["portrait",22,.43,.47],
     ["button",30,.37,.72],["equation",51,.125,.81],["portrait",22,.43,.47,true]
   ]){
     const source=await context.newPage();
-    const videoId=indexed ? "TestIndex01" : "nOJwZflOkEI";
+    const videoId=indexed==="service" ? "ServiceId01" : indexed ? "TestIndex01" : "nOJwZflOkEI";
     const src="/lessons/"+catalog.find(item=>item.id===lesson).manifest.replace("lesson.json","source.mp4");
     await source.route("**/watch?*",route=>route.fulfill({contentType:"text/html",body:
       '<body style="margin:0;background:black"><video muted style="width:100vw;height:100vh" src="'+src+'"></video></body>'}));
@@ -53,6 +58,10 @@ try {
     const page=await next;
     page.on("pageerror",error=>console.log(error.message));
     const click=id=>page.locator("#"+id).click({timeout:5000});
+    if(indexed==="service"){
+      await click("lookup");
+      await expect(page.locator("#start")).toHaveText("Use current frame",{timeout:45000});
+    }
     await click("start");
     try {
       await expect(page.locator("#work")).toBeVisible({timeout:8000});
