@@ -292,3 +292,9 @@ A viewer can arrive on the final frame. A toolbar action asks the service for th
 ### Licensed extension exports
 
 The browser ships change indexes only. Two credited examples have a separate allowlist of Wikimedia paths and SHA-256 digests in download.mjs. Explicit download clicks fetch the original anonymously with no referrer. The browser verifies the bytes and reuses the Blob during the session. Full export preserves the source. Selected export snapshots enabled intervals, draws a credit strip and encodes silent VP8 via WebCodecs. webm.mjs writes millisecond timestamps and clusters starting with keyframes. No capture frames or selection coordinates leave the extension. New registrations do not grant download access.
+
+### Phase 6.10 | On-demand scan for unindexed watch pages
+
+The user pauses on a finished detail and explicitly starts a scan. The extension keeps the destination preview fixed while ordinary playback in that same tab supplies the earlier frames. It does not request a stream URL, send pixels to a server, persist a recording or require a registered original. This costs playback time and normal player bandwidth. It uses the viewer's existing playback speed and audio settings.
+
+The controller seeks to zero, waits for playable media and samples the visible player into the existing 320 by 180 change detector. Progress is measured in source time. Gaps reset the detector baseline. Interruption, ads, inaccessible pixels, moving cameras and scene changes can reduce coverage. Stop at the saved position or the session sample budget. The user can finish early or cancel. Restore the saved paused position when the same source is still accessible. Release capture before selection. Reuse the existing region, clip and replay controls on observed events only. The original bundled and registered indexes retain their fast path. Downloads remain restricted to the two licensed originals.
