@@ -132,6 +132,16 @@ class Handler(BaseHTTPRequestHandler):
         origin = self.headers.get("Origin")
         if origin and not re.fullmatch(r"chrome-extension://[a-p]{32}", origin):
             return 403, {"error":"Use the extension or operator client"}
+        if self.path == "/v1/tutor" and self.command == "POST":
+            tutor = self.server.tutor
+            if tutor is None:
+                return 503, {"error":"disabled"}
+            if origin != tutor.origin or self.headers.get_content_type() != "application/json":
+                return 403, {"error":"Extension not paired"}
+            size = int(self.headers.get("Content-Length", -1))
+            if self.headers.get("Transfer-Encoding") or not 0 < size <= 1330000:
+                return 413, {"error":"Invalid sheet size"}
+            return tutor.ask(self.rfile.read(size))
         store = self.server.store
         index = re.fullmatch(INDEX, self.path)
         upload = re.fullmatch(UPLOAD, self.path)
@@ -171,11 +181,12 @@ class Handler(BaseHTTPRequestHandler):
             code, data = 500, {"error":"Storage unavailable"}
         self.reply(code,data)
 
-    do_GET = do_PUT = do_DELETE = handle_api
+    do_POST = do_GET = do_PUT = do_DELETE = handle_api
 
 
 class Server(ThreadingHTTPServer):
     daemon_threads = False
+    tutor = None
 
     def __init__(self, store, token, port=0):
         if len(token) < 24:
@@ -204,8 +215,21 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, default=4175)
     parser.add_argument("--root", type=Path, default=ROOT / ".cache/index-service")
+    parser.add_argument("--guide-extension", help="Allow this Chrome extension ID to request cloud guides")
+    parser.add_argument("--guide-calls", type=int, default=0)
     args = parser.parse_args()
     with Server(Store(args.root), os.environ.get("HOWD_OPERATOR_TOKEN",""), args.port) as server:
+        if args.guide_extension:
+            from .tutor import Tutor
+            from .explain.provider import Settings
+            from .qwen import MODEL
+            if not re.fullmatch("[a-p]{32}", args.guide_extension) or not 1 <= args.guide_calls <= 100:
+                parser.error("Supply a Chrome extension ID and a budget of 1 to 100 calls")
+            settings = Settings.load(ROOT / ".env")
+            if not settings.enabled or not settings.key:
+                parser.error("Set HOWD_ALLOW_INFERENCE=1 and NOVITA_API_KEY for cloud guides")
+            server.tutor = Tutor(Settings(True, settings.key, os.getenv("HOWD_VISION_MODEL", MODEL)),
+                                 args.guide_extension, args.guide_calls)
         print(f"HOW’D index service http://127.0.0.1:{server.server_port}", flush=True)
         try:
             server.serve_forever()

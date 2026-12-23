@@ -1,0 +1,56 @@
+import base64
+import json
+from threading import Thread
+
+import pytest
+
+from howd.service import Server, Store
+from howd.tutor import Tutor
+from howd.explain.provider import Settings
+from howd.register import request
+
+
+def body(rows=1):
+    return json.dumps(dict(goal="Window bars", level="beginner", rows=rows,
+                           rgb=base64.b64encode(bytes(384*144*3*rows)).decode())).encode()
+
+
+def answer(*rows):
+    return json.dumps(dict(steps=[dict(row=n, change="A line appears", why="Divide the window",
+                                       practice="Check the center") for n in rows]))
+
+
+def test_pairing_and_budget(tmp_path):
+    calls = []
+    def send(settings, data):
+        calls.append(data)
+        return answer(6, 1)
+    tutor = Tutor(Settings(True,"private-key","test"), "a"*32, 1, send)
+    with Server(Store(tmp_path), "x"*32) as server:
+        thread = Thread(target=server.serve_forever)
+        thread.start()
+        def ask(origin, data):
+            return request(server.server_port, "", "POST", "/v1/tutor", data,
+                           {"Origin":origin, "Content-Type":"application/json"})[0]
+        try:
+            assert ask(tutor.origin, body()) == 503
+            server.tutor = tutor
+            assert ask("chrome-extension://"+"b"*32, body()) == 403
+            assert ask(tutor.origin, b"{}") == 400
+            assert ask(tutor.origin, body(6)) == 200
+            assert ask(tutor.origin, body()) == 429
+            assert len(calls) == 1 and b"private-key" not in calls[0]
+            assert b"data:image/jpeg;base64" in calls[0]
+        finally:
+            server.shutdown()
+            thread.join()
+
+
+@pytest.mark.parametrize("raw", ["invalid",answer(1,1),answer(2),answer(0)])
+def test_reject_untrusted_steps(raw):
+    assert Tutor(Settings(True,"key"),"a"*32,1,lambda *_: raw).ask(body())[0] == 502
+
+
+def test_abstain_and_disabled():
+    assert Tutor(Settings(),"a"*32,1).ask(body())[0] == 503
+    assert Tutor(Settings(True,"key"),"a"*32,1,lambda *_: answer()).ask(body()) == (200,{"steps":[]})
