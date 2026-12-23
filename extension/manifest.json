@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "HOW’D — Trace a tutorial",
+  "version": "0.1.0",
+  "description": "Find and replay visible changes in a region of a tutorial you watch. Local, session-only analysis.",
+  "minimum_chrome_version": "116",
+  "permissions": ["activeTab", "tabCapture", "scripting"],
+  "action": {"default_title": "Open HOW’D for this video"},
+  "background": {"service_worker": "action.js"}
+}

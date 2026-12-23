@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HOW’D · Live studio</title>
+<link rel="stylesheet" href="studio.css">
+<script type="module" src="studio.mjs"></script>
+</head>
+<body>
+<header><strong><span>◩</span> HOW’D</strong><small>LOCAL SESSION</small></header>
+<main>
+<h1>Trace a detail</h1>
+<p id="hint">Play a tutorial from the beginning. Keep the whole video visible and the camera steady. Only watched moments can be matched.</p>
+<div id="intro">
+<p>Use footage you’re authorized to analyze. Chrome shares the tab image while tracing. Analysis stays in memory, with no audio or upload.</p>
+<button id="start" class="primary">Start watching for edits</button>
+</div>
+<div id="work" hidden>
+<div id="stage"><canvas width="800" height="450" id="view" aria-label="Video preview. Drag a box or use arrows to move and Shift plus arrows to resize." tabindex="0"></canvas><div id="box" hidden></div></div>
+<div class="line"><span id="stats"></span><button id="finish">Finish tracing</button></div>
+</div>
+<p id="status" role="status"></p>
+<div id="results" hidden>
+<div class="line"><h2>Matching moments</h2><button id="add">+ Add region</button></div>
+<p id="summary"></p>
+<div id="list"></div>
+<div class="line"><button class="primary" id="play">Replay selected</button><button id="clear">Clear selection</button></div>
+</div>
+<button id="reset" hidden>End session</button>
+</main>
+</body></html>
