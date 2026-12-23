@@ -56,3 +56,16 @@ From web, run `node tests/youtube-live.mjs` with Playwright Chromium installed. 
 These checks cover one earlier match per video. Other regions can produce unrelated changes. Layout, ads and buffering affect results. A repeat run reported a partially visible player on both pages before another run succeeded.
 
 Run `node tests/downloads.mjs` from web with FFmpeg and ffprobe on PATH. It checks the hidden controls on an unknown ID, both real Commons downloads and two fixed one-second excerpts per recording. FFmpeg decodes each edited file and ffprobe checks its final timestamp and audio exclusion. The live watch-page test separately checks that choosing one match enables export.
+
+## Phase 6.10 | Empty catalog verification
+
+From web, set HOWD_TEST_SCAN=1 and run `node tests/youtube-live.mjs`. The temporary extension has an empty catalog. No service is queried. The browser test pauses near the end, scans earlier playback, verifies the saved timestamp, selects a point and checks a matching interval and actual replay end. HOWD_ONLY optionally restricts the run to one video ID. The test uses Chromium test grants as above.
+
+| Live watch page | Arrival | Approximate observed time | Change samples | Region | Example match | Replay stopped |
+| --- | --- | --- | --- | --- | --- | --- |
+| 93lMLEuxSLk | 2:25 | 2:06 | 361 | window | 1:38 to 1:41 | 101.76 s |
+| kgTkfebleCE | 2:34 | 2:19 | 366 | mouth | 2:24 to 2:26 | 146.41 s |
+
+Both runs needed playback recovery. Earlier attempts encountered stalls and slow player initialization. These measurements demonstrate two known moments with no preloaded change data. The test selects one expected result among multiple candidates. It does not measure ranking, recall, visual understanding or behavior on arbitrary tutorials. The final popup wording reports the observed time alongside the requested duration.
+
+For a local comparison, set HOWD_TEST_COMMONS=scan and run `node tests/extension.mjs` with the licensed painting available in .cache. The local scan observed 2:24 of 2:25 and replayed the same window stroke through 101.57 s. Run without either flag for the small fixtures, including cancellation, restoration and replay of an unregistered calibration video.

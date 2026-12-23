@@ -1,12 +1,19 @@
 # HOW’D for Chrome · local preview
 
-This standalone Manifest V3 extension can start a new session on a standard desktop YouTube watch page without a catalog entry. It analyzes the portion played while tracing. Unwatched edits require a matching bundled or service index. See the [server and demo instructions](index-service.md). It does not need a server, Novita key or installed Python environment.
+This standalone Manifest V3 extension can start a new session on a standard desktop YouTube watch page without a catalog entry. It analyzes the portion played while tracing. If you skipped ahead, use the on-demand scan to play and analyze the earlier section. See the [server and demo instructions](index-service.md). It does not need a server, Novita key or installed Python environment.
 
 ## Jump to the end
 
 Each packaged ZIP includes a compact snapshot of recordings with [verified YouTube mappings](recording-guide.md#link-an-indexed-youtube-video). The repository includes two CC BY examples from David Revoy. See Credits in the extension. The current synthetic demos have no linked uploads. Packaging copies mapped video IDs, durations, region geometry, cells and event times only. Rebuild and reinstall the ZIP after adding mappings.
 
-On a match, pause at the finished detail, open HOW’D and choose **Use current frame**. The extension checks duration and captures the selection surface, then immediately releases capture. Select the eye to search all the recorded edits, including those before you arrived. On other videos, choose **Check local index** to request an index from a configured local service, or follow the tracing steps below. The extension never continuously observes browsing.
+On a match, pause at the finished detail, open HOW’D and choose **Use current frame**. The extension checks duration and captures the selection surface, then immediately releases capture. Select the eye to search all the recorded edits, including those before you arrived. If you registered a recording with the optional service, choose **Check local index**. The extension never continuously observes browsing.
+
+## Skipped ahead on an unindexed video?
+
+1. Pause on a finished detail before any credits. Keep the entire player visible. Click HOW’D and choose **Scan earlier playback**. This saves your preview and plays the earlier section in the original tab. The scan takes about the playback time plus buffering. Faster playback may miss short edits.
+2. Keep both windows open. Avoid seeking, switching videos or covering the player with menus. The scan stops at the saved time or 7,200 samples. **Use scanned portion** keeps the changes found so far. **Cancel scan** discards them. A stalled seek may reopen the same watch page near the beginning. During playback the extension can reopen at a checkpoint up to three times. The observed duration is approximate and excludes long gaps. Keep the session open until the saved frame returns.
+3. Once the player returns, select a region on the saved image. Review the matching moments, remove unrelated clips and choose **Replay selected**. If the scan was interrupted, only observed sections are available. Retry after ads finish or trace a shorter section manually.
+
 
 ## Install and try
 

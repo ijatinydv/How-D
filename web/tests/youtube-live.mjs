@@ -7,12 +7,14 @@ await mkdir("../.cache",{recursive:true});
 const root=await mkdtemp(resolve("../.cache/live-"));
 const folder=join(root,"test-extension");
 const launch=(extra=[])=>chromium.launchPersistentContext("",{
-  channel:"chromium",headless:true,viewport:{width:1440,height:960},
+  channel:"chromium",headless:true,viewport:{width:1080,height:800},
   args:["--disable-extensions-except="+folder,"--load-extension="+folder,...extra]
 });
+const scan=process.env.HOWD_TEST_SCAN==="1";
 let context;
 try{
   await cp(resolve("../extension"),folder,{recursive:true});
+  if(scan) await writeFile(join(folder,"catalog.json"),"{}");
   const file=join(folder,"manifest.json");
   const manifest=JSON.parse(await readFile(file,"utf8"));
   manifest.host_permissions=["https://www.youtube.com/*"];
@@ -27,38 +29,65 @@ try{
     ["93lMLEuxSLk",145,.39,.33,"1:38",101.6,102.9],
     ["kgTkfebleCE",154,.415,.58,"2:23",150.6,151.8]
   ]){
+    if(process.env.HOWD_ONLY && videoId!==process.env.HOWD_ONLY) continue;
     const source=await context.newPage();
     let panel;
     try{
       await source.goto("https://www.youtube.com/watch?v="+videoId+"&t="+at+"s",{waitUntil:"domcontentloaded",timeout:45000});
       const video=source.locator("video.html5-main-video").first();
-      await expect.poll(()=>video.evaluate(v=>v.readyState,{timeout:5000}),{timeout:25000}).toBeGreaterThanOrEqual(2);
+      await expect.poll(()=>video.evaluate(v=>v.readyState,{timeout:5000}),{timeout:65000}).toBeGreaterThanOrEqual(2);
       const state=await video.evaluate(v=>{v.pause();return [v.currentTime,v.duration,!!v.closest(".ad-showing")];});
       console.log(videoId,await source.title(),state);
-      expect(Math.abs(state[0]-at)).toBeLessThan(2);
       expect(state[2]).toBe(false);
-      await source.mouse.move(1400,920);
+      await source.mouse.move(1050,770);
       await source.waitForLoadState("load",{timeout:15000}).catch(()=>{});
       const tab=await background.evaluate(async()=> (await chrome.tabs.query({active:true,lastFocusedWindow:true}))[0].id);
       const next=context.waitForEvent("page");
       await background.evaluate(({tab,videoId})=>chrome.windows.create({type:"popup",width:560,height:780,
         url:chrome.runtime.getURL("studio.html?tab="+tab+"&v="+videoId)}),{tab,videoId});
       panel=await next;
-      panel.setDefaultTimeout(6500);
-      await expect(panel.locator("#start")).toHaveText("Use current frame");
+      panel.setDefaultTimeout(20000);
+      if(scan) await expect(panel.locator("#scan")).toBeVisible({timeout:20000});
+      else await expect(panel.locator("#start")).toHaveText("Use current frame");
       await video.evaluate(async(v,at)=>{
         v.pause();
         if(Math.abs(v.currentTime-at)>.25){
           await new Promise(resolve=>{v.addEventListener("seeked",resolve,{once:true});v.currentTime=at;});
         }
       },at);
-      await panel.locator("#start").click();
+      expect(Math.abs(await video.evaluate(v=>v.currentTime)-at)).toBeLessThan(.5);
+      if(scan){
+        const monitor=setInterval(async()=>{
+          try{
+            console.log("Scan",await panel.locator("#stats").textContent({timeout:500}),source.url(),
+              await video.evaluate(v=>[v.currentTime,v.readyState,v.paused,v.playbackRate],null,{timeout:500}));
+          }catch{}
+        },15000);
+        monitor.unref();
+        panel.on("close",()=>clearInterval(monitor));
+        await panel.locator("#scan").click();
+        await expect(panel.locator("#scanning")).toBeVisible({timeout:12000});
+        await expect(panel.locator("#scanning")).toBeHidden({timeout:300000});
+        console.log("Unindexed",await panel.locator("#stats").textContent(),await panel.locator("#status").textContent());
+        await expect(panel.locator("#status")).toContainText("Scan complete");
+        await expect.poll(()=>video.evaluate(v=>v.currentTime)).toBeCloseTo(at,0);
+        await video.evaluate(v=>{v.playbackRate=1;});
+      }else await panel.locator("#start").click();
       await expect(panel.locator("#full")).toBeEnabled();
-      await expect(panel.locator("#stats")).toContainText("Full lesson",{timeout:20000});
+      if(!scan) await expect(panel.locator("#stats")).toContainText("Full lesson",{timeout:20000});
       const view=panel.locator("#view"),box=await view.boundingBox();
       await view.click({position:{x:box.width*x,y:box.height*y}});
       await panel.screenshot({path:"../.cache/live-"+videoId+".png",fullPage:true});
-      const row=panel.locator("#list .row").filter({hasText:label});
+      const rows=panel.locator("#list .row");
+      const target=videoId==="93lMLEuxSLk"?99.6:145;
+      const ranges=await rows.locator("button:first-of-type").allTextContents();
+      const n=ranges.findIndex(text=>{
+        const [start,end]=Array.from(text.matchAll(/(\d+):(\d+)/g),m=>Number(m[1])*60+Number(m[2]));
+        return start<=target+1 && end>=target-1;
+      });
+      if(scan) console.log("Scanned matches",ranges.slice(0,30));
+      if(scan) expect(n).toBeGreaterThanOrEqual(0);
+      const row=scan ? rows.nth(n) : rows.filter({hasText:label});
       await row.locator(".solo").click();
       await expect(panel.locator("#edited")).toBeEnabled();
       await panel.locator("#play").click();
@@ -68,8 +97,14 @@ try{
       console.log("Replay URL",source.url());
       const time=await video.evaluate(v=>v.currentTime);
       console.log("Ended",time);
-      expect(time).toBeGreaterThan(min);
-      expect(time).toBeLessThan(max);
+      if(scan){
+        const [,end]=Array.from(ranges[n].matchAll(/(\d+):(\d+)/g),m=>Number(m[1])*60+Number(m[2]));
+        expect(time).toBeGreaterThanOrEqual(end);
+        expect(time).toBeLessThan(end+2);
+      }else{
+        expect(time).toBeGreaterThan(min);
+        expect(time).toBeLessThan(max);
+      }
     }catch(error){
       console.error(videoId,error.message.slice(0,440),panel && await panel.locator("#status").textContent().catch(()=>""));
       console.log(await source.evaluate(()=>([innerWidth,innerHeight,document.querySelector("video")?.getBoundingClientRect().toJSON()])).catch(()=>[]));
