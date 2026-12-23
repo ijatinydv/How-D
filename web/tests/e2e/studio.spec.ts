@@ -23,6 +23,7 @@ test("history zoom, step buttons and visible equation context",async({page})=>{
   await page.setViewportSize({width:375,height:812});
   await page.goto("/");
   const button=(name:string)=>page.getByRole("button",{name,exact:true});
+  await expect(page.locator('link[rel="icon"]').first()).toHaveAttribute("href",/icon.svg/);
   await button("Eye").click();
   await button("Region history").click();
   await expect(button("Previous frame")).toBeDisabled();
