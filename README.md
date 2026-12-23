@@ -59,7 +59,7 @@ After the setup and web build above, run this from the repository root with an M
 .\.venv\Scripts\python.exe scripts/try_art.py "C:\Videos\drawing.mp4"
 ~~~
 
-Open http://127.0.0.1:4174 after indexing. To use a different port, append `--port 4175`. Select a stroke on the final frame and check the returned clips against the source. Use **Show base layers** for large edits. Stop the preview with Ctrl+C.
+Open http://127.0.0.1:4174/demo/ after indexing. To use a different port, append `--port 4175`. Select a stroke on the final frame and check the returned clips against the source. Use **Show base layers** for large edits. Stop the preview with Ctrl+C.
 
 Use one video stream, up to 120 seconds, 200 MiB and 8,294,400 pixels per frame. A stationary screen recording with the canvas filling the frame works best. Hold the final drawing for two seconds. Zooms, cuts, hands covering the drawing and rapid timelapses can cause missed or unrelated clips. The preview detects changes locally and skips AI labeling and author review.
 
@@ -67,11 +67,13 @@ The command builds a temporary copy under `.cache/preview-*` and serves it on lo
 
 ## Try region history
 
+Choose **Show demo** on the homepage or visit /demo/. The homepage download is rebuilt from extension sources and verified catalog mappings by the npm prebuild and predev commands. These commands require Python 3 on PATH.
+
 Choose Portrait in layers, select Eye and open **Region history**. Drag the slider or use the arrow keys to step through historical crops over the finished frame. **Play lesson** returns to the recording. Enable **Show base layers** to include the early fills.
 
 ## Trace an unindexed video in Chrome
 
-[Install the standalone extension](docs/extension.md) to trace visible changes while you watch an authorized tutorial. Select regions and replay their matches in the source tab. Only watched sections are indexed. The live workflow uses manual context selection and has been tested against local tab fixtures. Live YouTube playback remains unverified.
+[Install the standalone extension](docs/extension.md) to trace visible changes while you watch an authorized tutorial. Select regions and replay their matches in the source tab. Without a packaged index only traced sections are searchable. The live workflow uses manual context selection and has been tested against local tab fixtures. Live YouTube playback remains unverified.
 
 ## YouTube playback in the web app
 

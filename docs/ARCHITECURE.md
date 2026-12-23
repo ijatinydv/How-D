@@ -268,3 +268,11 @@ The Next.js app uses a local catalog and an optional embedded player. No extensi
 The [field check](field-check.md) exercises local package retrieval on licensed external material. The [Chrome extension](extension.md) is a second entry point with a separate streaming detector. The Next.js catalog and indexed embed continue to work independently.
 
 A toolbar action opens a dedicated extension window bound to the selected watch ID and tab. On start, tabCapture provides video only. An isolated script returns geometry and playback time. The window samples visible video pixels into a 320 × 180 buffer and emits sparse changed-cell sets after three stable samples. Seek gaps and large scene transitions reset the comparison baseline. Finish releases capture. The last preview supports normalized boxes and their combined time intervals. Source playback uses the original tab with a time-bound stop loop. Session teardown cancels polling. The detector stores no persistent media or indexes. No extension server or model keys are required.
+
+## Homepage and on-demand retrieval
+
+The static root page offers an interactive illustration, a download generated during prebuild, a catalog lookup and a link to /demo/. A matching URL passes only the local lesson ID to the studio. Unknown IDs open the canonical YouTube watch URL only after a separate click.
+
+The Chrome ZIP includes a snapshot of mapped indexes. At toolbar invocation it checks the active video ID locally. On request, a duration-matched index needs a single current frame for region selection. The extension translates canvas-relative cells to full-frame coordinates and can replay earlier work. Without an index, tracing starts only on user request and covers watched footage. The four bundled demos have no public YouTube IDs.
+
+A future hosted version could accept authorized creator originals, process them once with the Python indexer, verify the upload and publish versioned geometry and timestamps by video ID. On an explicit lookup the extension would fetch just one index, check the cut and query it locally. This requires a hosted endpoint, consent to disclose the ID, version invalidation and removal controls. No hosted ingestion service exists yet. A watch link does not provide access to historical frames.

@@ -20,36 +20,58 @@ try {
   expect(manifest.host_permissions).toBeUndefined();
   manifest.host_permissions=["http://127.0.0.1/*"];
   await writeFile(file,JSON.stringify(manifest));
+  const catalog=await (await fetch(origin+"/lessons/catalog.json")).json();
+  const lessonData=await (await fetch(origin+"/lessons/"+catalog.find(item=>item.id==="portrait").manifest)).json();
+  await writeFile(join(folder,"catalog.json"),JSON.stringify({
+    TestIndex01:{durationMs:lessonData.media.durationMs,canvas:lessonData.canvas,
+      events:lessonData.events.map(e=>[e.startMs,e.endMs,e.cells])}
+  }));
   context=await launch();
   const getWorker=()=>context.serviceWorkers()[0] || context.waitForEvent("serviceworker",{timeout:8000});
   const id=new URL((await getWorker()).url()).hostname;
   await context.close();
   context=await launch(["--allowlisted-extension-id="+id]);
   const worker=await getWorker();
-  for(const [lesson,edit,x,y] of [
+  for(const [lesson,edit,x,y,indexed] of [
     ["calibration",3,.16,.33],["portrait",22,.43,.47],
-    ["button",30,.37,.72],["equation",51,.125,.81]
+    ["button",30,.37,.72],["equation",51,.125,.81],["portrait",22,.43,.47,true]
   ]){
     const source=await context.newPage();
-    const catalog=await (await fetch(origin+"/lessons/catalog.json")).json();
+    const videoId=indexed ? "TestIndex01" : "nOJwZflOkEI";
     const src="/lessons/"+catalog.find(item=>item.id===lesson).manifest.replace("lesson.json","source.mp4");
     await source.route("**/watch?*",route=>route.fulfill({contentType:"text/html",body:
       '<body style="margin:0;background:black"><video muted style="width:100vw;height:100vh" src="'+src+'"></video></body>'}));
-    await source.goto(origin+"/watch?v=nOJwZflOkEI");
+    await source.goto(origin+"/watch?v="+videoId);
     await source.locator("video").evaluate((v,t)=>new Promise(resolve=>{
       v.onseeked=()=>resolve();
       v.currentTime=t-1.6;
-    }),edit);
+    }),indexed ? 60 : edit);
     const tab=await worker.evaluate(async()=> (await chrome.tabs.query({active:true,lastFocusedWindow:true}))[0].id);
     const next=context.waitForEvent("page");
-    await worker.evaluate(async tab=>chrome.windows.create({type:"popup",width:560,height:780,
-      url:chrome.runtime.getURL("studio.html?tab="+tab+"&v=nOJwZflOkEI")}),tab);
+    await worker.evaluate(async ({tab,videoId})=>chrome.windows.create({type:"popup",width:560,height:780,
+      url:chrome.runtime.getURL("studio.html?tab="+tab+"&v="+videoId)}),{tab,videoId});
     const page=await next;
     page.on("pageerror",error=>console.log(error.message));
     const click=id=>page.locator("#"+id).click({timeout:5000});
     await click("start");
     try {
       await expect(page.locator("#work")).toBeVisible({timeout:8000});
+      if(indexed){
+        await expect(page.locator("#stats")).toContainText("Full lesson");
+        const view=page.locator("#view");
+        const rect=await view.boundingBox();
+        await view.click({position:{x:rect.width*x,y:rect.height*y}});
+        await expect(page.locator("#list input")).toHaveCount(6);
+        await page.locator("#list button").nth(2).click();
+        await expect(page.locator("#status")).toHaveText("Replay complete.",{timeout:7000});
+        const time=await source.locator("video").evaluate(v=>v.currentTime);
+        expect(time).toBeGreaterThan(22);
+        expect(time).toBeLessThan(24);
+        console.log("Indexed portrait: arrived at 58.4s, replayed eye edit at 22s, ended",time);
+        await page.close();
+        await source.close();
+        continue;
+      }
       await source.locator("video").evaluate(v=>v.play());
       await expect.poll(()=>source.locator("video").evaluate(v=>v.currentTime),{timeout:13000}).toBeGreaterThan(edit+1.6);
       await click("finish");

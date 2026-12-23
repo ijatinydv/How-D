@@ -1,3 +1,4 @@
+import {readyIndex} from "./catalog.mjs";
 import {Index,selection} from "./index.mjs";
 import {capture,sourceVideo} from "./source.mjs";
 
@@ -9,6 +10,8 @@ const small=new OffscreenCanvas(320,180).getContext("2d",{willReadFrequently:tru
 const video=document.createElement("video");
 video.muted=true;
 const index=new Index();
+let prepared;
+const catalog=fetch(chrome.runtime.getURL("catalog.json")).then(r=>r.json()).catch(()=>({}));
 let active=false,finished=false,session=0,timer,stream,rect,drag,adding=false;
 let boxes=[],clips=[],moments=[],queue=[],replaying=false;
 
@@ -74,6 +77,13 @@ async function sample(token){
       const height=Math.round(800*h*H/(w*W));
       if(view.height!==height){ view.height=height; index.gap(); }
       ctx.drawImage(video,x*W,y*H,w*W,h*H,0,0,800,height);
+      if(prepared?.length){
+        index.events=prepared;
+        $("stats").textContent="Full lesson · "+index.events.length+" indexed edits";
+        finish();
+        $("hint").textContent="Select a detail on this frame. Earlier edits are available even if you skipped them.";
+        return;
+      }
       small.drawImage(view,0,0,320,180);
       if(!state.paused || index.last<0) index.add(state.time,small.getImageData(0,0,320,180).data);
       $("stats").textContent=clock(index.observed)+" watched · "+index.events.length+" change samples";
@@ -88,7 +98,20 @@ async function start(){
   $("start").disabled=true;
   const token=++session;
   try {
-    await source();
+    const state=await source();
+    if(state.wait || state.ad || state.hidden){
+      $("start").disabled=false;
+      message("Wait for the tutorial and keep the entire video visible. Then try again.");
+      return;
+    }
+    const entries=await catalog;
+    prepared=readyIndex(entries,id,state.duration);
+    if(entries[id]?.events?.length && !prepared){
+      $("start").disabled=false;
+      message("This cut has a different duration. The full index cannot be used.");
+      return;
+    }
+    if(token!==session) return;
     const input=await capture(tabId);
     if(token!==session){input.getTracks().forEach(track=>track.stop());return;}
     stream=input;
@@ -236,6 +259,14 @@ if(!tabId || !id){
   $("intro").hidden=true;
   $("hint").textContent="Open a YouTube watch page, then click the HOW’D toolbar icon there.";
 }else{
+  catalog.then(data=>{
+    if(data[id]?.events?.length){
+      $("hint").textContent="This video has a full index. Pause on a finished detail to find its earlier edits.";
+      $("start").textContent="Use current frame";
+    }else{
+      $("hint").textContent="No full index yet. Go back to the section you want, then start tracing before playing it. Only traced moments can be matched.";
+    }
+  });
   chrome.tabs.onRemoved.addListener(tab=>{if(tab===tabId) closeSession();});
   chrome.tabs.onUpdated.addListener((tab,info)=>{
     if(tab===tabId && (info.status==="loading" || (info.url && new URL(info.url).searchParams.get("v")!==id))) closeSession();

@@ -1,6 +1,12 @@
 # HOW’D for Chrome · local preview
 
-This standalone Manifest V3 extension can start a new session on a standard desktop YouTube watch page without a catalog entry. It analyzes the portion played while tracing. It cannot reconstruct edits from an unwatched section. It does not need a server, Novita key or installed Python environment.
+This standalone Manifest V3 extension can start a new session on a standard desktop YouTube watch page without a catalog entry. It analyzes the portion played while tracing. Unwatched edits require a matching full index. It does not need a server, Novita key or installed Python environment.
+
+## Jump to the end
+
+Each packaged ZIP includes a compact snapshot of recordings with [verified YouTube mappings](recording-guide.md#link-an-indexed-youtube-video). The repository extension folder has an empty catalog by default. The current synthetic demos have no linked uploads. Packaging copies mapped video IDs, durations, region geometry, cells and event times only. Rebuild and reinstall the ZIP after adding mappings.
+
+On a match, pause at the finished detail, open HOW’D and choose **Use current frame**. The extension checks duration and captures the selection surface, then immediately releases capture. Select the eye to search all the recorded edits, including those before you arrived. On an unknown video, follow the tracing steps below. The extension never continuously observes browsing.
 
 ## Install and try
 

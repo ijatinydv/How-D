@@ -77,10 +77,10 @@ export class Index {
       return col+1>x*80 && col<(x+w)*80 && row+1>y*45 && row<(y+h)*45;
     })).sort((a,b)=>a.time-b.time);
     const clips=[];
-    for(const {time} of hits){
+    for(const {time,end=time} of hits){
       const last=clips.at(-1);
-      if(last && time-1<=last.end) last.end=time+.85;
-      else clips.push({time,start:Math.max(0,time-1),end:time+.85});
+      if(last && time-1<=last.end) last.end=Math.max(last.end,end+.85);
+      else clips.push({time,start:Math.max(0,time-1),end:end+.85});
     }
     return clips;
   }
