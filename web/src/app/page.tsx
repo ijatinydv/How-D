@@ -34,8 +34,8 @@ export default function Home(){
         <a href="/howd-chrome.zip" download className="font-semibold text-accent underline underline-offset-4">Download ZIP ↓</a></div>
       <ol>
         <li><strong>Load the extension</strong>Extract the ZIP. Open <code>chrome://extensions</code>, enable Developer mode and choose Load unpacked. Select the extracted folder.</li>
-        <li><strong>Choose a tutorial</strong>Open a YouTube watch page you have permission to analyze. Click HOW’D before playing the part you want to trace. Keep the whole video visible.</li>
-        <li><strong>Select and replay</strong>Finish tracing, select the detail and play the matching clips. On an unindexed video, only the parts traced during playback are searchable.</li>
+        <li><strong>Choose a tutorial</strong>Open a YouTube watch page you have permission to analyze. Pause on the finished detail and click HOW’D. Keep the whole video visible.</li>
+        <li><strong>Select and replay</strong>Choose Use current frame for indexed videos or Scan earlier playback to replay and analyze from the start. Select the detail and play the matches.</li>
       </ol>
     </section>
     <footer className="flex flex-wrap justify-between gap-4 border-t border-line py-7 text-sm text-muted"><span>HOW’D · Local analysis</span><a href="/demo/">Explore all three demos ↗</a></footer>

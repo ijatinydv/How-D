@@ -67,6 +67,9 @@ try {
     await worker.evaluate(async ({tab,videoId})=>chrome.windows.create({type:"popup",width:560,height:780,
       url:chrome.runtime.getURL("studio.html?tab="+tab+"&v="+videoId)}),{tab,videoId});
     const page=await next;
+    // The popup can be visible before its module has installed click handlers.
+    await page.waitForLoadState("load");
+    await expect(page.locator("#hint")).toHaveText(/Skipped ahead|This video has a full index/,{timeout:20000});
     page.on("pageerror",error=>console.log(error.message));
     const click=id=>page.locator("#"+id).click({timeout:5000});
     if(lesson==="calibration" && mode!=="manual"){

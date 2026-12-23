@@ -183,9 +183,12 @@ async function runScan(token,state){
     return;
   }
   finished=true;
-  $("stats").textContent=clock(index.observed)+" observed · "+index.events.length+" change samples";
+  $("stats").textContent=clock(Math.min(index.observed,cutoff))+" of "+clock(cutoff)+" observed · "+index.events.length+" change samples";
   $("hint").textContent="Select a detail on your saved frame to find earlier edits.";
-  message((reason || "Scan complete.")+" Only observed changes are searchable."+warning);
+  const coverage=cutoff-index.observed>2
+    ? " Some playback was missed. Trace missing sections manually if needed."
+    : " Only observed changes are searchable.";
+  message((reason || "Scan complete.")+coverage+warning);
 }
 $("partial").onclick=()=>scan?.abort("Partial scan.");
 $("cancelScan").onclick=()=>scan?.abort("Cancelled.");
