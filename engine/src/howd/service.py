@@ -122,8 +122,6 @@ class Handler(BaseHTTPRequestHandler):
     def reply(self, code, result):
         body = result if isinstance(result, bytes) else json.dumps(result).encode()
         self.send_response(code)
-        if self.command == "GET" and re.fullmatch(INDEX, self.path):
-            self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Content-Type","application/json")
         self.send_header("Cache-Control","no-store")
         self.send_header("Content-Length",str(len(body)))
@@ -131,6 +129,9 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def dispatch(self):
+        origin = self.headers.get("Origin")
+        if origin and not re.fullmatch(r"chrome-extension://[a-p]{32}", origin):
+            return 403, {"error":"Use the extension or operator client"}
         store = self.server.store
         index = re.fullmatch(INDEX, self.path)
         upload = re.fullmatch(UPLOAD, self.path)

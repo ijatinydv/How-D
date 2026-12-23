@@ -91,3 +91,24 @@ def test_index_only_path_sends_no_video(api,tmp_path):
     assert register(port,TOKEN,ID,source,"screen",True)>0
     assert not list(store.root.glob("*.video"))
     assert request(port,"","GET",PATH)[1]["durationMs"]==2000
+
+
+def test_queue_limit_and_failure_do_not_replace_ready_data(api):
+    store, port = api
+    gate = Event()
+
+    def fail(*args):
+        gate.wait(3)
+        raise ValueError("bad source")
+
+    store.analyze = fail
+    for i in range(5):
+        body = bytes([i])
+        video = f"FixtureId0{i}"
+        store.upload(video,"screen",hashlib.sha256(body).hexdigest(),0,1,body)
+        assert store.lookup(video)[0] == (202 if i < 4 else 503)
+    assert request(port,"","GET","/v1/index/FixtureId00",headers={"Origin":"https://example.org"})[0] == 403
+    gate.set()
+    store.worker.shutdown()
+    assert store.lookup("FixtureId00")[0] == 422
+    assert not list(store.root.glob("*.json"))
