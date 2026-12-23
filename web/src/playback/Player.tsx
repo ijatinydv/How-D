@@ -5,6 +5,7 @@ import { buildIndex } from "../search/query";
 import { playlist, type Clip } from "../search/playlist";
 import { CanvasOverlay } from "../selection/CanvasOverlay";
 import { YoutubePanel } from "./YoutubePanel";
+import { Detail } from "./Detail";
 import { History, moments } from "./History";
 import { createController, type Playback } from "./controller";
 
@@ -24,6 +25,7 @@ export default function Player({lesson, title, youtubeId}: {lesson: Lesson; titl
   const {media, events} = lesson;
   const video = useRef<HTMLVideoElement>(null);
   const controller = useRef<ReturnType<typeof createController> | null>(null);
+  const [preview,setPreview] = useState<Canvas | null>(null);
   const [box, setBox] = useState<Canvas | null>(null);
   const [includeContext, setIncludeContext] = useState(true);
   const [showBase, setShowBase] = useState(false);
@@ -80,6 +82,7 @@ export default function Player({lesson, title, youtubeId}: {lesson: Lesson; titl
 
   function select(next: Canvas | null) {
     reset();
+    setPreview(null);
     setBox(next);
     setShowBase(false);
     setIncludeContext(true);
@@ -132,11 +135,11 @@ export default function Player({lesson, title, youtubeId}: {lesson: Lesson; titl
                 aria-label="Original recording" className="absolute inset-0 h-full w-full"
                 onError={() => { reset(); setBroken(true); }}
                 onTimeUpdate={e => setTime(e.currentTarget.currentTime*1000)} />
-              {showPoster && <img alt="Finished frame" className="absolute inset-0 h-full w-full object-contain"
+              {showPoster && <img alt="Finished frame" width={media.width} height={media.height} className="absolute inset-0 h-full w-full object-contain"
                 src={media.poster} onError={() => setPosterMissing(true)} />}
               {history && box && showPoster ?
                 <History box={box} media={media} times={moments(edits,media.durationMs)} /> :
-                <CanvasOverlay lesson={lesson} box={playingControl || source ? null : box} onSelect={select} />}
+                <CanvasOverlay lesson={lesson} box={playingControl || source ? null : box ?? preview} onSelect={select} />}
             </div>
             <div className="px-4 py-4 text-white sm:px-5">
               <div aria-label="Matching moments on source timeline" className="relative mb-4 h-1.5 rounded bg-white/20">
@@ -168,12 +171,12 @@ export default function Player({lesson, title, youtubeId}: {lesson: Lesson; titl
             {broken ? "Video unavailable." : posterMissing ? "Final frame unavailable." : "Playback was blocked. Press Try play again."}
             {(broken || posterMissing) && <button className="ml-2 underline" onClick={() => {setBroken(false); setPosterMissing(false); video.current?.load();}}>Retry</button>}
           </p>}
-          <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+          {box && <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
             {presets[lesson.id]?.map(([name,region]) => <button key={name} aria-pressed={box === region}
               className="rounded-full border border-line bg-panel px-4 py-2 font-semibold hover:bg-raised aria-pressed:border-accent aria-pressed:text-accent"
               onClick={() => select(region)}>{name}</button>)}
             {box && <button onClick={() => select(null)} className="ml-auto p-2 text-muted underline">Clear selection</button>}
-          </div>
+          </div>}
           {youtubeId && included.length>0 && (external ?
             <YoutubePanel id={youtubeId} duration={media.durationMs} clips={included} close={reset} /> :
             <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-line bg-panel p-3">
@@ -183,27 +186,49 @@ export default function Player({lesson, title, youtubeId}: {lesson: Lesson; titl
             </div>)}
         </div>
         <aside className="rounded-2xl border border-line bg-panel p-5 shadow-sm">
-          <h2 className="text-xl font-bold tracking-tight">Your lesson</h2>
-          <p aria-live="polite" className="mt-1 text-sm text-muted">
-            {!box ? "Choose an area to get started." : !clips.length ? "No edits here. Try a larger area." :
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-2xl font-semibold tracking-[-.04em]">{box ? "Your lesson" : "How’d they do that?"}</h2>
+            {box && !posterMissing && <Detail media={media} box={box}/>}
+          </div>
+          <p aria-live="polite" className="mt-2 text-sm leading-relaxed text-muted">
+            {!box ? "Select part of the finished frame to replay the moments that made it." : !clips.length ? "No edits here. Try a larger area." :
             included.length + " of " + clips.length + " clips · " + (duration/1000).toFixed(1) + "s selected"}
           </p>
-          {!box ? <div className="my-6 rounded-xl border border-dashed border-line bg-paper px-6 py-9 text-center">
-            <svg aria-hidden="true" className="mx-auto mb-5" width="94" height="74" viewBox="0 0 94 74" fill="none">
-              <rect x="8" y="5" width="70" height="53" rx="6" fill="#e2dfff" stroke="#5342d9" strokeWidth="2" strokeDasharray="5 4"/>
-              <path d="M26 33Q43 12 61 33Q43 50 26 33Z" fill="white" stroke="#5342d9" strokeWidth="2"/>
-              <circle cx="43" cy="32" r="7" fill="#5342d9"/>
-              <path d="M58 42L87 55L74 58L70 71Z" fill="#211f33" stroke="white" strokeWidth="2"/>
-            </svg>
-            <p className="font-bold">Start from the final frame</p>
-            <p className="mt-2 text-sm leading-relaxed text-muted">Select a detail to collect its edits. Trim the list, then replay the original footage.</p>
-          </div> : <>
+          {!box ? <>
+            {presets[lesson.id] && <div className="mt-6 space-y-2">
+              <p className="mb-3 text-[11px] font-semibold uppercase tracking-[.16em] text-accent">Try a detail</p>
+              {presets[lesson.id].map(([name,region])=>
+                <button key={name} aria-label={name}
+                  onMouseEnter={()=>setPreview(region)} onMouseLeave={()=>setPreview(null)}
+                  onFocus={()=>setPreview(region)} onBlur={()=>setPreview(null)}
+                  onClick={()=>select(region)}
+                  className="group flex w-full items-center gap-4 rounded-xl border border-line bg-raised/60 p-2.5 text-left text-base font-semibold hover:border-accent/70 hover:bg-raised">
+                  {!posterMissing && <Detail media={media} box={region}/>}
+                  {name}
+                  <svg aria-hidden="true" className="ml-auto mr-2 text-muted group-hover:text-accent" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M3 10h14m-6-6 6 6-6 6"/></svg>
+                </button>)}
+            </div>}
+            <div className="mt-6 flex items-start gap-3 rounded-xl bg-accent/5 p-4 text-sm leading-relaxed">
+              <svg aria-hidden="true" className="mt-1 shrink-0 text-accent" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+                <path d="M3 8V3h5m8 0h5v5M3 16v5h5m3-10 4 11 2-5 5-2z"/>
+              </svg>
+              <div><p className="font-semibold text-accent">Make your own selection</p>
+                <p className="mt-1 text-muted">Drag over any detail, then use Region history to see it change.</p>
+              </div>
+            </div>
+          </> : <>
+            {!!clips.length && <div className="mt-3 flex items-center gap-3 text-xs text-muted">
+              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-line">
+                <div className="h-full rounded-full bg-accent" style={{width:100*duration/media.durationMs+"%"}}/>
+              </div>
+              <span>{(duration/1000).toFixed(1)}s of {media.durationMs/1000}s</span>
+            </div>}
             {hasContext && <button aria-pressed={includeContext}
               className="mt-3 rounded-lg border border-line px-3 py-2 text-sm font-semibold text-accent"
               onClick={() => {reset(); setIncludeContext(!includeContext);}}>
               {includeContext ? "Hide" : "Show"} {lesson.category === "math_board" ? "previous steps" : "related controls"}
             </button>}
-            {hasBase && <button className="mt-3 text-sm font-semibold text-accent"
+            {hasBase && <button className="mt-3 rounded-lg border border-line px-3 py-2 text-sm font-semibold text-accent hover:bg-raised"
               onClick={() => {reset(); setShowBase(!showBase);}}>
               {showBase ? "Hide base layers" : "Show base layers"} ({hits.length - details.length})
             </button>}
@@ -217,10 +242,10 @@ export default function Player({lesson, title, youtubeId}: {lesson: Lesson; titl
                      edits.every(edit => edit.origin === "author") ? "Author" : "Mixed") + " · reviewed"
                   : "Detected";
                 const enabled = !excluded.has(clip.startMs);
-                return <div key={clip.startMs} className="flex items-center gap-3 py-3">
-                  <input type="checkbox" className="size-4 shrink-0 accent-accent" aria-label={"Include clip "+(i+1)}
+                return <div key={clip.startMs} className="flex items-center gap-3 py-3 has-[button[aria-current=true]]:bg-accent/5">
+                  <input type="checkbox" className="size-5 shrink-0 accent-accent" aria-label={"Include clip "+(i+1)}
                     checked={enabled} onChange={() => toggle(clip)} />
-                  <button className="flex-1 text-left text-sm font-semibold hover:text-accent aria-current:text-accent"
+                  <button className="min-w-0 flex-1 text-left text-sm font-semibold hover:text-accent aria-current:text-accent"
                     aria-current={activeClip === clip} disabled={!enabled || broken} onClick={() => play(false,included.indexOf(clip))}>
                     {prerequisite && <span className="mb-1 block text-xs font-bold text-accent">
                       {prerequisite.kind === "control" ? "Panel setting" :
@@ -240,7 +265,7 @@ export default function Player({lesson, title, youtubeId}: {lesson: Lesson; titl
             <button className="mt-4 w-full rounded-xl bg-accent px-3 py-3 text-sm font-bold text-paper hover:bg-accent/85"
               disabled={!included.length || broken} onClick={() => play(false)}>Play selected clips</button>
           </>}
-          <p className="mt-4 border-t border-line pt-4 text-xs leading-relaxed text-muted">Focus the frame and use arrow keys to move your selection. Hold Shift to resize.</p>
+          <p className="mt-4 hidden sm:block border-t border-line pt-4 text-xs leading-relaxed text-muted">Focus the frame and use arrow keys to move your selection. Hold Shift to resize.</p>
         </aside>
       </div>
     </section>
