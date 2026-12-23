@@ -147,7 +147,7 @@ try {
       await view.click({position:{x:box.width*x,y:box.height*y}});
       if(verifyTutor){
         await page.locator("#goal").fill("How did the painter build the window bars?");
-        await page.locator("#tutor summary").click();
+        await page.locator("#tutor summary").filter({hasText:"Preview"}).click();
         await page.locator("#comparison canvas").screenshot({path:"../.cache/tutor-pairs.png"});
         await click("sendGuide");
         await expect(page.locator("#guideStatus")).toContainText("AI suggestions",{timeout:50000});

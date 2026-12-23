@@ -18,7 +18,8 @@ def mock(_, payload):
                                     practice="Compare the edges.")]})
 
 with TemporaryDirectory() as folder, Server(Store(folder), secrets.token_hex(24)) as server:
-    if os.getenv("HOWD_VERIFY_TUTOR") == "1" and os.getenv("HOWD_TEST_COMMONS") == "scan":
+    flower = sys.argv[2:] == ["flower"] and os.getenv("HOWD_FLOWER_TUTOR") == "1"
+    if flower or os.getenv("HOWD_VERIFY_TUTOR") == "1" and os.getenv("HOWD_TEST_COMMONS") == "scan":
         settings = Settings.load(ROOT / ".env")
         assert settings.enabled and settings.key
         server.tutor = Tutor(Settings(True, settings.key, MODEL), sys.argv[1], 1)

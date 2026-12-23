@@ -15,9 +15,11 @@ const newVideos=[
   // ID, last working frame, region center, observed edit time (seconds)
   ["QLBxmFuBR6g",49,.53,.48,31], // left eye of the cat
 ];
-const fresh=process.env.HOWD_NEW==="1" || newVideos.some(([id])=>id===process.env.HOWD_ONLY);
+const tutorRun=process.env.HOWD_FLOWER_TUTOR==="1";
+if(tutorRun) newVideos.splice(0,newVideos.length,["yGoHPHs-TA0",113,.48,.516,26]);
+const fresh=tutorRun || process.env.HOWD_NEW==="1" || newVideos.some(([id])=>id===process.env.HOWD_ONLY);
 const scan=fresh || process.env.HOWD_TEST_SCAN==="1";
-let context;
+let context,tutor;
 try{
   await cp(resolve("../extension"),folder,{recursive:true});
   if(fresh){
@@ -28,11 +30,26 @@ try{
   const file=join(folder,"manifest.json");
   const manifest=JSON.parse(await readFile(file,"utf8"));
   manifest.host_permissions=["https://www.youtube.com/*"];
+  if(tutorRun){
+    manifest.host_permissions.push("http://127.0.0.1/*");
+    delete manifest.optional_host_permissions;
+  }
   await writeFile(file,JSON.stringify(manifest));
   context=await launch();
   const worker=()=>context.serviceWorkers()[0] || context.waitForEvent("serviceworker",{timeout:10000});
   const id=new URL((await worker()).url()).hostname;
   await context.close();
+  if(tutorRun){
+    const {spawn}=await import("node:child_process");
+    const {createInterface}=await import("node:readline");
+    tutor=spawn(process.env.HOWD_PYTHON || "python",["../scripts/tutor_fixture.py",id,"flower"],
+      {stdio:["pipe","pipe","inherit"],windowsHide:true});
+    const lines=createInterface({input:tutor.stdout});
+    const {value}=await lines[Symbol.asyncIterator]().next();
+    expect(Number(value)).toBeGreaterThan(0);
+    const path=join(folder,"tutor.mjs");
+    await writeFile(path,(await readFile(path,"utf8")).replace(":4175/",":"+Number(value)+"/"));
+  }
   context=await launch(["--allowlisted-extension-id="+id]);
   const background=await worker();
   for(const [videoId,at,x,y,label,min,max] of fresh ? newVideos : [
@@ -93,6 +110,29 @@ try{
       const rows=panel.locator("#list .row");
       const target=fresh ? label : videoId==="93lMLEuxSLk"?99.6:145;
       const ranges=await rows.locator("button:first-of-type").allTextContents();
+      if(tutorRun){
+        console.log("Raw matches",ranges);
+        await panel.locator("#goal").fill("How can I draw the texture in the center of this flower?");
+        await panel.locator("#tutor summary").filter({hasText:"Preview"}).click();
+        const png=await panel.locator("#comparison canvas").evaluate(canvas=>canvas.toDataURL().split(",")[1]);
+        await writeFile("../.cache/flower-pairs.png",Buffer.from(png,"base64"));
+        await panel.locator("#sendGuide").click();
+        await expect(panel.locator("#guideStatus")).toContainText("AI suggestions",{timeout:50000});
+        const guide=await panel.locator("#lesson").innerText();
+        console.log(guide);
+        await panel.locator("#lesson").screenshot({path:"../.cache/flower-guide.png"});
+        await panel.locator("#lesson .primary").click();
+        await expect(panel.locator("#status")).toHaveText("Replay complete.",{timeout:60000});
+        const end=await video.evaluate(v=>v.currentTime);
+        console.log("Top replay stopped",end);
+        expect(await video.evaluate(v=>v.paused)).toBe(true);
+        expect(end).toBeGreaterThanOrEqual(24);
+        expect(end).toBeLessThan(32);
+        const top=await panel.locator("#lesson article").filter({hasText:"BEST MATCH"}).innerText();
+        expect(top).toMatch(/loop|oval|seed|scale|almond|teardrop|ellips|small circles/i);
+        expect(top).not.toMatch(/zig.?zag|without lifting|continuous stroke/i);
+        continue;
+      }
       const n=ranges.findIndex(text=>{
         const [start,end]=Array.from(text.matchAll(/(\d+):(\d+)/g),m=>Number(m[1])*60+Number(m[2]));
         return start<=target+1 && end>=target-1;
@@ -131,6 +171,7 @@ try{
     }
   }
 }finally{
+  tutor?.stdin.end();
   await context?.close();
   await rm(root,{recursive:true,force:true});
 }
