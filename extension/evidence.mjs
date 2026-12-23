@@ -44,10 +44,14 @@ export function comparisons(frames,events,clips,[x,y,w,h]){
     let left=j-1,right=j;
     if(left<0 || !frames[right]) continue;
     while(left>0 && frames[left-1].time>=Math.max(clip.start,t-1.6)) left--;
-    while(frames[right+1]?.time<=Math.min(clip.end,t+1.6)) right++;
+    // Give an in-progress edit time to settle before showing the result.
+    // Never bridge a sampling outage or reach into an excluded clip.
+    if(frames[right].time-t>2.1 || t-frames[left].time>2.1) continue;
+    while(frames[right+1]?.time<=Math.min(clip.end,t+4.8) &&
+          frames[right+1].time-frames[right].time<=1.5) right++;
     const before=frames[left],after=frames[right];
-    if(before.time<clip.start || after.time>clip.end || after.time-before.time>4) continue;
-    if(before.time<t-2.1 || after.time>t+2.1) continue;
+    if(before.time<clip.start || after.time>clip.end || after.time-before.time>6.5) continue;
+    if(before.time<t-2.1) continue;
     windows.push({before,after,start:Math.min(before.time,Math.max(clip.start,t-1.6)),end:Math.max(after.time,Math.min(clip.end,t+1.6)),
       time:t,focus:inside/Math.sqrt(event.cells.length)});
   }
