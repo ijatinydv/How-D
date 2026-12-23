@@ -1,3 +1,5 @@
+import {Samples,captureSample} from "./evidence.mjs";
+import {setupTutor} from "./tutor.mjs";
 import {scanEarlier} from "./scan.mjs";
 import {setupDownloads} from "./download.mjs";
 import {lookup} from "./service.mjs";
@@ -19,6 +21,8 @@ let reopening=false;
 let active=false,finished=false,session=0,timer,stream,rect,drag,adding=false;
 let boxes=[],clips=[],moments=[],queue=[],replaying=false;
 
+const samples=new Samples();
+const refreshTutor=setupTutor(play,clock);
 const refreshDownloads=setupDownloads(id,()=>clips.filter(c=>c.enabled));
 
 function message(text){ $("status").textContent=text; }
@@ -51,6 +55,8 @@ function stopReplay(alreadyPaused=false){
   if(!alreadyPaused) source("pause").catch(()=>{});
 }
 function closeSession(){
+  samples.clear();
+  refreshTutor();
   if(scan) source("inspect",cutoff).catch(()=>{});
   scan?.abort();
   scan=null;
@@ -133,9 +139,10 @@ async function runScan(token,state){
           throw error;
         }
       },
-      pixels([x,y,w,h]){
+      pixels([x,y,w,h],time){
         if(video.readyState<2) return;
         const W=video.videoWidth,H=video.videoHeight;
+        captureSample(samples,time,video,[x,y,w,h]);
         small.drawImage(video,x*W,y*H,w*W,h*H,0,0,320,180);
         return small.getImageData(0,0,320,180).data;
       },
@@ -174,6 +181,7 @@ async function runScan(token,state){
   scan=null;
   const warning=restored?.paused ? "" : " Return to the saved time manually.";
   if(reason==="Cancelled." || !index.events.length){
+    samples.clear();
     index=new Index();
     cutoff=Infinity;
     $("intro").hidden=$("finish").hidden=false;
@@ -321,6 +329,7 @@ function summary(){
     chosen.reduce((n,c)=>n+c.end-c.start,0).toFixed(1)+"s selected";
   $("play").disabled=!chosen.length;
   refreshDownloads();
+  refreshTutor(samples,index.events,clips,rect);
 }
 function play(items){
   stopReplay();
@@ -492,7 +501,7 @@ $("scan").onclick=()=>start(true);
 $("finish").onclick=finish;
 $("play").onclick=()=>replaying ? stopReplay() : play(clips.filter(c=>c.enabled));
 $("clear").onclick=()=>{
-  stopReplay();adding=false;boxes=[];clips=[];refreshDownloads();rect=null;draw(null);
+  stopReplay();adding=false;boxes=[];clips=[];refreshDownloads();refreshTutor();rect=null;draw(null);
   $("results").hidden=true;message("Select another detail.");
 };
 $("add").onclick=()=>{adding=true;message("Select another area to include its changes.");};

@@ -26,3 +26,14 @@ a{color:#69ffd0;text-underline-offset:3px}
 #downloads{margin-top:16px;border-top:1px solid #34373e;padding-top:16px}#downloads p{font-size:13px}#exportStatus{color:#69ffd0}
 
 #scan{margin-top:16px}#progress{width:100%;accent-color:#69ffd0;margin:8px 0}
+
+#tutor{background:linear-gradient(140deg,#203932,#13151b 58%);border:1px solid #38574f;border-radius:14px;padding:16px;margin:12px 0}
+#tutor h2{margin:5px 0 12px}#tutor p,#tutor label{font-size:13px}
+#goal,#level{background:#101114;color:white;border:1px solid #59645f;border-radius:8px;padding:10px;width:100%;margin:4px 0 12px;font:inherit}
+#tutor summary{color:#69ffd0;cursor:pointer;font-size:14px;padding:6px 0}
+#tutor canvas{cursor:default;max-width:384px;margin:8px auto}#guideStatus{color:#69ffd0}
+#lesson article{border-top:1px solid #38574f;margin-top:14px}
+#lesson h3{font-size:16px}#lesson p:last-of-type{color:#f1f6ff}
+
+#pairCommand{display:block;overflow-wrap:anywhere;background:#101114;padding:10px;user-select:all}
+#lesson article{padding-top:12px}#lesson h3{margin:6px 0 10px}

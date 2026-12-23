@@ -89,7 +89,7 @@ export async function scanEarlier({cutoff,rate,source,signal,index,pixels,progre
     if(t>=cutoff) return "";
     if(state.paused && last>=0) return "Playback paused.";
     if(t<=last) continue;
-    const frame=pixels(state.rect);
+    const frame=pixels(state.rect,t);
     if(frame) index.add(t,frame);
     else index.gap();
     progress(t);

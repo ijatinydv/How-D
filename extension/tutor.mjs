@@ -1,0 +1,128 @@
+import {comparisons,sheet,rgb} from "./evidence.mjs";
+
+const $=id=>document.getElementById(id);
+const endpoint="http://127.0.0.1:4175/v1/tutor";
+
+export function resolveSteps(result,rows){
+  if(!Array.isArray(result?.steps) || result.steps.length>3) throw Error("Invalid guide");
+  const seen=new Set();
+  return result.steps.map((step,i)=>{
+    if(!Number.isInteger(step?.row) || !rows[step.row-1] || seen.has(step.row) ||
+       [step.change,step.why,step.practice].some(t=>typeof t!=="string" || !t.trim() || t.length>320))
+      throw Error("Invalid guide");
+    seen.add(step.row);
+    return {step,clip:rows[step.row-1],rank:i+1};
+  }).sort((a,b)=>a.clip.start-b.clip.start);
+}
+
+function display(steps,play,clock,preview){
+  const output=$("lesson");
+  output.replaceChildren();
+  if(!steps.length) return;
+  const best=steps.find(s=>s.rank===1);
+  const top=document.createElement("button");
+  top.className="primary";
+  top.textContent="▶ Best match · "+clock(best.clip.start)+" – "+clock(best.clip.end);
+  top.onclick=()=>play([best.clip]);
+  output.append(top);
+  steps.forEach(({step,clip,rank},index)=>{
+    const article=document.createElement("article");
+    const image=document.createElement("canvas");
+    image.width=384;
+    image.height=144;
+    image.getContext("2d").drawImage(preview,0,(step.row-1)*144,384,144,0,0,384,144);
+    const badge=document.createElement("small");
+    badge.textContent=rank===1 ? "BEST MATCH" : "POSSIBLE MATCH · VERIFY IN REPLAY";
+    const title=document.createElement("h3");
+    title.textContent=(index+1)+". "+step.change;
+    const explanation=document.createElement("p");
+    explanation.textContent=step.why;
+    const practice=document.createElement("p");
+    practice.textContent="Try it · "+step.practice;
+    const replay=document.createElement("button");
+    replay.textContent="▶ "+clock(clip.start)+" – "+clock(clip.end)+(rank===1?" · Top pick":"");
+    replay.onclick=()=>play([clip]);
+    article.append(badge,title,image,explanation,practice,replay);
+    output.append(article);
+  });
+}
+
+export function setupTutor(play,clock){
+  $("pairCommand").textContent="python -m howd.service --guide-extension "+chrome.runtime.id+" --guide-calls 3";
+  let controller,version=0,rows=[],preview;
+  const notify=text=>$("guideStatus").textContent=text;
+  const send=$("sendGuide");
+  function invalidate(){
+    version++;
+    controller?.abort();
+    controller=null;
+    $("lesson").replaceChildren();
+    send.disabled=!preview;
+    $("cancelGuide").hidden=true;
+    notify("");
+  }
+  $("goal").oninput=$("level").onchange=()=>{if(preview) invalidate();};
+  $("cancelGuide").onclick=()=>{
+    invalidate();
+    notify("Stopped waiting. A request already sent may still incur a charge.");
+  };
+  send.onclick=async()=>{
+    const goal=$("goal").value.trim();
+    if(!goal){$("goal").focus();notify("Describe what you want to learn first.");return;}
+    if(!preview || controller) return;
+    invalidate();
+    const current=version;
+    const task=controller=new AbortController();
+    send.disabled=true;
+    $("cancelGuide").hidden=false;
+    notify("Connecting to the paired tutor…");
+    try{
+      const granted=await chrome.permissions.request({origins:["http://127.0.0.1/*"]});
+      if(current!==version) return;
+      if(!granted){notify("Local access declined. Your clips are still available.");return;}
+      notify("Asking Novita to compare the visible changes…");
+      const response=await fetch(endpoint,{method:"POST",credentials:"omit",redirect:"error",
+        cache:"no-store",referrerPolicy:"no-referrer",headers:{"Content-Type":"application/json"},
+        signal:AbortSignal.any([task.signal,AbortSignal.timeout(40000)]),
+        body:JSON.stringify({goal,level:$("level").value,rows:rows.length,rgb:rgb(preview)})});
+      if(current!==version) return;
+      if(!response.ok){
+        notify(({403:"Pair this extension ID with the tutor service.",429:"The tutor call budget is used up.",
+          503:"Cloud guides are disabled on the service."})[response.status] || "No valid guide returned. Review the matches below.");
+        return;
+      }
+      const result=await response.json();
+      if(current!==version) return;
+      const steps=resolveSteps(result,rows);
+      display(steps,play,clock,preview);
+      notify(steps.length ? "AI suggestions in playback order · Compare left and right. Details and sequence may be wrong." :
+        "No clear match for that goal. Try a more specific region.");
+    }catch(error){
+      if(current===version) notify(error.name==="TimeoutError"?"Guide timed out. Check the service.":
+        "Couldn’t load a guide. Check the paired service on port 4175. Replay still works.");
+    }finally{
+      if(current===version){controller=null;send.disabled=false;$("cancelGuide").hidden=true;}
+    }
+  };
+  return async function refresh(samples,events,clips,box){
+    invalidate();
+    preview=null;
+    rows=[];
+    send.disabled=true;
+    $("comparison").replaceChildren();
+    $("tutor").hidden=!samples?.frames.length || !clips?.some(c=>c.enabled) || !box;
+    if($("tutor").hidden) return;
+    const selection=version;
+    rows=comparisons(samples.frames,events,clips,box);
+    if(!rows.length){notify("No complete before/after pair. Try another region or scan at normal speed.");return;}
+    try{
+      const canvas=await sheet(rows,box);
+      if(selection!==version) return;
+      preview=canvas;
+      $("comparison").append(canvas);
+      send.disabled=false;
+    }catch{
+      if(selection===version) notify("Could not prepare this comparison.");
+    }
+  };
+}

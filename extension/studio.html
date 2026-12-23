@@ -15,6 +15,7 @@
 <div id="intro">
 <p>Only analyze footage you have permission to use. Tab capture is local, without audio.</p>
 <div id="shared" hidden>
+<p>During a scan, low-resolution frames stay in this window for optional AI comparisons. Nothing goes to Novita unless you choose Send.</p>
 <button id="scan" class="primary">Scan earlier playback</button>
 <p>Pause on the finished detail. HOW’D will play from the start to this frame in your tab, with your current sound and speed. Keep the player visible. Longer videos take longer.</p>
 <p>Already registered this recording on your computer? Check the local service. This sends the video ID to 127.0.0.1:4175.</p>
@@ -39,6 +40,23 @@
 <label for="step">Edit history in the original tab</label>
 <div class="line"><input type="range" min="0" id="step" value="0"><output id="moment" for="step"></output></div>
 </div>
+<section id="tutor" hidden>
+<small>HOW’D · CLOUD TUTOR</small>
+<h2>Learn this detail</h2>
+<label for="goal">What would you like to learn?</label>
+<input id="goal" maxlength="160" placeholder="e.g. How did they shade the iris?">
+<label for="level">Practice level</label>
+<select id="level"><option value="beginner">Beginner</option><option value="advanced">Advanced</option></select>
+<details><summary>Preview what you’ll send · Before / After</summary>
+<div id="comparison"></div></details>
+<p>Send up to six cropped pairs from your latest region, goal and level to Novita via the paired service. One paid request. Only share images you have permission to use.</p>
+<details><summary>Pair this extension with the tutor</summary>
+<p>From the HOW’D project with the Python environment active, configure Novita credentials privately and enable inference. Run this command to allow up to three requests.</p>
+<code id="pairCommand"></code></details>
+<div class="line"><button id="sendGuide" class="primary" disabled>Send to Novita · Build my guide</button><button id="cancelGuide" hidden>Cancel</button></div>
+<p id="guideStatus" role="status"></p>
+<div id="lesson"></div>
+</section>
 <div id="list"></div>
 <div class="line"><button class="primary" id="play">Replay selected</button><button id="clear">Clear selection</button></div>
 </div>

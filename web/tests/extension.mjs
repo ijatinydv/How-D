@@ -13,7 +13,8 @@ const launch=async (extra=[])=>chromium.launchPersistentContext("",{
   channel:"chromium",headless:true,
   args:["--disable-extensions-except="+folder,"--load-extension="+folder,...extra]
 });
-let context;
+let context,tutor;
+const verifyTutor=process.env.HOWD_VERIFY_TUTOR==="1" && scanPainting;
 try {
   await cp(resolve("../extension"),folder,{recursive:true});
   const file=join(folder,"manifest.json");
@@ -37,6 +38,17 @@ try {
   const getWorker=()=>context.serviceWorkers()[0] || context.waitForEvent("serviceworker",{timeout:8000});
   const id=new URL((await getWorker()).url()).hostname;
   await context.close();
+  if(verifyTutor || process.env.HOWD_MOCK_TUTOR==="1"){
+    const {spawn}=await import("node:child_process");
+    const {createInterface}=await import("node:readline");
+    tutor=spawn(process.env.HOWD_PYTHON || "python",["../scripts/tutor_fixture.py",id],
+      {stdio:["pipe","pipe","inherit"],windowsHide:true});
+    const lines=createInterface({input:tutor.stdout});
+    const {value}=await lines[Symbol.asyncIterator]().next();
+    expect(Number(value)).toBeGreaterThan(0);
+    const path=join(folder,"tutor.mjs");
+    await writeFile(path,(await readFile(path,"utf8")).replace(":4175/",":"+Number(value)+"/"));
+  }
   context=await launch(["--allowlisted-extension-id="+id]);
   const worker=await getWorker();
   for(const [lesson,edit,x,y,mode] of process.env.HOWD_TEST_COMMONS ? [["portrait",99,.39,.33,"commons"]] : process.env.HOWD_TEST_PORT ? [["portrait",22,.43,.47,"service"]] : [
@@ -105,6 +117,19 @@ try {
       const canvas=page.locator("#view"),rect=await canvas.boundingBox();
       await canvas.click({position:{x:rect.width*x,y:rect.height*y}});
       await expect(page.locator("#list input")).toHaveCount(1);
+      if(tutor){
+        await page.locator("#goal").fill("Draw the mark");
+        await page.locator("#level").selectOption("advanced");
+        await click("sendGuide");
+        await expect(page.locator("#guideStatus")).toContainText("AI suggestions",{timeout:12000});
+        await expect(page.locator("#lesson article")).toHaveCount(1);
+        await page.locator("#lesson .primary").click();
+        await expect(page.locator("#status")).toHaveText("Replay complete.",{timeout:8000});
+        await page.locator("#goal").fill("Different goal");
+        await expect(page.locator("#lesson article")).toHaveCount(0);
+        await click("sendGuide");
+        await expect(page.locator("#guideStatus")).toContainText("budget");
+      }
       await click("play");
       await expect(page.locator("#status")).toHaveText("Replay complete.",{timeout:8000});
       const end=await movie.evaluate(v=>v.currentTime);
@@ -120,6 +145,20 @@ try {
       await expect(page.locator("#status")).toContainText("Scan complete",{timeout:240000});
       const view=page.locator("#view"),box=await view.boundingBox();
       await view.click({position:{x:box.width*x,y:box.height*y}});
+      if(verifyTutor){
+        await page.locator("#goal").fill("How did the painter build the window bars?");
+        await page.locator("#tutor summary").click();
+        await page.locator("#comparison canvas").screenshot({path:"../.cache/tutor-pairs.png"});
+        await click("sendGuide");
+        await expect(page.locator("#guideStatus")).toContainText("AI suggestions",{timeout:50000});
+        console.log("Hosted guide",await page.locator("#lesson").innerText());
+        await page.locator("#lesson .primary").click();
+        await expect(page.locator("#status")).toHaveText("Replay complete.",{timeout:12000});
+        const stopped=await source.locator("video").evaluate(v=>v.currentTime);
+        console.log("Guide replay stopped",stopped);
+        expect(stopped).toBeGreaterThan(99);
+        expect(stopped).toBeLessThan(104);
+      }
       const rows=page.locator("#list .row");
       const ranges=await rows.locator("button:first-of-type").allTextContents();
       console.log("Unindexed painting",await page.locator("#stats").innerText(),ranges);
@@ -205,6 +244,7 @@ try {
     }
   }
 } finally {
+  tutor?.stdin.end();
   await context?.close();
   await stop();
   await rm(root,{recursive:true,force:true});
