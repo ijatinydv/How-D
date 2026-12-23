@@ -51,6 +51,20 @@ npm.cmd --prefix web run test
 npm.cmd --prefix web run test:e2e
 ~~~
 
+## Test your own art recording
+
+After the setup and web build above, run this from the repository root with an MP4 you have permission to use.
+
+~~~powershell
+.\.venv\Scripts\python.exe scripts/try_art.py "C:\Videos\drawing.mp4"
+~~~
+
+Open http://127.0.0.1:4174 after indexing. To use a different port, append `--port 4175`. Select a stroke on the final frame and check the returned clips against the source. Use **Show base layers** for large edits. Stop the preview with Ctrl+C.
+
+Use one video stream, up to 120 seconds, 200 MiB and 8,294,400 pixels per frame. A stationary screen recording with the canvas filling the frame works best. Hold the final drawing for two seconds. Zooms, cuts, hands covering the drawing and rapid timelapses can cause missed or unrelated clips. The preview detects changes locally and skips AI labeling and author review.
+
+The command builds a temporary copy under `.cache/preview-*` and serves it on loopback. The recording stays out of the release catalog. Normal exit removes the temporary folder. A forced shutdown may leave files behind. To verify the preview with the calibration fixture, run `.\.venv\Scripts\python.exe scripts/check_art_preview.py`.
+
 ## Try region history
 
 Choose Portrait in layers, select Eye and open **Region history**. Drag the slider or use the arrow keys to step through historical crops over the finished frame. **Play lesson** returns to the recording. Enable **Show base layers** to include the early fills.
