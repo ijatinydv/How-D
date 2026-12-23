@@ -2,14 +2,20 @@
 export function sourceVideo(id,command,value){
   if(new URL(location.href).searchParams.get("v")!==id || location.pathname!=="/watch") return {changed:true};
   const video=document.querySelector("video.html5-main-video") || document.querySelector("video");
-  if(!video || !video.videoWidth || video.readyState<2) return {wait:true};
+  if(!video || !video.videoWidth) return {wait:true};
   const ad=!!video.closest(".ad-showing,.ad-interrupting");
   if(ad) return {ad:true};
+  if(command==="pause"){video.pause();return {paused:true};}
+  if(command==="inspect"){
+    video.pause();
+    video.currentTime=value;
+    return {paused:true};
+  }
+  if(video.readyState<2) return {wait:true};
   if(command==="play"){
     video.currentTime=value;
     return video.play().then(()=>({started:true}),()=>({blocked:true}));
   }
-  if(command==="pause"){video.pause();return {paused:true};}
   const r=video.getBoundingClientRect();
   const scale=Math.min(r.width/video.videoWidth,r.height/video.videoHeight);
   const w=video.videoWidth*scale,h=video.videoHeight*scale;

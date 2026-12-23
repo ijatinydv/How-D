@@ -10,7 +10,7 @@ const video=document.createElement("video");
 video.muted=true;
 const index=new Index();
 let active=false,finished=false,session=0,timer,stream,rect,drag,adding=false;
-let boxes=[],clips=[],queue=[],replaying=false;
+let boxes=[],clips=[],moments=[],queue=[],replaying=false;
 
 function message(text){ $("status").textContent=text; }
 function clock(t){
@@ -54,6 +54,7 @@ function closeSession(){
 function finish(){
   session++;
   release();
+  source("pause").catch(()=>{});
   finished=true;
   $("finish").hidden=true;
   $("hint").textContent="Drag a box on the last observed frame. Add another region for an earlier equation or design setting.";
@@ -129,6 +130,11 @@ function select(box){
     if(last && last.end>=hit.start) last.end=Math.max(last.end,hit.end);
     else clips.push({...hit,enabled:true});
   }
+  moments=clips.length ? [clips[0].start,...clips.map(c=>c.end-.3)] : [];
+  $("history").hidden=!moments.length;
+  $("step").max=String(Math.max(0,moments.length-1));
+  $("step").value="0";
+  $("moment").textContent="Before";
   $("results").hidden=false;
   $("list").replaceChildren();
   clips.forEach((clip,i)=>{
@@ -150,7 +156,8 @@ function select(box){
 }
 function summary(){
   const chosen=clips.filter(c=>c.enabled);
-  $("summary").textContent=boxes.length+" regions · "+chosen.length+" clips · "+
+  $("summary").textContent=boxes.length+(boxes.length===1 ? " region · " : " regions · ")+
+    chosen.length+(chosen.length===1 ? " clip · " : " clips · ")+
     chosen.reduce((n,c)=>n+c.end-c.start,0).toFixed(1)+"s selected";
   $("play").disabled=!chosen.length;
 }
@@ -204,6 +211,16 @@ view.onkeydown=e=>{
     else box[axis]=Math.max(0,Math.min(1-box[axis+2],box[axis]+delta));
   }
   select(box);
+};
+$("step").oninput=async()=>{
+  stopReplay();
+  const i=$("step").valueAsNumber;
+  const time=moments[i];
+  $("moment").textContent=(i ? "Edit "+i : "Before")+" · "+clock(time);
+  try{
+    const state=await source("inspect",time);
+    message(state.paused ? "Inspect the paused frame in the original tab." : "Wait for the video to be ready.");
+  }catch{closeSession();}
 };
 $("start").onclick=start;
 $("finish").onclick=finish;

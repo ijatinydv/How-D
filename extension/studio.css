@@ -12,3 +12,8 @@ canvas{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair}c
 .line{margin:12px 0}#list{max-height:235px;overflow:auto}.row{border-top:1px solid #34373e;padding:8px 0}
 .row button{flex:1;text-align:left;font-variant-numeric:tabular-nums}input{width:20px;height:20px;accent-color:#69ffd0}
 #reset{margin-top:12px}#status{color:#e2e4ee}#stats{font-size:13px}
+
+#step{flex:1;margin:0;min-width:90px}
+#history{font-size:13px;color:#69ffd0}
+#moment{font-variant-numeric:tabular-nums}
+#view:focus-visible{outline-offset:-4px}
