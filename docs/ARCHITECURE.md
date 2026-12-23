@@ -306,3 +306,11 @@ Run the Python CLI against a reviewed lesson manifest. This experiment is separa
 An explicit live request and the inference flag are both required. The CLI uses the existing server-side Novita transport and the experiment-specific model ID qwen/qwen4-35b-a3b. Send only a bounded learner goal, experience level, event IDs, reviewed labels and context references. No images, media, API keys in prompts, timestamps or local file paths. One request per invocation, without automatic retries or model substitution.
 
 Validate ranked IDs against direct candidates. Expand verified prerequisites locally, sort practice steps by source order and calculate playback windows locally. Keep model suggestions separate from reviewed actions. On missing credentials, invalid output or provider failure return an explicitly marked offline guide. Generated advice needs human review. Unreviewed extension scans have no semantic labels and are outside this experiment.
+
+### Phase 6.12 | Optional cloud tutor for unindexed playback
+
+The extension owns playback, ordinary pixel comparisons, timestamps and user consent. All model inference runs at Novita. There are no model weights, API keys or on-device inference in Chrome. This path needs no manifest or author labels. The earlier CLI remains independent.
+
+During earlier-playback scanning, retain bounded, transient low-resolution samples in memory. After a selection, split enabled matches into short windows, choose at most six comparisons and preview the cropped before/after sheet. Only an explicit send action may transmit that sheet, a learner goal, level and row count to the loopback backend. No audio, URL, timestamps or full recording. Discard samples at session end. Existing local replay stays usable without inference.
+
+An opt-in endpoint checks the configured extension origin, body size and shape and a finite process call budget. The backend sends one vision request per confirmed guide. The model may abstain. Accept only distinct rows from the supplied sheet. Resolve clip boundaries in Chrome and separate relevance order from chronological practice. Reject stale results after selection changes. Model descriptions require visual verification.
