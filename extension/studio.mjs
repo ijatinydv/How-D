@@ -5,7 +5,8 @@ import {setupDownloads} from "./download.mjs";
 import {lookup} from "./service.mjs";
 import {readyIndex} from "./catalog.mjs";
 import {Index,selection} from "./index.mjs";
-import {capture,sourceVideo} from "./source.mjs";
+import {planLesson} from "./practice.mjs";
+import {capture,sourceVideo,presentLesson} from "./source.mjs";
 
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
@@ -22,7 +23,14 @@ let active=false,finished=false,session=0,timer,stream,rect,drag,adding=false;
 let boxes=[],clips=[],moments=[],queue=[],replaying=false;
 
 const samples=new Samples();
-const refreshTutor=setupTutor(play,clock);
+let guide=[],options;
+const refreshTutor=setupTutor(play,clock,steps=>{
+  if(guide.length) stopReplay();
+  guide=steps;
+  $("guideOption").hidden=$("captionOption").hidden=!steps.length;
+  $("captions").checked=false;
+  $("guided").textContent="▶ Play guided lesson · "+steps.length+(steps.length===1?" step":" steps");
+});
 const refreshDownloads=setupDownloads(id,()=>clips.filter(c=>c.enabled));
 
 function message(text){ $("status").textContent=text; }
@@ -51,6 +59,9 @@ function stopReplay(alreadyPaused=false){
   replaying=false;
   session++;
   clearTimeout(timer);
+  queue=[];
+  $("position").textContent="";
+  $("settings").disabled=$("captions").disabled=false;
   $("play").textContent="Replay selected";
   if(!alreadyPaused) source("pause").catch(()=>{});
 }
@@ -333,9 +344,16 @@ function summary(){
 }
 function play(items){
   stopReplay();
-  queue=items.slice();
+  const cues=$("captions").checked ? guide.map(({clip,step})=>({
+    start:clip.start,end:clip.end,text:step.caption??step.change
+  })) : [];
+  queue=planLesson(items,Number($("repeat").value),cues);
+  if(!queue.length) return;
+  options={rate:Number($("rate").value),zoom:Number($("zoom").value),box:rect};
+  $("settings").disabled=$("captions").disabled=true;
   replaying=true;
   $("play").textContent="Stop replay";
+  $("practice").scrollIntoView({block:"nearest"});
   next(++session);
 }
 async function next(token){
@@ -343,6 +361,8 @@ async function next(token){
   const clip=queue.shift();
   if(!clip){stopReplay(true);message("Replay complete.");return;}
   try{
+    $("position").textContent="Clip "+clip.number+" of "+clip.total+" · Pass "+clip.pass+" of "+clip.repeat+
+      " · "+clock(clip.start)+" – "+clock(clip.end);
     message("Seeking to "+clock(clip.start)+"…");
     const seek=await source("inspect",clip.start);
     if(token!==session) return;
@@ -387,6 +407,15 @@ async function next(token){
       }
       if(!state.wait && Math.abs(state.time-clip.start)<.75){
         reopening=false;
+        if(options.rate || options.zoom>1 || clip.cues.length){
+          const [frame]=await chrome.scripting.executeScript({
+            target:{tabId},func:presentLesson,args:[id,{...options,cues:clip.cues,end:clip.end}]
+          });
+          if(token!==session) return;
+          if(!frame?.result?.ready){
+            stopReplay();message("Couldn’t apply practice settings. Check the original player and retry.");return;
+          }
+        }
         if(!state.paused) break;
         const result=await source("resume");
         if(token!==session) return;
@@ -499,6 +528,7 @@ $("lookup").onclick=async()=>{
 $("start").onclick=()=>start();
 $("scan").onclick=()=>start(true);
 $("finish").onclick=finish;
+$("guided").onclick=()=>play(guide.map(item=>item.clip));
 $("play").onclick=()=>replaying ? stopReplay() : play(clips.filter(c=>c.enabled));
 $("clear").onclick=()=>{
   stopReplay();adding=false;boxes=[];clips=[];refreshDownloads();refreshTutor();rect=null;draw(null);

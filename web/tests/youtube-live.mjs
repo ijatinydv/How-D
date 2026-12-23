@@ -143,7 +143,22 @@ try{
       const row=scan ? rows.nth(n) : rows.filter({hasText:label});
       await row.locator(".solo").click();
       if(!fresh) await expect(panel.locator("#edited")).toBeEnabled();
+      const practice=process.env.HOWD_PRACTICE==="1";
+      if(practice){
+        await panel.selectOption("#rate",".5");
+        await panel.selectOption("#zoom","2");
+        await panel.selectOption("#repeat","2");
+      }
       await panel.locator("#play").click();
+      if(practice){
+        for(const pass of [1,2]){
+          await expect(panel.locator("#position")).toContainText("Pass "+pass+" of 2",{timeout:60000});
+          await expect(panel.locator("#status")).toContainText("Playing from",{timeout:50000});
+          await expect(video).toHaveCSS("scale","2");
+          await expect.poll(()=>video.evaluate(v=>v.playbackRate)).toBe(.5);
+          console.log("Live practice pass",pass,await video.evaluate(v=>v.currentTime));
+        }
+      }
       if(fresh){
         await expect(panel.locator("#status")).toContainText("Playing from",{timeout:45000});
         await video.screenshot({path:"../.cache/replay-"+videoId+".jpg"});
@@ -151,6 +166,10 @@ try{
       await expect(panel.locator("#status")).toHaveText(/Replay complete|Playback blocked|buffering|interrupted|paused in/, {timeout:55000});
       await expect(panel.locator("#status")).toHaveText("Replay complete.",{timeout:1500});
       await expect.poll(()=>video.evaluate(v=>v.paused)).toBe(true);
+      if(practice){
+        await expect(video).toHaveCSS("scale","none");
+        await expect.poll(()=>video.evaluate(v=>v.playbackRate)).toBe(1);
+      }
       console.log("Replay URL",source.url());
       const time=await video.evaluate(v=>v.currentTime);
       console.log("Ended",time);

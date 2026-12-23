@@ -37,3 +37,13 @@ a{color:#69ffd0;text-underline-offset:3px}
 
 #pairCommand{display:block;overflow-wrap:anywhere;background:#101114;padding:10px;user-select:all}
 #lesson article{padding-top:12px}#lesson h3{margin:6px 0 10px}
+
+#practice{border:1px solid #41464d;border-radius:14px;background:#121418;padding:14px;margin:14px 0}
+#settings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:0;margin:8px 0;padding:0;gap:10px}
+#settings label,#captionOption,#practice p,#lesson label{font-size:13px;color:#bec2cc}
+#settings select,#lesson textarea{display:block;width:100%;font:600 14px "Segoe UI",sans-serif;padding:9px 6px;border:1px solid #454a51;border-radius:8px;color:#fff;background:#22252c;margin-top:5px}
+#lesson textarea{resize:vertical;min-height:65px;margin-bottom:12px}
+#position{color:#69ffd0;font-size:13px}
+#guided{width:100%;margin:12px 0 3px;color:#69ffd0;border-color:#469e8a}
+#practice .line{margin:10px 0 0}#practice p{margin:6px 0}
+#captions{accent-color:#69ffd0}#lesson article>button{display:block;margin:8px 0}

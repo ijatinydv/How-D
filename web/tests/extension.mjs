@@ -129,7 +129,39 @@ try {
         await expect(page.locator("#lesson h3")).toContainText("A mark appears");
         await page.locator("#lesson .primary").click();
         await expect(page.locator("#status")).toHaveText("Replay complete.",{timeout:8000});
+        await expect(page.locator("#captions")).not.toBeChecked();
+        await page.locator("#lesson textarea").fill("Watch the mark appear.");
+        await page.locator("#captions").check();
+        await page.selectOption("#zoom","2");
+        await page.selectOption("#rate",".5");
+        await page.selectOption("#repeat","2");
+        await movie.evaluate(v=>{v.playbackRate=1.25;});
+        const caption=source.locator("[data-howd-caption]");
+        await click("guided");
+        for(const pass of [1,2]){
+          await expect(page.locator("#position")).toContainText("Pass "+pass+" of 2",{timeout:9000});
+          await expect(caption).toHaveText("AI · Watch the mark appear.");
+          await expect(movie).toHaveCSS("scale","2");
+          await expect.poll(()=>movie.evaluate(v=>v.playbackRate)).toBe(.5);
+        }
+        await expect(page.locator("#status")).toHaveText("Replay complete.",{timeout:9000});
+        await expect(caption).toHaveCount(0);
+        await expect(movie).toHaveCSS("scale","none");
+        expect(await movie.evaluate(v=>v.playbackRate)).toBe(1.25);
+        await click("guided");
+        await expect(caption).toBeVisible();
+        await click("play");
+        await expect(caption).toHaveCount(0);
+        await expect(movie).toHaveCSS("clip-path","none");
+        await expect.poll(()=>movie.evaluate(v=>v.playbackRate)).toBe(1.25);
+        await movie.evaluate(v=>{v.playbackRate=1;});
+        await page.selectOption("#rate","0");
+        await page.selectOption("#zoom","1");
+        await page.selectOption("#repeat","1");
+        console.log("Guided repeat, edited captions, speed, zoom, stop and restoration passed");
         await page.locator("#goal").fill("Different goal");
+        await expect(page.locator("#guided")).toBeHidden();
+        await expect(page.locator("#captions")).not.toBeChecked();
         await expect(page.locator("#lesson article")).toHaveCount(0);
         await click("sendGuide");
         await expect(page.locator("#guideStatus")).toContainText("budget");
@@ -207,6 +239,16 @@ try {
         const time=await source.locator("video").evaluate(v=>v.currentTime);
         expect(time).toBeGreaterThan(22);
         expect(time).toBeLessThan(24);
+        if(indexed===true){
+          const checks=page.locator("#list input");
+          for(const i of [0,1,3,4]) await checks.nth(i).uncheck();
+          await click("play");
+          await expect(page.locator("#position")).toContainText("Clip 1 of 2");
+          await expect(page.locator("#position")).toContainText("Clip 2 of 2",{timeout:8000});
+          await expect(page.locator("#status")).toHaveText("Replay complete.",{timeout:8000});
+          expect(await source.locator("video").evaluate(v=>v.currentTime)).toBeGreaterThan(54);
+          console.log("Two selected portrait clips completed in order");
+        }
         console.log("Indexed portrait: arrived at 58.4s, replayed eye edit at 22s, ended",time);
         await page.close();
         await source.close();

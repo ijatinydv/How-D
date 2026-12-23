@@ -36,6 +36,20 @@
 <div id="results" hidden>
 <div class="line"><h2>Matching moments</h2><button id="add">+ Add region</button></div>
 <p id="summary"></p>
+<section id="practice" aria-label="Practice player">
+<small>ORIGINAL FOOTAGE</small>
+<fieldset id="settings">
+<label>Speed<select id="rate"><option value="0">As set</option><option value="1">1×</option><option value=".75">0.75×</option><option value=".5">0.5×</option><option value=".25">0.25×</option></select></label>
+<label>Zoom<select id="zoom"><option value="1">1×</option><option value="1.5">1.5×</option><option value="2">2×</option><option value="3">3×</option></select></label>
+<label>Each clip<select id="repeat"><option value="1">Once</option><option value="2">Twice</option><option value="3">3 times</option></select></label>
+</fieldset>
+<p id="practiceHint">Zoom follows your latest selection. Settings apply on replay.</p>
+<label id="captionOption" hidden><input type="checkbox" id="captions"> Show AI captions during matching moments</label>
+<div id="guideOption" hidden><button id="guided">▶ Play guided lesson</button>
+<p>Review or edit captions under AI notes below.</p></div>
+<div class="line"><button class="primary" id="play">Replay selected</button><button id="clear">Clear selection</button></div>
+<output id="position" aria-live="polite"></output>
+</section>
 <div id="history" hidden>
 <label for="step">Edit history in the original tab</label>
 <div class="line"><input type="range" min="0" id="step" value="0"><output id="moment" for="step"></output></div>
@@ -58,7 +72,7 @@
 <div id="lesson"></div>
 </section>
 <div id="list"></div>
-<div class="line"><button class="primary" id="play">Replay selected</button><button id="clear">Clear selection</button></div>
+
 </div>
 <section id="downloads" hidden>
 <h2>Save a tutorial</h2>

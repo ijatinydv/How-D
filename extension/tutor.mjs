@@ -45,18 +45,26 @@ function display(steps,play,clock,preview){
     const notes=document.createElement("details");
     const summary=document.createElement("summary");
     summary.textContent="Optional AI notes · Verify against the video";
-    notes.append(summary,title,explanation,practice);
+    const label=document.createElement("label");
+    label.textContent="Replay caption · Clear to omit";
+    const editor=document.createElement("textarea");
+    editor.maxLength=320;
+    editor.value=step.change;
+    editor.oninput=()=>{step.caption=editor.value;};
+    label.append(editor);
+    notes.append(summary,title,explanation,practice,label);
     article.append(badge,replay,image,notes);
     output.append(article);
   });
 }
 
-export function setupTutor(play,clock){
+export function setupTutor(play,clock,onGuide){
   $("pairCommand").textContent="python -m howd.service --guide-extension "+chrome.runtime.id+" --guide-calls 3";
   let controller,version=0,rows=[],preview;
   const notify=text=>$("guideStatus").textContent=text;
   const send=$("sendGuide");
   function invalidate(){
+    onGuide([]);
     version++;
     controller?.abort();
     controller=null;
@@ -99,7 +107,8 @@ export function setupTutor(play,clock){
       if(current!==version) return;
       const steps=resolveSteps(result,rows);
       display(steps,play,clock,preview);
-      notify(steps.length ? "AI picks in playback order · Before and after shown below. Watch the original for technique." :
+      onGuide(steps);
+      notify(steps.length ? "AI picks in playback order · Use Play guided lesson above for all steps. Check each suggestion against the original." :
         "No clear match for that goal. Try a more specific region.");
     }catch(error){
       if(current===version) notify(error.name==="TimeoutError"?"Guide timed out. Check the service.":
