@@ -15,6 +15,8 @@
 <div id="intro">
 <p>Only analyze footage you have permission to use. Tab capture is local, without audio.</p>
 <div id="shared" hidden>
+<button id="scan" class="primary">Scan earlier playback</button>
+<p>Pause on the finished detail. HOW’D will play from the start to this frame in your tab, with your current sound and speed. Keep the player visible. Longer videos take longer.</p>
 <p>Already registered this recording on your computer? Check the local service. This sends the video ID to 127.0.0.1:4175.</p>
 <button id="lookup">Check local index</button>
 <p id="lookupStatus" role="status"></p>
@@ -24,6 +26,10 @@
 <div id="work" hidden>
 <div id="stage"><canvas width="800" height="450" id="view" aria-label="Video preview. Drag a box or use arrows to move and Shift plus arrows to resize." tabindex="0"></canvas><div id="box" hidden></div></div>
 <div class="line"><span id="stats"></span><button id="finish">Finish tracing</button></div>
+</div>
+<div id="scanning" hidden>
+<progress id="progress" aria-label="Earlier playback scanned" value="0"></progress>
+<div class="line"><button id="partial">Use scanned portion</button><button id="cancelScan">Cancel scan</button></div>
 </div>
 <p id="status" role="status"></p>
 <div id="results" hidden>

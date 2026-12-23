@@ -24,3 +24,5 @@ a{color:#69ffd0;text-underline-offset:3px}
 #shared{margin:12px 0;border-top:1px solid #34373e}
 #lookup{min-width:155px}
 #downloads{margin-top:16px;border-top:1px solid #34373e;padding-top:16px}#downloads p{font-size:13px}#exportStatus{color:#69ffd0}
+
+#scan{margin-top:16px}#progress{width:100%;accent-color:#69ffd0;margin:8px 0}

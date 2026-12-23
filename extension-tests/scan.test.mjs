@@ -60,3 +60,9 @@ test("cancel does not wait for a blocked playback promise",async()=>{
   controller.abort();
   await assert.rejects(pending,{name:"AbortError"});
 });
+
+test("a slow capture at double speed is not mistaken for a manual seek",async()=>{
+  let ms=0;
+  const result=await run([0,5,6],{rate:2,cutoff:6,now:()=>ms,delay:async()=>{ms+=2500;}});
+  assert.equal(result.reason,"");
+});

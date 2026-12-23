@@ -1,3 +1,4 @@
+import {scanEarlier} from "./scan.mjs";
 import {setupDownloads} from "./download.mjs";
 import {lookup} from "./service.mjs";
 import {readyIndex} from "./catalog.mjs";
@@ -11,7 +12,7 @@ const view=$("view"), ctx=view.getContext("2d");
 const small=new OffscreenCanvas(320,180).getContext("2d",{willReadFrequently:true});
 const video=document.createElement("video");
 video.muted=true;
-const index=new Index();
+let index=new Index(),scan;
 let prepared,request,cutoff=Infinity;
 const catalog=fetch(chrome.runtime.getURL("catalog.json")).then(r=>r.json()).catch(()=>({}));
 let reopening=false;
@@ -50,6 +51,10 @@ function stopReplay(alreadyPaused=false){
   if(!alreadyPaused) source("pause").catch(()=>{});
 }
 function closeSession(){
+  if(scan) source("inspect",cutoff).catch(()=>{});
+  scan?.abort();
+  scan=null;
+  $("scanning").hidden=true;
   session++;
   stopReplay();
   release();
@@ -104,7 +109,89 @@ async function sample(token){
   } catch {closeSession();}
 }
 
-async function start(){
+async function runScan(token,state){
+  const controller=scan=new AbortController();
+  cutoff=state.time;
+  $("finish").hidden=true;
+  $("scanning").hidden=false;
+  $("progress").max=cutoff;
+  $("progress").value=0;
+  $("partial").disabled=true;
+  $("hint").textContent="Saved frame at "+clock(cutoff)+" · Select your detail after scanning.";
+  $("stats").textContent="Preparing playback…";
+  message("Rewinding the source tab. Keep the video visible and let it play.");
+  const [x,y,w,h]=state.rect;
+  view.height=Math.round(800*h*video.videoHeight/(w*video.videoWidth));
+  ctx.drawImage(video,x*video.videoWidth,y*video.videoHeight,w*video.videoWidth,h*video.videoHeight,0,0,800,view.height);
+  let reason;
+  try{
+    reason=await scanEarlier({cutoff,rate:state.rate,index,signal:controller.signal,
+      async source(command,value){
+        try{return await source(command,value);}
+        catch(error){
+          if(reopening && command==="frame") return {wait:true};
+          throw error;
+        }
+      },
+      pixels([x,y,w,h]){
+        if(video.readyState<2) return;
+        const W=video.videoWidth,H=video.videoHeight;
+        small.drawImage(video,x*W,y*H,w*W,h*H,0,0,320,180);
+        return small.getImageData(0,0,320,180).data;
+      },
+      progress(t){
+        reopening=false;
+        $("progress").value=t;
+        $("partial").disabled=!index.events.length;
+        $("stats").textContent=clock(t)+" / "+clock(cutoff);
+        message("Scanning earlier playback · "+index.events.length+" change samples");
+      },
+      async reopen(checkpoint){
+        const tab=await chrome.tabs.get(tabId);
+        controller.signal.throwIfAborted();
+        const url=new URL(tab.url);
+        if(url.hostname.endsWith(".youtube.com") && url.searchParams.get("v")===id){
+          reopening=true;
+          url.searchParams.set("t",Math.max(1,Math.floor(checkpoint))+"s");
+          url.searchParams.delete("start");
+          message("Recovering playback near "+clock(checkpoint)+"…");
+          await chrome.tabs.update(tabId,{url:url.href});
+          await new Promise(resolve=>setTimeout(resolve,1600));
+        }
+      }
+    });
+  }catch{
+    reason=controller.signal.aborted ? controller.signal.reason : "Scan interrupted.";
+  }
+  if(token!==session) return;
+  release();
+  $("scanning").hidden=true;
+  message("Returning to your saved frame…");
+  const restored=await source("inspect",cutoff).catch(()=>null);
+  if(token!==session) return;
+  reopening=false;
+  scan=null;
+  const warning=restored?.paused ? "" : " Return to the saved time manually.";
+  if(reason==="Cancelled." || !index.events.length){
+    index=new Index();
+    cutoff=Infinity;
+    $("intro").hidden=$("finish").hidden=false;
+    $("work").hidden=$("reset").hidden=true;
+    $("start").disabled=$("scan").disabled=false;
+    $("hint").textContent="Pause on the finished detail and scan again, or trace while you watch.";
+    message((reason || "No stable changes detected. Try a fixed view.")+warning);
+    return;
+  }
+  finished=true;
+  $("stats").textContent=clock(index.observed)+" observed · "+index.events.length+" change samples";
+  $("hint").textContent="Select a detail on your saved frame to find earlier edits.";
+  message((reason || "Scan complete.")+" Only observed changes are searchable."+warning);
+}
+$("partial").onclick=()=>scan?.abort("Partial scan.");
+$("cancelScan").onclick=()=>scan?.abort("Cancelled.");
+
+async function start(earlier=false){
+  $("scan").disabled=true;
   request?.abort();
   $("start").disabled=true;
   const token=++session;
@@ -130,22 +217,37 @@ async function start(){
       return;
     }
     if(token!==session) return;
-    if(prepared?.length) await source("pause");
+    if(earlier && (!Number.isFinite(state.duration) || state.time<2)){
+      $("start").disabled=false;
+      message("Pause at least two seconds into a recorded tutorial.");
+      return;
+    }
+    if(prepared?.length || earlier) await source("pause");
     const input=await capture(tabId);
     if(token!==session){input.getTracks().forEach(track=>track.stop());return;}
     stream=input;
     video.srcObject=stream;
     await video.play();
     if(token!==session) return;
-    stream.getVideoTracks()[0].onended=()=>{if(active) finish();};
+    stream.getVideoTracks()[0].onended=()=>{
+      if(scan) scan.abort("Capture ended.");
+      else if(active) finish();
+    };
     $("intro").hidden=true;
     $("work").hidden=$("reset").hidden=false;
     active=true;
-    sample(token);
+    if(earlier){
+      const paused=await source("frame");
+      if(token!==session) return;
+      if(!paused.rect || paused.hidden){closeSession();return;}
+      await runScan(token,paused);
+    }else sample(token);
   }catch{
     release();
     $("start").disabled=false;
     message("Couldn’t access the video. Open the extension from the active watch tab and allow tab capture.");
+  }finally{
+    if(!$("intro").hidden) $("scan").disabled=false;
   }
 }
 
@@ -355,7 +457,7 @@ $("lookup").onclick=async()=>{
     if(controller.signal.aborted) return;
     if(!data?.events.length){
       notify(data ? "No stable edits found. Try live tracing." :
-        "The service is online, but this video isn’t registered. Return to the section you want, start tracing, then press Play.");
+        "The service is online, but this video isn’t registered. Choose Scan earlier playback instead.");
       return;
     }
     const state=await source();
@@ -381,7 +483,8 @@ $("lookup").onclick=async()=>{
     }
   }
 };
-$("start").onclick=start;
+$("start").onclick=()=>start();
+$("scan").onclick=()=>start(true);
 $("finish").onclick=finish;
 $("play").onclick=()=>replaying ? stopReplay() : play(clips.filter(c=>c.enabled));
 $("clear").onclick=()=>{
@@ -390,7 +493,7 @@ $("clear").onclick=()=>{
 };
 $("add").onclick=()=>{adding=true;message("Select another area to include its changes.");};
 $("reset").onclick=()=>{closeSession();window.close();};
-window.addEventListener("pagehide",()=>{stopReplay();release();});
+window.addEventListener("pagehide",()=>{if(scan) source("inspect",cutoff).catch(()=>{});stopReplay();release();});
 if(!tabId || !id){
   $("intro").hidden=true;
   $("hint").textContent="Open a YouTube watch page, then click the HOW’D toolbar icon there.";
@@ -401,7 +504,7 @@ if(!tabId || !id){
       $("start").textContent="Use current frame";
     }else{
       $("shared").hidden=false;
-      $("hint").textContent="No built-in index for this video. Go back to the part you want, start tracing and play it. Skipped sections need a registered recording.";
+      $("hint").textContent="Skipped ahead? Scan earlier playback to find how a detail was made.";
     }
   });
   chrome.tabs.onRemoved.addListener(tab=>{if(tab===tabId) closeSession();});

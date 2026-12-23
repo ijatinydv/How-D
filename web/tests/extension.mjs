@@ -4,6 +4,7 @@ import {readFile,writeFile,cp,mkdtemp,rm} from "node:fs/promises";
 import {join,resolve} from "node:path";
 import preview from "./e2e/preview.mjs";
 
+const scanPainting=process.env.HOWD_TEST_COMMONS==="scan";
 const root=await mkdtemp(resolve("../.cache/ext-"));
 const folder=join(root,"test-extension");
 const stop=await preview();
@@ -31,16 +32,18 @@ try {
     TestIndex01:{durationMs:lessonData.media.durationMs,canvas:lessonData.canvas,
       events:lessonData.events.map(e=>[e.startMs,e.endMs,e.cells])}
   }));
+  if(scanPainting) await writeFile(join(folder,"catalog.json"),"{}");
   context=await launch();
   const getWorker=()=>context.serviceWorkers()[0] || context.waitForEvent("serviceworker",{timeout:8000});
   const id=new URL((await getWorker()).url()).hostname;
   await context.close();
   context=await launch(["--allowlisted-extension-id="+id]);
   const worker=await getWorker();
-  for(const [lesson,edit,x,y,indexed] of process.env.HOWD_TEST_COMMONS ? [["portrait",99,.39,.33,"commons"]] : process.env.HOWD_TEST_PORT ? [["portrait",22,.43,.47,"service"]] : [
-    ["calibration",3,.16,.33],["portrait",22,.43,.47],
+  for(const [lesson,edit,x,y,mode] of process.env.HOWD_TEST_COMMONS ? [["portrait",99,.39,.33,"commons"]] : process.env.HOWD_TEST_PORT ? [["portrait",22,.43,.47,"service"]] : [
+    ["calibration",3,.16,.33],["calibration",3,.16,.33,"manual"],["portrait",22,.43,.47],
     ["button",30,.37,.72],["equation",51,.125,.81],["portrait",22,.43,.47,true]
   ]){
+    const indexed=mode==="manual"?false:mode;
     const source=await context.newPage();
     const videoId=indexed==="commons" ? "93lMLEuxSLk" : indexed==="service" ? "ServiceId01" : indexed ? "TestIndex01" : "nOJwZflOkEI";
     if(indexed==="commons"){
@@ -66,7 +69,7 @@ try {
     const page=await next;
     page.on("pageerror",error=>console.log(error.message));
     const click=id=>page.locator("#"+id).click({timeout:5000});
-    if(lesson==="calibration"){
+    if(lesson==="calibration" && mode!=="manual"){
       await page.route("http://127.0.0.1:4175/v1/index/*",route=>route.abort(),{times:1});
       await click("lookup");
       await expect(page.locator("#lookupStatus")).toContainText("No connection");
@@ -82,6 +85,53 @@ try {
     if(indexed==="service"){
       await click("lookup");
       await expect(page.locator("#start")).toHaveText("Use current frame",{timeout:45000});
+    }
+    if(lesson==="calibration" && mode!=="manual"){
+      const movie=source.locator("video");
+      await movie.evaluate(v=>{v.currentTime=7;});
+      await expect.poll(()=>movie.evaluate(v=>v.readyState)).toBeGreaterThanOrEqual(2);
+      await click("scan");
+      await expect(page.locator("#scanning")).toBeVisible();
+      await click("cancelScan");
+      await expect(page.locator("#status")).toContainText("Cancelled.");
+      await expect.poll(()=>movie.evaluate(v=>v.currentTime)).toBeCloseTo(7,1);
+      await click("scan");
+      await expect(page.locator("#status")).toContainText("Scan complete",{timeout:18000});
+      expect(await movie.evaluate(v=>v.paused)).toBe(true);
+      await expect.poll(()=>movie.evaluate(v=>v.currentTime)).toBeCloseTo(7,1);
+      const canvas=page.locator("#view"),rect=await canvas.boundingBox();
+      await canvas.click({position:{x:rect.width*x,y:rect.height*y}});
+      await expect(page.locator("#list input")).toHaveCount(1);
+      await click("play");
+      await expect(page.locator("#status")).toHaveText("Replay complete.",{timeout:8000});
+      const end=await movie.evaluate(v=>v.currentTime);
+      expect(end).toBeGreaterThan(3);
+      expect(end).toBeLessThan(5);
+      console.log("Unindexed cancellation, restore, scan from 7s, replay",end);
+      await page.close();
+      await source.close();
+      continue;
+    }
+    if(scanPainting){
+      await click("scan");
+      await expect(page.locator("#status")).toContainText("Scan complete",{timeout:240000});
+      const view=page.locator("#view"),box=await view.boundingBox();
+      await view.click({position:{x:box.width*x,y:box.height*y}});
+      const rows=page.locator("#list .row");
+      const ranges=await rows.locator("button:first-of-type").allTextContents();
+      console.log("Unindexed painting",await page.locator("#stats").innerText(),ranges);
+      const hit=ranges.findIndex(text=>{
+        const [a,b]=Array.from(text.matchAll(/(\d+):(\d+)/g),m=>Number(m[1])*60+Number(m[2]));
+        return a<=100 && b>=99;
+      });
+      expect(hit).toBeGreaterThanOrEqual(0);
+      await rows.nth(hit).locator(".solo").click();
+      await click("play");
+      await expect(page.locator("#status")).toHaveText("Replay complete.",{timeout:60000});
+      console.log("Unindexed painting replay stopped",await source.locator("video").evaluate(v=>v.currentTime));
+      await page.close();
+      await source.close();
+      continue;
     }
     await click("start");
     try {

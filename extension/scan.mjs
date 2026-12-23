@@ -29,7 +29,8 @@ export async function scanEarlier({cutoff,rate,source,signal,index,pixels,progre
     if(state.ad) return "An ad interrupted playback.";
     if(state.hidden) return "Fit the whole player in the tab.";
     if(now()-moved>20000) return "Playback stalled.";
-    if(started && state.wait && now()-moved>8000 && retries<3 && reopen){
+    const stalled=state.wait || (state.time===last && !state.paused);
+    if(started && stalled && now()-moved>8000 && retries<3 && reopen){
       checkpoint=Math.max(0,last-.5);
       retries++;
       started=false;
@@ -68,7 +69,11 @@ export async function scanEarlier({cutoff,rate,source,signal,index,pixels,progre
         if(!result.started) return "Press Play once in the source tab and retry.";
       }
     }
-    if(last>=0 && (t<last-.1 || t-last>4)) return "The playhead moved outside the scan.";
+    // A busy browser may delay the next capture by several seconds.
+    // Compare elapsed media time with real elapsed time at the player's rate.
+    const expected=(now()-moved)/1000*(state.rate || rate || 1);
+    if(last>=0 && t<last && last-t<2){index.gap();continue;}
+    if(last>=0 && (t<last || t-last>expected+3)) return "The playhead moved outside the scan.";
     if(t>=cutoff) return "";
     if(state.paused && last>=0) return "Playback paused.";
     if(t<=last) continue;
