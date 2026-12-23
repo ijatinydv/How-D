@@ -12,6 +12,7 @@ export default function Studio() {
   const [lesson, setLesson] = useState<Lesson>();
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
+  const [links, setLinks] = useState(false);
   const [notice,setNotice] = useState("");
   function choose(id:string){
     setNotice("");
@@ -50,24 +51,40 @@ export default function Studio() {
   }, [entry]);
 
   return (
-    <main className="mx-auto max-w-[1380px] px-4 sm:px-8 lg:px-14">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line py-5">
-        <div className="flex items-center gap-2 text-[29px] font-black tracking-[-.075em]">
-          <svg aria-hidden="true" width="38" height="38" viewBox="0 0 40 40" fill="none">
-            <rect width="40" height="40" rx="12" fill="#5342d9"/>
-            <path stroke="white" strokeWidth="2.2" d="M8 15V9h6m12 0h6v6M8 25v6h6m12 0h6v-6"/>
-            <path fill="white" d="M16 13v14l11-7z"/>
+    <main className="mx-auto max-w-[1440px] px-3 sm:px-7 lg:px-12">
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line py-3 sm:py-4">
+        <div className="flex items-center gap-2 text-[23px] sm:text-[28px] font-black tracking-[-.075em]">
+          <svg aria-hidden="true" width="34" height="34" viewBox="0 0 40 40" fill="none">
+            <rect width="40" height="40" rx="12" fill="var(--color-accent)"/>
+            <path stroke="var(--color-paper)" strokeWidth="2.2" d="M8 15V9h6m12 0h6v6M8 25v6h6m12 0h6v-6"/>
+            <path fill="var(--color-paper)" d="M16 13v14l11-7z"/>
           </svg>HOW’D
         </div>
-        {catalog.length > 0 && <label className="flex items-center gap-3 text-sm">
-          <span className="hidden text-muted sm:inline">Recording</span>
-          <select value={selected} aria-label="Recording" className="max-w-56 rounded-lg border border-line bg-white px-3 py-2 font-semibold"
+        {catalog.length>0 && <nav aria-label="Demo categories" className="order-last flex w-full justify-center gap-1 rounded-xl border border-line bg-panel p-1 sm:order-none sm:w-auto">
+          {([["portrait","Art","M4 20l4-1L21 6l-3-3L5 16zM14 7l3 3"],
+             ["button","Design","M3 4h18v16H3zM3 9h18M9 9v11"],
+             ["equation","Math","M18 4H6l8 8-8 8h12"]] as const).map(([id,label,path])=>
+            catalog.some(item=>item.id===id) && <button key={id} aria-pressed={selected===id}
+              onClick={()=>choose(id)}
+              className="flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-muted hover:text-ink aria-pressed:bg-raised aria-pressed:text-accent lg:px-5">
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><path d={path}/></svg>
+              {label}
+            </button>)}
+        </nav>}
+        {catalog.length > 0 && <div className="flex items-center gap-2"><label className="flex items-center gap-3 text-sm">
+
+          <select value={selected} aria-label="Recording" className="max-w-[30vw] sm:max-w-44 rounded-lg border border-line bg-paper px-3 py-2 font-semibold"
             onChange={e=>choose(e.target.value)}>
             {catalog.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
           </select>
-        </label>}
+        </label>
+          <button aria-expanded={links} aria-controls="links" aria-label="YouTube" onClick={()=>setLinks(!links)}
+            className="flex h-10 items-center gap-2 rounded-lg border border-line px-3 text-sm font-medium hover:bg-raised aria-expanded:text-accent">
+            <svg width="20" height="16" aria-hidden="true" viewBox="0 0 20 16"><rect x="0" y="1" width="20" height="14" rx="4" fill="currentColor"/><path d="M8 5v6l5-3z" fill="var(--color-paper)"/></svg>
+            <span className="hidden lg:block">YouTube</span>
+          </button></div>}
       </header>
-      {!!catalog.length && <form className="mt-4 text-sm" onSubmit={e=>{
+      {!!catalog.length && <form hidden={!links} id="links" className="mt-4 rounded-xl border border-line bg-panel p-4 text-sm" onSubmit={e=>{
         e.preventDefault();
         const match=resolveYoutube(String(new FormData(e.currentTarget).get("link")),catalog);
         if(!match){
@@ -81,9 +98,9 @@ export default function Studio() {
         <div className="flex flex-wrap items-center gap-2">
           <label htmlFor="youtube-link" className="font-semibold">YouTube link</label>
           <input id="youtube-link" name="link" inputMode="url" autoComplete="off" required
-            className="min-w-0 flex-1 rounded-lg border border-line bg-white px-3 py-2"
+            className="min-w-32 flex-1 rounded-lg border border-line bg-paper px-3 py-2"
             placeholder="Paste an indexed video link" />
-          <button className="rounded-lg bg-ink px-3 py-2 font-semibold text-white">Find lesson</button>
+          <button className="rounded-lg bg-accent px-3 py-2 font-semibold text-paper">Find lesson</button>
         </div>
         <p aria-live="polite" className="mt-1 text-xs text-muted">{notice ||
           (catalog.some(item=>item.youtubeId) ? "Only indexed videos are supported. Links are checked locally." :

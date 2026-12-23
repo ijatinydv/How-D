@@ -15,7 +15,7 @@ export function YoutubePanel({id,duration,clips,close}:{
     return current.dispose;
   },[id,duration,clips,attempt]);
 
-  return <section className="mt-4 rounded-xl border border-line bg-white p-3" aria-label="YouTube playback">
+  return <section className="mt-4 rounded-xl border border-line bg-panel p-3" aria-label="YouTube playback">
     <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm">
       <strong>YouTube · {clips.length} selected</strong>
       <button className="underline" onClick={close}>Return to local player</button>
@@ -26,7 +26,7 @@ export function YoutubePanel({id,duration,clips,close}:{
        status==="error" ? <p>Unable to play the matching video. Local playback is available.{" "}
          <button className="underline" onClick={()=>{setStatus("loading"); retry(n=>n+1);}}>Retry YouTube</button></p> :
        status==="playing" ? "Playing selected clips on YouTube" :
-       <button className="rounded-lg bg-accent px-4 py-2 text-white" onClick={()=>connection.current?.play()}>
+       <button className="rounded-lg bg-accent px-4 py-2 text-paper" onClick={()=>connection.current?.play()}>
          {status==="blocked" ? "Try YouTube play again" : status==="finished" ? "Replay on YouTube" :
           status==="paused" ? "Resume on YouTube" : "Play clips on YouTube"}
        </button>}

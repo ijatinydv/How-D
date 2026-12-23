@@ -48,6 +48,7 @@ async function prepare(page:Page, failFirst=false){
   await page.goto("/");
   await page.getByLabel("Recording",{exact:true}).selectOption("equation");
   await expect(page.getByRole("button",{name:"Solve x"})).toBeVisible();
+  await page.getByRole("button",{name:"YouTube",exact:true}).click();
   const link=page.getByLabel("YouTube link");
   await link.fill("https://youtu.be/abcdefghijk");
   await page.getByRole("button",{name:"Find lesson"}).click();
