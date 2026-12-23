@@ -51,7 +51,7 @@ def main():
         with tempfile.TemporaryDirectory(dir=cache, prefix="preview-") as folder:
             print("Indexing locally…", flush=True)
             site = prepare(args.video, Path(folder), ROOT / "web/out")
-            print(f"Preview at http://127.0.0.1:{args.port} — press Ctrl+C to stop.", flush=True)
+            print(f"Preview at http://127.0.0.1:{args.port}/demo/ — press Ctrl+C to stop.", flush=True)
             subprocess.run(serve_command(site, args.port), check=True,
                            env={**os.environ, "NO_UPDATE_CHECK": "1"})
     except KeyboardInterrupt:

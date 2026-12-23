@@ -2,7 +2,7 @@ import {test,expect} from "@playwright/test";
 
 test("keyboard history changes only the selected area and returns to the source", async ({page})=>{
   await page.emulateMedia({reducedMotion:"reduce"});
-  await page.goto("/");
+  await page.goto("/demo/");
   await page.getByRole("button",{name:"Eye",exact:true}).click();
   await page.getByRole("button",{name:"Region history"}).click();
   const slider = page.getByRole("slider");

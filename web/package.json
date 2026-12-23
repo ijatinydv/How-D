@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "predev": "python ../scripts/package_extension.py --web",
+    "prebuild": "python ../scripts/package_extension.py --web",
     "dev": "next dev",
     "build": "next build --webpack",
     "preview": "serve out -l 4173",

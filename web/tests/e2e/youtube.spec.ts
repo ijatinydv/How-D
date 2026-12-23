@@ -45,7 +45,7 @@ async function prepare(page:Page, failFirst=false){
     if(url.href!=="https://www.youtube.com/iframe_api" || (failFirst && remote.length===1)) return route.abort();
     return route.fulfill({contentType:"application/javascript",body:fake});
   });
-  await page.goto("/");
+  await page.goto("/demo/");
   await page.getByLabel("Recording",{exact:true}).selectOption("equation");
   await expect(page.getByRole("button",{name:"Solve x"})).toBeVisible();
   await page.getByRole("button",{name:"YouTube",exact:true}).click();

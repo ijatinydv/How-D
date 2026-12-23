@@ -6,7 +6,7 @@ try {
   const page = await browser.newPage();
   const origin = process.argv[2];
   await expect.poll(async()=>fetch(origin).then(r=>r.ok).catch(()=>false)).toBe(true);
-  await page.goto(origin);
+  await page.goto(origin+"/demo/");
   await expect(page.getByRole("heading",{name:"calibration"})).toBeVisible();
   await expect(page.getByRole("navigation")).toHaveCount(0);
   const frame = page.getByRole("button",{name:/Select an area/});

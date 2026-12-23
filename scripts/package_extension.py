@@ -1,5 +1,7 @@
 """Package the explicit production file list. No recordings or test grants."""
 import json
+import shutil
+import sys
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
@@ -21,6 +23,8 @@ def main():
         assert set(package.namelist()) == set(FILES)
         assert set(manifest["permissions"]) == {"activeTab", "scripting", "tabCapture"}
         assert not manifest.get("host_permissions")
+    if "--web" in sys.argv:
+        shutil.copyfile(archive, ROOT / "web/public/howd-chrome.zip")
     print(archive)
 
 

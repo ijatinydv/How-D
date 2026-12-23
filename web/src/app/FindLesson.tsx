@@ -1,0 +1,40 @@
+"use client";
+
+import {useState} from "react";
+import {getCatalog} from "../lesson/load";
+import {youtubeId} from "../lesson/youtube";
+
+export default function FindLesson(){
+  const [result,setResult]=useState("");
+  const [busy,setBusy]=useState(false);
+  return <section id="youtube" className="lookup">
+    <div>
+      <h2 className="text-xl font-semibold tracking-tight">Have a YouTube tutorial?</h2>
+      <p className="mt-1 text-sm text-muted">Check for a ready-made lesson or trace it with Chrome.</p>
+    </div>
+    <form className="min-w-0" onSubmit={async e=>{
+      e.preventDefault();
+      const id=youtubeId(String(new FormData(e.currentTarget).get("link")));
+      if(!id){setResult("invalid"); return;}
+      setBusy(true);
+      try{
+        const match=(await getCatalog()).find(entry=>entry.youtubeId===id);
+        if(match) window.location.assign("/demo/?lesson="+encodeURIComponent(match.id));
+        else setResult(id);
+      }catch{setResult("offline");}
+      finally{setBusy(false);}
+    }}>
+      <div className="flex items-center gap-2 rounded-xl border border-line bg-paper p-1.5 focus-within:border-accent">
+        <svg className="ml-2 shrink-0" aria-hidden="true" width="22" height="17" viewBox="0 0 22 17"><rect width="22" height="17" rx="5" fill="#ff4d55"/><path fill="white" d="M9 5v7l6-3.5z"/></svg>
+        <input required name="link" inputMode="url" autoComplete="off" readOnly={busy} onChange={()=>setResult("")}
+          aria-label="YouTube link" placeholder="Paste a YouTube link" className="min-w-0 flex-1 bg-transparent py-2 text-sm focus-visible:outline-none"/>
+        <button disabled={busy} className="rounded-lg bg-ink px-3 py-3 text-sm font-semibold text-paper hover:bg-accent">{busy?"Checking…":"Find lesson"}</button>
+      </div>
+      <div aria-live="polite" className="text-sm leading-relaxed text-muted">
+        {result && <p className="mt-3">{result==="invalid" ? "Use an https://www.youtube.com/watch?v= or https://youtu.be/ link." :
+          result==="offline" ? "The catalog couldn’t load. Check your connection and retry." :
+          <>No ready-made lesson yet. <a className="text-accent underline" href={"https://www.youtube.com/watch?v="+result} target="_blank" rel="noopener noreferrer">Open on YouTube ↗</a> and start the extension before the steps you want to trace.</>}</p>}
+      </div>
+    </form>
+  </section>;
+}

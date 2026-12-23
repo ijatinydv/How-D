@@ -30,7 +30,8 @@ export default function Studio() {
       if (!current) return;
       if (!items.length) throw new Error();
       setCatalog(items);
-      setSelected(previous => items.find(item => item.id === previous)?.id ??
+      const requested = new URLSearchParams(window.location.search).get("lesson");
+      setSelected(previous => items.find(item => item.id === (previous || requested))?.id ??
         items.find(item => item.id !== "calibration")?.id ?? items[0].id);
     }).catch(() => {
       if (current) setError("No recordings available. Build a lesson package and refresh.");
@@ -53,13 +54,13 @@ export default function Studio() {
   return (
     <main className="mx-auto max-w-[1440px] px-3 sm:px-7 lg:px-12">
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line py-3 sm:py-4">
-        <div className="flex items-center gap-2 text-[23px] sm:text-[28px] font-black tracking-[-.075em]">
+        <a href="/" aria-label="HOW’D home" className="flex items-center gap-2 text-[23px] sm:text-[28px] font-black tracking-[-.075em]">
           <svg aria-hidden="true" width="34" height="34" viewBox="0 0 40 40" fill="none">
             <rect width="40" height="40" rx="12" fill="var(--color-accent)"/>
             <path stroke="var(--color-paper)" strokeWidth="2.2" d="M8 15V9h6m12 0h6v6M8 25v6h6m12 0h6v-6"/>
             <path fill="var(--color-paper)" d="M16 13v14l11-7z"/>
           </svg>HOW’D
-        </div>
+        </a>
         {catalog.some(item=>["portrait","button","equation"].includes(item.id)) && <nav aria-label="Demo categories" className="order-last flex w-full justify-center gap-1 rounded-xl border border-line bg-panel p-1 sm:order-none sm:w-auto">
           {([["portrait","Art","M4 20l4-1L21 6l-3-3L5 16zM14 7l3 3"],
              ["button","Design","M3 4h18v16H3zM3 9h18M9 9v11"],
