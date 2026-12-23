@@ -60,7 +60,7 @@ export default function Studio() {
             <path fill="var(--color-paper)" d="M16 13v14l11-7z"/>
           </svg>HOW’D
         </div>
-        {catalog.length>0 && <nav aria-label="Demo categories" className="order-last flex w-full justify-center gap-1 rounded-xl border border-line bg-panel p-1 sm:order-none sm:w-auto">
+        {catalog.some(item=>["portrait","button","equation"].includes(item.id)) && <nav aria-label="Demo categories" className="order-last flex w-full justify-center gap-1 rounded-xl border border-line bg-panel p-1 sm:order-none sm:w-auto">
           {([["portrait","Art","M4 20l4-1L21 6l-3-3L5 16zM14 7l3 3"],
              ["button","Design","M3 4h18v16H3zM3 9h18M9 9v11"],
              ["equation","Math","M18 4H6l8 8-8 8h12"]] as const).map(([id,label,path])=>
@@ -73,7 +73,7 @@ export default function Studio() {
         </nav>}
         {catalog.length > 0 && <div className="flex items-center gap-2"><label className="flex items-center gap-3 text-sm">
 
-          <select value={selected} aria-label="Recording" className="max-w-[30vw] sm:max-w-44 rounded-lg border border-line bg-paper px-3 py-2 font-semibold"
+          <select value={selected} aria-label="Recording" className="max-w-[38vw] sm:max-w-44 rounded-lg border border-line bg-paper px-3 py-2 font-semibold"
             onChange={e=>choose(e.target.value)}>
             {catalog.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
           </select>

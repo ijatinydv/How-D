@@ -18,3 +18,22 @@ test("explore a crop without selecting, then trace it across recordings",async({
   await button("Clear selection").click();
   await expect(page.getByRole("checkbox")).toHaveCount(0);
 });
+
+test("history zoom, step buttons and visible equation context",async({page})=>{
+  await page.setViewportSize({width:375,height:812});
+  await page.goto("/");
+  const button=(name:string)=>page.getByRole("button",{name,exact:true});
+  await button("Eye").click();
+  await button("Region history").click();
+  await expect(button("Previous frame")).toBeDisabled();
+  await button("Next frame").click();
+  await expect(page.getByText("Edit 1 of 4")).toBeVisible();
+  await expect.poll(()=>page.getByLabel("Magnified detail").evaluate((el:HTMLCanvasElement)=>el.width)).toBeGreaterThan(0);
+  await button("Previous frame").click();
+  await expect(page.getByText("Before the first edit")).toBeVisible();
+  await button("Math").click();
+  await button("Solve x").click();
+  await button("Play lesson").click();
+  await expect(page.getByText("1 / 5",{exact:true})).toBeVisible();
+  await expect(page.getByRole("button",{name:/Select an area/}).locator('[aria-hidden="true"]')).toHaveCount(0);
+});

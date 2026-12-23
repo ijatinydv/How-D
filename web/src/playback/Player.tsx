@@ -59,7 +59,8 @@ export default function Player({lesson, title, youtubeId}: {lesson: Lesson; titl
   const activeClip = !source && !selecting ? included[current] : undefined;
   const byId = useMemo(() => new Map(events.map(e => [e.id,e])), [events]);
 
-  const playingControl = activeClip?.eventIds.some(id => byId.get(id)?.kind === "control");
+  const playingContext = activeClip?.eventIds.some(id => !direct.has(id));
+  const step = activeClip?.eventIds.map(id=>byId.get(id)?.label).filter(Boolean).join(" · ");
 
   useEffect(() => {
     const ctrl = createController(video.current!, (state, index) => {
@@ -130,7 +131,7 @@ export default function Player({lesson, title, youtubeId}: {lesson: Lesson; titl
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_372px]">
         <div className="min-w-0">
           <div className="overflow-hidden rounded-2xl bg-panel border border-line shadow-xl">
-            <div className={"relative aspect-video bg-black" + (history ? " mb-16" : "")}>
+            <div className={"relative aspect-video bg-black" + (history ? " mb-28" : "")}>
               <video ref={video} src={media.src} playsInline preload="metadata"
                 aria-label="Original recording" className="absolute inset-0 h-full w-full"
                 onError={() => { reset(); setBroken(true); }}
@@ -139,16 +140,22 @@ export default function Player({lesson, title, youtubeId}: {lesson: Lesson; titl
                 src={media.poster} onError={() => setPosterMissing(true)} />}
               {history && box && showPoster ?
                 <History box={box} media={media} times={moments(edits,media.durationMs)} /> :
-                <CanvasOverlay lesson={lesson} box={playingControl || source ? null : box ?? preview} onSelect={select} />}
+                <CanvasOverlay lesson={lesson} box={playingContext || source ? null : box ?? preview} onSelect={select} />}
             </div>
-            <div className="px-4 py-4 text-white sm:px-5">
+            <div className="px-3 py-4 text-white sm:px-5">
+              {activeClip && <div className="mb-3 flex items-center gap-3 text-sm" aria-live="polite">
+                <strong className="shrink-0 rounded-md bg-accent/10 px-2 py-1 font-mono text-xs text-accent">
+                  {status==="finished" ? "Done" : (current+1)+" / "+included.length}
+                </strong>
+                <span>{step}</span>
+              </div>}
               <div aria-label="Matching moments on source timeline" className="relative mb-4 h-1.5 rounded bg-white/20">
                 {(box ? included : playlist(events,media.durationMs)).map(c => <span key={c.startMs}
-                  className="absolute h-full min-w-0.5 rounded bg-[#69ffd0]"
+                  className="absolute h-full min-w-0.5 rounded bg-accent"
                   style={{left:100*c.startMs/media.durationMs+"%",width:100*(c.endMs-c.startMs)/media.durationMs+"%"}} />)}
                 {!selecting && <span className="absolute -top-1 h-3.5 w-1 rounded bg-white" style={{left:100*time/media.durationMs+"%"}}/>}
               </div>
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                 <button className="rounded-lg bg-accent px-4 py-2 text-sm font-bold text-paper hover:bg-accent/85"
                   onClick={mainAction} disabled={broken || status === "seeking" || (selecting && !!box && !included.length)}>
                   <span aria-hidden="true">{active ? "Ⅱ" : "▶"} </span>{actionLabel}
@@ -159,11 +166,14 @@ export default function Player({lesson, title, youtubeId}: {lesson: Lesson; titl
                   {[0.5,1,1.5].map(n => <option className="text-ink" key={n} value={n}>{n}×</option>)}
                 </select>
                 {!!edits.length && !posterMissing && !broken &&
-                  <button aria-pressed={history} className="text-sm underline"
+                  <button aria-pressed={history} className="flex items-center justify-center gap-2 rounded-lg border border-accent/40 px-3 py-2 text-sm font-medium text-accent hover:bg-accent/10 aria-pressed:bg-accent/10 max-sm:w-full"
                     onClick={() => {reset(); setHistory(!history);}}>
+                    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path d="M3 4v6h6M3 10a9 9 0 1 1 2 8M12 7v5l4 2"/>
+                    </svg>
                     {history ? "Close history" : "Region history"}
                   </button>}
-                {!selecting && <button className="text-sm underline" onClick={reset}>Final frame</button>}
+                {!selecting && <button className="rounded-lg bg-raised px-3 py-2 text-sm" onClick={reset}>Final frame</button>}
               </div>
             </div>
           </div>
