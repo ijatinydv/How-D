@@ -93,3 +93,7 @@ The included synthetic recordings have no linked uploads. Only recordings with a
 - [Contributing](docs/development.md) covers dependencies and build boundaries.
 
 Only use footage with permission. The project draws on [Prochronism of Drawing](https://fukuchilab.org/en/projects/misc/prochronism_of_drawing/) and [Chronicle](https://www.youtube.com/watch?v=tXkxsfXj2S0) as design precedents.
+
+## Experimental study guides
+
+The [standalone Qwen CLI](docs/qwen-guide.md) ranks reviewed lesson clips and suggests practice steps for a learner’s goal and level. Paid inference is opt-in.
