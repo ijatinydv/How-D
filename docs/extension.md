@@ -24,6 +24,19 @@ On a match, pause at the finished detail, open HOW’D and choose **Use current 
 5. Drag a box over the detail on the last observed frame. Click for a small box. Arrow keys move it and Shift with arrows resizes it. Choose **Add region** before selecting a related setting, previous equation or second detail. Up to five regions contribute to a merged timeline.
 6. Deselect unrelated clips and choose **Replay selected**. The original player seeks through matches. The history slider pauses the original at an edit boundary. Close the window or use **End session** to discard the index. Start again to watch a different section.
 
+## Practice with the original footage
+
+Select a detail and check the moments you want. **Replay selected** plays those intervals in time order in the original tab. **Only** keeps a single match. Overlapping intervals play once per pass. The player seeks between clips, so buffering can create pauses. The creator's video and audio stay in the source tab. Practice settings do not alter exports.
+
+| Control | Behavior |
+| --- | --- |
+| Speed | As set preserves the current rate. Choose 1×, 0.75×, 0.5× or 0.25× for temporary playback. |
+| Zoom | Use 1×, 1.5×, 2× or 3× around the latest box. Keep the whole video visible and use the regular desktop player. Resizing can interrupt the effect. |
+| Each clip | Play once, twice or three times before moving to the next interval. |
+| Stop replay | Pause the video, clear the remaining queue and restore the original styling and playback rate. Change settings before starting again. |
+
+**Play guided lesson** becomes available after a successful cloud guide. It plays recommended originals in chronological order. **Replay original** in the guide plays the top recommendation alone. Check **Show AI captions** to overlay the corresponding change descriptions only while their source intervals play. The extension does not replace the creator's subtitles. Captions are suggestions and may misidentify a technique. Open optional AI notes to edit or clear each caption before starting. Changing your goal, experience level or selection clears the old guide. Captions default to off for each new guide. These controls reuse the existing response and make no extra model requests.
+
 ## Cloud tutor for unindexed videos
 
 Use **Scan earlier playback** on an authorized video and select one detail on the saved frame. Scanning locally samples the player. No ML model runs in Chrome. The guide only appears after a scan with usable comparisons. Normal manual tracing and **Use current frame** on existing indexes do not collect the required image pairs.

@@ -89,3 +89,9 @@ On [Maggie Art's chamomile](https://www.youtube.com/watch?v=yGoHPHs-TA0&t=113s),
 The initial replay covered 22–26 seconds but the explanation claimed zigzags. Allowing a longer after-frame window improved coverage to 24–30 seconds, with replay stopping at 30.33 s. The model still inferred cross-hatching. The final caption-only prompt check on the same sheet chose the correct row again but still described crisscrossing lines. Ranking succeeded and technique accuracy failed. Original replay is primary and AI notes are collapsed. No synchronized captions are implemented.
 
 The live test requires explicit paid opt-in via HOWD_FLOWER_TUTOR=1, HOWD_ALLOW_INFERENCE=1 and HOWD_PYTHON pointing to the environment interpreter when running node tests/youtube-live.mjs from web. One provider attempt per run. A technique mismatch is a regression failure even when the replay succeeds. Review the images manually as well.
+
+### Phase 6.13 | Original-footage practice
+
+Run `node tests/practice.mjs` from web to verify region placement with letterboxing, literal caption text and cleanup on pause and navigation. The mock tutor extension run verifies corrected captions, a repeated guided segment, a manual stop and restoration to the viewer's starting 1.25× rate. No paid calls are required.
+
+With HOWD_PRACTICE=1 and HOWD_ONLY=93lMLEuxSLk, run `node tests/youtube-live.mjs` from web to repeat the indexed window edit twice on the real YouTube watch page. Both passes ran at 0.5× and 2× zoom. Playback paused at 101.66 seconds and restored 1× speed and default scale. This run used temporary Chromium capture permissions. Caption behavior was tested separately on the local browser fixture with a mock provider.
