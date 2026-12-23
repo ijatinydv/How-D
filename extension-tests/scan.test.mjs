@@ -10,6 +10,7 @@ async function run(states,opts={}){
     source:async command=>{
       calls.push(command);
       if(command==="inspect") return {paused:true};
+      if(command==="restoreSpeed") return {rate:2};
       if(command==="resume") return {started:true};
       const state=states.shift();
       if(state==="abort") controller.abort();
@@ -34,4 +35,28 @@ test("ads, user seeks, pauses and stalls interrupt scanning",async()=>{
 });
 test("cancellation ignores pending samples",async()=>{
   await assert.rejects(run([0,"abort"]),{name:"AbortError"});
+});
+
+test("realign an autoplaying watch page after a stalled backward seek",async()=>{
+  const result=await run([...Array(20).fill({wait:true}),2.8,{time:0,paused:true,rate:1},1,2,3],{rate:2,reopen:async()=>{}});
+  assert.ok(result.calls.includes('restoreSpeed'));
+  assert.equal(result.reason,"");
+  assert.equal(result.calls.filter(c=>c==="inspect").length,2);
+  assert.deepEqual(result.seen.slice(-3),[0,1,2]);
+});
+
+test("a mid-scan buffer stall resumes from the last section",async()=>{
+  const retries=[];
+  const result=await run([0,1,2,...Array(47).fill({wait:true}),{time:1.5,paused:true},2,3],
+    {reopen:async t=>retries.push(t)});
+  assert.deepEqual(retries,[1.5]);
+  assert.equal(result.reason,"");
+});
+
+test("cancel does not wait for a blocked playback promise",async()=>{
+  const controller=new AbortController();
+  const pending=scanEarlier({cutoff:4,signal:controller.signal,
+    source:()=>new Promise(()=>{})});
+  controller.abort();
+  await assert.rejects(pending,{name:"AbortError"});
 });

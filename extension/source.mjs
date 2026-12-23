@@ -16,6 +16,10 @@ export function sourceVideo(id,command,value){
     video.pause();
     return {ended:video.paused};
   }
+  if(command==="restoreSpeed"){
+    video.playbackRate=value;
+    return {rate:video.playbackRate};
+  }
   if(command==="resume"){
     return video.play().then(()=>({started:true}),error=>({blocked:true,reason:error.name}));
   }
@@ -30,7 +34,7 @@ export function sourceVideo(id,command,value){
   const w=video.videoWidth*scale,h=video.videoHeight*scale;
   const x=r.left+(r.width-w)/2,y=r.top+(r.height-h)/2;
   const rect=[x/innerWidth,y/innerHeight,w/innerWidth,h/innerHeight];
-  return {rect,time:video.currentTime,duration:video.duration,paused:video.paused,
+  return {rect,rate:video.playbackRate,time:video.currentTime,duration:video.duration,paused:video.paused,
     hidden:w<80 || h<40 || x< -1 || y< -1 || x+w>innerWidth+1 || y+h>innerHeight+1};
 }
 

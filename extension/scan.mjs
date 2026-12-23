@@ -1,32 +1,68 @@
 // A scan owns the player's timeline only until it returns or is cancelled.
-export async function scanEarlier({cutoff,source,signal,index,pixels,progress,reopen,
+export async function scanEarlier({cutoff,rate,source,signal,index,pixels,progress,reopen,
   delay=ms=>new Promise(resolve=>setTimeout(resolve,ms)),now=Date.now}){
   const read=async(...args)=>{
     signal.throwIfAborted();
-    const state=await source(...args);
+    // A buffering play() promise can outlive the popup's Cancel button.
+    let cancel,timer;
+    const stopped=new Promise((_,reject)=>{
+      cancel=()=>reject(signal.reason);
+      signal.addEventListener("abort",cancel,{once:true});
+      timer=setTimeout(()=>reject(Error("Source timed out")),15000);
+    });
+    let state;
+    try{state=await Promise.race([source(...args),stopped]);}
+    finally{
+      clearTimeout(timer);
+      signal.removeEventListener("abort",cancel);
+    }
     signal.throwIfAborted();
     return state;
   };
   const seek=await read("inspect",0);
   if(!seek.paused) return "Wait for the main video, then retry.";
-  let last=-1,moved=now(),opened=false,started=false;
+  let checkpoint=0,retries=0;
+  let last=-1,moved=now(),opened=false,started=false,aligned=false;
   while(true){
     await delay(started ? 180 : 250);
     const state=await read("frame");
     if(state.ad) return "An ad interrupted playback.";
     if(state.hidden) return "Fit the whole player in the tab.";
     if(now()-moved>20000) return "Playback stalled.";
+    if(started && state.wait && now()-moved>8000 && retries<3 && reopen){
+      checkpoint=Math.max(0,last-.5);
+      retries++;
+      started=false;
+      opened=true;
+      aligned=false;
+      index.gap();
+      await reopen(checkpoint);
+      signal.throwIfAborted();
+      moved=now();
+      continue;
+    }
     if(!started && !opened && now()-moved>4500 && reopen){
       opened=true;
-      await reopen();
+      await reopen(0);
+      moved=now();
       signal.throwIfAborted();
       continue;
     }
     if(state.wait){index.gap();continue;}
     const t=state.time;
     if(!started){
-      if(t>1) continue;
+      if(Math.abs(t-checkpoint)>1){
+        // The reloaded player can auto-play while the watch page initializes.
+        if(opened && !aligned){
+          aligned=true;
+          await read("inspect",checkpoint);
+        }
+        continue;
+      }
+      if(opened && rate && state.rate!==rate) await read("restoreSpeed",rate);
       started=true;
+      moved=now();
+      last=-1;
       if(state.paused){
         const result=await read("resume");
         if(!result.started) return "Press Play once in the source tab and retry.";
