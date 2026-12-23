@@ -69,7 +69,11 @@ The command builds a temporary copy under `.cache/preview-*` and serves it on lo
 
 Choose Portrait in layers, select Eye and open **Region history**. Drag the slider or use the arrow keys to step through historical crops over the finished frame. **Play lesson** returns to the recording. Enable **Show base layers** to include the early fills.
 
-## YouTube playback
+## Trace an unindexed video in Chrome
+
+[Install the standalone extension](docs/extension.md) to trace visible changes while you watch an authorized tutorial. Select regions and replay their matches in the source tab. Only watched sections are indexed. The live workflow uses manual context selection and has been tested against local tab fixtures. Live YouTube playback remains unverified.
+
+## YouTube playback in the web app
 
 Paste a linked YouTube watch or youtu.be URL into **YouTube link** and choose **Find lesson**. Select a region, choose **Load YouTube**, then **Play clips on YouTube**. The catalog lookup runs locally. Loading the embed contacts YouTube.
 

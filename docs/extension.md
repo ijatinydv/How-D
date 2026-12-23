@@ -1,0 +1,30 @@
+# HOW’D for Chrome · local preview
+
+This standalone Manifest V3 extension can start a new session on a standard desktop YouTube watch page without a catalog entry. It analyzes the portion played while tracing. It cannot reconstruct edits from an unwatched section. It does not need a server, Novita key or installed Python environment.
+
+## Install and try
+
+1. Use Chrome 116 or later on desktop. Open `chrome://extensions`, enable Developer mode, choose **Load unpacked** and select the repository’s `extension` directory. If using the ZIP, extract it first and select the directory containing manifest.json. Pin HOW’D.
+2. Open a watch page you have permission to analyze. For example, the supplied [Sayataru Creation pencil sketch](https://www.youtube.com/watch?v=nOJwZflOkEI) has a supported URL. Its actual playback and permissions have not been verified.
+3. Pause before the section of interest, wait for ads to finish, keep the full video in view and click the toolbar icon. In the separate HOW’D window choose **Start watching for edits**. Play the original at normal speed. Keep both windows open. Avoid scrolling, changing theater mode or resizing. A first pass of 30–90 seconds works well for checking alignment.
+4. When a stroke is visible and the hand has moved away, leave the video playing for about a second. Choose **Finish tracing** before an outro or camera move. This releases capture and pauses the source.
+5. Drag a box over the detail on the last observed frame. Click for a small box. Arrow keys move it and Shift with arrows resizes it. Choose **Add region** before selecting a related setting, previous equation or second detail. Up to five regions contribute to a merged timeline.
+6. Deselect unrelated clips and choose **Replay selected**. The original player seeks through matches. The history slider pauses the original at an edit boundary. Close the window or use **End session** to discard the index. Start again to watch a different section.
+
+## Boundaries and privacy
+
+Use only where permitted by the creator and platform. A public URL alone does not establish permission. Review [YouTube terms](https://www.youtube.com/static?template=terms) before distribution. Use an authorized local original with the web preview if capture is restricted.
+
+The toolbar uses activeTab, scripting and [tabCapture](https://developer.chrome.com/docs/extensions/reference/api/tabCapture). Chrome makes the visible tab image available to the extension. It reads player geometry and time, crops the displayed video, and controls playback in the selected tab. Avoid showing private overlays. No audio capture, video downloads, persistent storage, external model calls or analytics. A transient preview, comparison buffers and cell changes stay in memory during the session. The original page continues to communicate with YouTube.
+
+The live detector samples roughly four times per second, uses an 80 × 45 grid and stops after 7,200 processed samples. Changes must persist over several samples. Scrubbing gaps, cuts, ads, low frame rates, camera motion, captions, pointer movement and hands can cause misses or unrelated matches. A suppressed or protected capture may be blank. Select only stable, visible regions. Replays are approximate and can include padding. A skipped section receives no new samples. Close the session before navigating.
+
+This prototype groups visual edits. It does not infer semantic prerequisites, identify tools, generate reviewed labels or recreate the web app’s composite crop history. For design and math, the learner adds relevant context explicitly. The extension and web catalog are separate.
+
+## Verification
+
+From the root run `node --test extension-tests/*.test.mjs` and, with the licensed originals described in [field check](field-check.md), `node extension-tests/field.mjs`. The streamed frame test found the window change at 99.25 s and grouped arm movement into one 75.5–86.1 s padded replay. Both blank controls stayed empty.
+
+After the standard web export, run `node tests/extension.mjs` from web with Playwright Chromium installed. The automated run uses a temporary copy with localhost-only test access and Chrome’s test-only capture flag. The shipped manifest has no host permissions. The test uses actual tab video, cropping and playback against local fixtures for calibration, portrait, button and equation. It does not exercise YouTube’s network, actual toolbar permission grant, advertising, or site-specific buffering. Manually confirm those on authorized footage before publishing.
+
+Build a local installable ZIP with `python scripts/package_extension.py`. No store release is performed.
