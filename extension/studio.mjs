@@ -11,7 +11,7 @@ const small=new OffscreenCanvas(320,180).getContext("2d",{willReadFrequently:tru
 const video=document.createElement("video");
 video.muted=true;
 const index=new Index();
-let prepared,request;
+let prepared,request,cutoff=Infinity;
 const catalog=fetch(chrome.runtime.getURL("catalog.json")).then(r=>r.json()).catch(()=>({}));
 let active=false,finished=false,session=0,timer,stream,rect,drag,adding=false;
 let boxes=[],clips=[],moments=[],queue=[],replaying=false;
@@ -80,10 +80,12 @@ async function sample(token){
       if(view.height!==height){ view.height=height; index.gap(); }
       ctx.drawImage(video,x*W,y*H,w*W,h*H,0,0,800,height);
       if(prepared?.length){
-        index.events=prepared;
-        $("stats").textContent="Full lesson · "+index.events.length+" indexed edits";
+        cutoff=state.time;
+        index.events=prepared.filter(event=>event.time<=cutoff);
+        $("stats").textContent="Full lesson · edits through "+clock(cutoff);
         finish();
         $("hint").textContent="Select a detail on this frame. Earlier edits are available even if you skipped them.";
+        if(!index.events.length) message("No edits before this frame. Reopen HOW’D later in the tutorial.");
         return;
       }
       small.drawImage(view,0,0,320,180);
@@ -152,6 +154,7 @@ function select(box){
   $("add").disabled=boxes.length>=5;
   clips=[];
   for(const hit of boxes.flatMap(b=>index.find(b)).sort((a,b)=>a.start-b.start)){
+    hit.end=Math.min(hit.end,cutoff);
     const last=clips.at(-1);
     if(last && last.end>=hit.start) last.end=Math.max(last.end,hit.end);
     else clips.push({...hit,enabled:true});
@@ -174,7 +177,18 @@ function select(box){
     const jump=document.createElement("button");
     jump.textContent="▶  "+clock(clip.start)+" – "+clock(clip.end)+"   ·   "+(clip.end-clip.start).toFixed(1)+"s";
     jump.onclick=()=>play([clip]);
-    row.append(check,jump);
+    const solo=document.createElement("button");
+    solo.textContent="Only";
+    solo.className="solo";
+    solo.setAttribute("aria-label","Keep only clip "+(i+1));
+    solo.onclick=()=>{
+      stopReplay();
+      $("list").querySelectorAll("input").forEach((input,j)=>{
+        input.checked=clips[j].enabled=i===j;
+      });
+      summary();
+    };
+    row.append(check,jump,solo);
     $("list").append(row);
   });
   message(clips.length ? "Review the matches. Playback runs in the original tab." : "No edits here. Try a larger area or a different region.");

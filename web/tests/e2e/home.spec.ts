@@ -33,6 +33,8 @@ test("mobile link lookup handles unknown, invalid and indexed tutorials",async({
   await search("https://youtu.be/nOJwZflOkEI?si=tracking");
   await expect(page.getByRole("link",{name:/Open on YouTube/})).toHaveAttribute("href","https://www.youtube.com/watch?v=nOJwZflOkEI");
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await search("https://youtu.be/93lMLEuxSLk");
+  await expect(page.getByText(/Full index included/)).toBeVisible();
   await search("https://www.youtube.com/watch?v=Q_2345-6789");
   await expect(page.getByRole("button",{name:"Solve x"})).toBeVisible();
 });

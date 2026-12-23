@@ -27,7 +27,7 @@ try {
   await writeFile(file,JSON.stringify(manifest));
   const catalog=await (await fetch(origin+"/lessons/catalog.json")).json();
   const lessonData=await (await fetch(origin+"/lessons/"+catalog.find(item=>item.id==="portrait").manifest)).json();
-  await writeFile(join(folder,"catalog.json"),JSON.stringify({
+  if(!process.env.HOWD_TEST_COMMONS) await writeFile(join(folder,"catalog.json"),JSON.stringify({
     TestIndex01:{durationMs:lessonData.media.durationMs,canvas:lessonData.canvas,
       events:lessonData.events.map(e=>[e.startMs,e.endMs,e.cells])}
   }));
@@ -37,20 +37,28 @@ try {
   await context.close();
   context=await launch(["--allowlisted-extension-id="+id]);
   const worker=await getWorker();
-  for(const [lesson,edit,x,y,indexed] of process.env.HOWD_TEST_PORT ? [["portrait",22,.43,.47,"service"]] : [
+  for(const [lesson,edit,x,y,indexed] of process.env.HOWD_TEST_COMMONS ? [["portrait",99,.39,.33,"commons"]] : process.env.HOWD_TEST_PORT ? [["portrait",22,.43,.47,"service"]] : [
     ["calibration",3,.16,.33],["portrait",22,.43,.47],
     ["button",30,.37,.72],["equation",51,.125,.81],["portrait",22,.43,.47,true]
   ]){
     const source=await context.newPage();
-    const videoId=indexed==="service" ? "ServiceId01" : indexed ? "TestIndex01" : "nOJwZflOkEI";
-    const src="/lessons/"+catalog.find(item=>item.id===lesson).manifest.replace("lesson.json","source.mp4");
+    const videoId=indexed==="commons" ? "93lMLEuxSLk" : indexed==="service" ? "ServiceId01" : indexed ? "TestIndex01" : "nOJwZflOkEI";
+    if(indexed==="commons"){
+      const data=await readFile("../.cache/Speedpainting_timelapse_Krita_2.8.webm");
+      await source.route("**/sample.webm",route=>{
+        const from=Number(route.request().headers().range?.match(/bytes=(\d+)/)?.[1]||0);
+        return route.fulfill({status:206,contentType:"video/webm",body:data.subarray(from),
+          headers:{"Content-Range":"bytes "+from+"-"+(data.length-1)+"/"+data.length,"Accept-Ranges":"bytes"}});
+      });
+    }
+    const src=indexed==="commons" ? "/sample.webm" : "/lessons/"+catalog.find(item=>item.id===lesson).manifest.replace("lesson.json","source.mp4");
     await source.route("**/watch?*",route=>route.fulfill({contentType:"text/html",body:
       '<body style="margin:0;background:black"><video muted style="width:100vw;height:100vh" src="'+src+'"></video></body>'}));
     await source.goto(origin+"/watch?v="+videoId);
     await source.locator("video").evaluate((v,t)=>new Promise(resolve=>{
       v.onseeked=()=>resolve();
       v.currentTime=t-1.6;
-    }),indexed ? 60 : edit);
+    }),indexed==="commons" ? 146.6 : indexed ? 60 : edit);
     const tab=await worker.evaluate(async()=> (await chrome.tabs.query({active:true,lastFocusedWindow:true}))[0].id);
     const next=context.waitForEvent("page");
     await worker.evaluate(async ({tab,videoId})=>chrome.windows.create({type:"popup",width:560,height:780,
@@ -70,8 +78,22 @@ try {
         const view=page.locator("#view");
         const rect=await view.boundingBox();
         await view.click({position:{x:rect.width*x,y:rect.height*y}});
+        if(indexed==="commons"){
+          const row=page.locator("#list .row").filter({hasText:"1:38"});
+          await row.locator(".solo").click();
+          await expect(page.locator("#list input:checked")).toHaveCount(1);
+          await click("play");
+          await expect(page.locator("#status")).toHaveText("Replay complete.",{timeout:9000});
+          const time=await source.locator("video").evaluate(v=>v.currentTime);
+          expect(time).toBeGreaterThan(100);
+          expect(time).toBeLessThan(103);
+          console.log("Licensed painting: arrived at 145s, replay ended",time);
+          await page.close();
+          await source.close();
+          continue;
+        }
         await expect(page.locator("#list input")).toHaveCount(6);
-        await page.locator("#list button").nth(2).click();
+        await page.locator("#list button:not(.solo)").nth(2).click();
         await expect(page.locator("#status")).toHaveText("Replay complete.",{timeout:7000});
         const time=await source.locator("video").evaluate(v=>v.currentTime);
         expect(time).toBeGreaterThan(22);
