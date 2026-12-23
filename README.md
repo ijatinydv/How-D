@@ -77,7 +77,7 @@ Choose Portrait in layers, select Eye and open **Region history**. Drag the slid
 
 ## Trace an unindexed video in Chrome
 
-[Install the standalone extension](docs/extension.md) to trace visible changes while you watch an authorized tutorial. Select regions and replay their matches in the source tab. Without a packaged or service index only traced sections are searchable. The live workflow uses manual context selection and has been tested against local tab fixtures. Live YouTube playback remains unverified.
+[Install the standalone extension](docs/extension.md) to trace visible changes while you watch an authorized tutorial. Select regions and replay their matches in the source tab. Without a packaged or service index only traced sections are searchable. The live workflow uses manual context selection and has been tested against local tab fixtures. See the [live extension checks](docs/evaluation.md) for two indexed watch pages.
 
 ## YouTube playback in the web app
 

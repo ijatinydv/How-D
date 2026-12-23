@@ -42,4 +42,17 @@ The offline regression run passed 52 Python tests, 35 Vitest tests and 14 Chrome
 
 Using the loopback operator upload and a cold cache, a Chromium test opened the local portrait fixture at 58.4 s, requested the full index and replayed the 22 s eye edit through 23.14 s. Run `python scripts/check_service.py` in the project environment after exporting the site and installing Playwright Chromium.
 
-The full [licensed recordings](index-service.md) produced 200,395 and 313,033 bytes of compact JSON respectively from 7,132,173 and 12,063,038 source bytes. With HOWD_TEST_COMMONS=1, run `node tests/extension.mjs` from web after preparing the sources. The extension selected the window at 145 s on the local Commons speedpainting and replayed the chosen earlier clip through 101.66 s. Other time windows also matched the region. Site-specific playback, physical camera footage, and production load remain unverified.
+The full [licensed recordings](index-service.md) produced 200,395 and 313,033 bytes of compact JSON respectively from 7,132,173 and 12,063,038 source bytes. With HOWD_TEST_COMMONS=1, run `node tests/extension.mjs` from web after preparing the sources. The extension selected the window at 145 s on the local Commons speedpainting and replayed the chosen earlier clip through 101.66 s. Other time windows also matched the region. Physical camera footage, and production load remain unverified.
+
+## Live extension checks
+
+From web, run `node tests/youtube-live.mjs` with Playwright Chromium installed. The test opens two real watch pages near the end, using a temporary extension copy with YouTube host access and Chrome’s test capture grant. It skips the toolbar permission interaction. The static site's embed is a separate integration.
+
+| Video | Arrival | Selected detail | Observed replay stop |
+| --- | --- | --- | --- |
+| 93lMLEuxSLk | 145 s | painting window | 101.68 s |
+| kgTkfebleCE | 154 s | mouth before credits | 150.71 s |
+
+These checks cover one earlier match per video. Other regions can produce unrelated changes. Layout, ads and buffering affect results. A repeat run reported a partially visible player on both pages before another run succeeded.
+
+Run `node tests/downloads.mjs` from web with FFmpeg and ffprobe on PATH. It checks the hidden controls on an unknown ID, both real Commons downloads and two fixed one-second excerpts per recording. FFmpeg decodes each edited file and ffprobe checks its final timestamp and audio exclusion. The live watch-page test separately checks that choosing one match enables export.

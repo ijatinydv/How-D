@@ -6,7 +6,7 @@ This standalone Manifest V3 extension can start a new session on a standard desk
 
 Each packaged ZIP includes a compact snapshot of recordings with [verified YouTube mappings](recording-guide.md#link-an-indexed-youtube-video). The repository includes two CC BY examples from David Revoy. See Credits in the extension. The current synthetic demos have no linked uploads. Packaging copies mapped video IDs, durations, region geometry, cells and event times only. Rebuild and reinstall the ZIP after adding mappings.
 
-On a match, pause at the finished detail, open HOW’D and choose **Use current frame**. The extension checks duration and captures the selection surface, then immediately releases capture. Select the eye to search all the recorded edits, including those before you arrived. On other videos, choose **Check full video** to request an index from a configured local service, or follow the tracing steps below. The extension never continuously observes browsing.
+On a match, pause at the finished detail, open HOW’D and choose **Use current frame**. The extension checks duration and captures the selection surface, then immediately releases capture. Select the eye to search all the recorded edits, including those before you arrived. On other videos, choose **Check local index** to request an index from a configured local service, or follow the tracing steps below. The extension never continuously observes browsing.
 
 ## Install and try
 
@@ -34,3 +34,11 @@ From the root run `node --test extension-tests/*.test.mjs` and, with the license
 After the standard web export, run `node tests/extension.mjs` from web with Playwright Chromium installed. The automated run uses a temporary copy with localhost-only test access and Chrome’s test-only capture flag. The shipped manifest has no host permissions. The test uses actual tab video, cropping and playback against local fixtures for calibration, portrait, button and equation. It does not exercise YouTube’s network, actual toolbar permission grant, advertising, or site-specific buffering. Manually confirm those on authorized footage before publishing.
 
 Build a local installable ZIP with `python scripts/package_extension.py`. No store release is performed.
+
+## Saving a lesson
+
+Reload the unpacked extension in chrome://extensions after replacing the files. Reopen HOW’D from the watch page.
+
+Only the two credited Krita examples have download rights and sources configured here. **Download full tutorial** requests the complete original with sound from Wikimedia Commons. For a shorter lesson, select a detail, uncheck unwanted ranges and choose **Download selected clips**. Keep the panel visible until Chrome starts saving the silent, credited WebM. Cancel export stops preparation.
+
+**Check local index** only queries an existing registration. If the service is offline or has no entry, start tracing before playing the relevant section. A stalled replay may reopen the same watch page at the requested time. If Chrome reports a cropped player, leave theater mode, fit the player in the tab and retry.

@@ -41,7 +41,7 @@ Wait for the listener on 127.0.0.1 port 4175. Substitute an authorized file and 
 
 The paper profile is experimental and intended for dark graphite on neutral paper. It aligns small translations against the first frame, filters saturated pixels and waits for five stable samples. Long occlusions, blank sheets, erasing, colored drawing and camera moves may still produce errors. Screen mode uses three samples. Both produce visual timestamps, with no AI labels. Use **Add region** for context.
 
-Open the matching YouTube tab. Choose **Check full video** on an unbundled recording and grant optional loopback access. The extension sends the video ID only to the local service and waits for a ready index. On a match, pause on the detail and choose **Use current frame**. If processing outlasts polling, retry later. Unknown recordings can still use live tracing. Bundled entries take priority. Previously distributed snapshots cannot be revoked remotely.
+Open the matching YouTube tab. Choose **Check local index** on an unbundled recording and grant optional loopback access. The extension sends the video ID only to the local service and waits for a ready index. On a match, pause on the detail and choose **Use current frame**. If processing outlasts polling, retry later. Unknown recordings can still use live tracing. Bundled entries take priority. Previously distributed snapshots cannot be revoked remotely.
 
 ~~~powershell
 .\.venv\Scripts\python.exe -m howd.register VIDEO_ID_11 --withdraw
