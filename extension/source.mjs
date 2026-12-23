@@ -11,10 +11,15 @@ export function sourceVideo(id,command,value){
     video.currentTime=value;
     return {paused:true};
   }
-  if(video.readyState<2) return {wait:true};
-  if(command==="play"){
-    video.currentTime=value;
-    return video.play().then(()=>({started:true}),()=>({blocked:true}));
+  if(video.seeking || video.readyState<2) return {wait:true};
+  if(command==="resume"){
+    return video.play().then(()=>({started:true}),error=>({blocked:true,reason:error.name}));
+  }
+  if(command==="frame"){
+    const bounds=video.getBoundingClientRect();
+    if(bounds.top<0 || bounds.left<0 || bounds.right>innerWidth || bounds.bottom>innerHeight){
+      video.scrollIntoView({behavior:"instant",block:"center",inline:"nearest"});
+    }
   }
   const r=video.getBoundingClientRect();
   const scale=Math.min(r.width/video.videoWidth,r.height/video.videoHeight);

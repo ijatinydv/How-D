@@ -13,6 +13,7 @@ video.muted=true;
 const index=new Index();
 let prepared,request,cutoff=Infinity;
 const catalog=fetch(chrome.runtime.getURL("catalog.json")).then(r=>r.json()).catch(()=>({}));
+let reopening=false;
 let active=false,finished=false,session=0,timer,stream,rect,drag,adding=false;
 let boxes=[],clips=[],moments=[],queue=[],replaying=false;
 
@@ -38,6 +39,7 @@ function release(){
 }
 function stopReplay(){
   if(!replaying) return;
+  reopening=false;
   replaying=false;
   session++;
   clearTimeout(timer);
@@ -103,10 +105,17 @@ async function start(){
   $("start").disabled=true;
   const token=++session;
   try {
-    const state=await source();
+    message("Locating the video frame…");
+    let state=await source("frame");
+    for(let i=0;i<8 && (state.hidden || state.wait);i++){
+      await new Promise(resolve=>setTimeout(resolve,200));
+      if(token!==session) return;
+      state=await source("frame");
+    }
     if(state.wait || state.ad || state.hidden){
       $("start").disabled=false;
-      message("Wait for the tutorial and keep the entire video visible. Then try again.");
+      message(state.hidden ? "The player is partly off screen. Fit the video in the tab and retry." :
+        state.ad ? "Wait for the ad to end, then retry." : "The video is still loading. Retry once it plays.");
       return;
     }
     const entries=await catalog;
@@ -117,6 +126,7 @@ async function start(){
       return;
     }
     if(token!==session) return;
+    if(prepared?.length) await source("pause");
     const input=await capture(tabId);
     if(token!==session){input.getTracks().forEach(track=>track.stop());return;}
     stream=input;
@@ -213,15 +223,68 @@ async function next(token){
   const clip=queue.shift();
   if(!clip){stopReplay();message("Replay complete.");return;}
   try{
-    const result=await source("play",clip.start);
+    message("Seeking to "+clock(clip.start)+"…");
+    const seek=await source("inspect",clip.start);
     if(token!==session) return;
-    if(!result.started){stopReplay();message("Resume the original video, wait for ads to finish, then retry.");return;}
+    if(!seek.paused){stopReplay();message("Wait for the main video to load and retry.");return;}
+    const started=Date.now();
+    let reopened=false;
+    const deadline=started+40000;
+    // YouTube may replace a buffered range during a long backward seek.
+    // Wait for the media element to settle before requesting playback.
+    while(token===session){
+      let state;
+      try{ state=await source(); }
+      catch(error){
+        if(!reopening) throw error;
+        state={wait:true};
+      }
+      if(token!==session) return;
+      if(state.wait && !reopened && Date.now()-started>4500){
+        const tab=await chrome.tabs.get(tabId);
+        if(token!==session) return;
+        const url=new URL(tab.url);
+        if(["youtube.com","www.youtube.com","m.youtube.com"].includes(url.hostname) && url.searchParams.get("v")===id){
+          reopened=true;
+          reopening=true;
+          message("Seek stalled. Reopening this video at "+clock(clip.start)+"…");
+          url.searchParams.set("t",Math.floor(clip.start)+"s");
+          url.searchParams.delete("start");
+          await chrome.tabs.update(tabId,{url:url.href});
+          await new Promise(resolve=>setTimeout(resolve,1200));
+          continue;
+        }
+      }
+      if(state.ad || Date.now()>deadline){
+        stopReplay();message("The video is still loading or showing an ad. Retry when ready.");return;
+      }
+      if(!state.wait && reopened && !state.ad && state.time>=Math.floor(clip.start) && state.time<clip.end){
+        if(Math.abs(state.time-clip.start)>.12){
+          await source("inspect",clip.start);
+          await new Promise(resolve=>setTimeout(resolve,150));
+          continue;
+        }
+      }
+      if(!state.wait && Math.abs(state.time-clip.start)<.75){
+        reopening=false;
+        if(!state.paused) break;
+        const result=await source("resume");
+        if(token!==session) return;
+        if(result.started) break;
+        if(result.blocked && result.reason!=="AbortError"){
+          stopReplay();message("Press Play in the original tab once, then retry here.");return;
+        }
+      }
+      await new Promise(resolve=>setTimeout(resolve,150));
+    }
+    if(token!==session) return;
     message("Playing from "+clock(clip.start)+" in the video tab.");
     const poll=async()=>{
       if(token!==session) return;
       try{
         const state=await source();
         if(token!==session) return;
+        if(state.wait && Date.now()<deadline){ timer=setTimeout(poll,150);return; }
         if(state.ad || state.wait){stopReplay();message("Playback interrupted. Retry when ready.");return;}
         if(state.time>=clip.end || state.time>=state.duration-.05) return next(token);
         if(state.paused){stopReplay();message("Replay paused in the original tab.");return;}
@@ -263,22 +326,37 @@ $("step").oninput=async()=>{
   }catch{closeSession();}
 };
 $("lookup").onclick=async()=>{
+  const button=$("lookup");
+  const notify=text=>{$("lookupStatus").textContent=text;};
+  if(request){
+    request.abort();
+    request=null;
+    button.textContent="Check local index";
+    notify("Check cancelled. You can still trace playback.");
+    return;
+  }
   const controller=request=new AbortController();
-  $("lookup").disabled=true;
+  button.textContent="Cancel check";
+  notify("Waiting for Chrome permission. Allow access to the local index service to continue.");
   try{
     const allowed=await chrome.permissions.request({origins:["http://127.0.0.1/*"]});
-    if(!allowed) throw Error("Permission denied");
-    message("Checking for a full recording…");
-    const data=await lookup(id,controller.signal,message);
+    if(controller.signal.aborted) return;
+    if(!allowed){
+      notify("Local access was declined. Retry and allow access, or trace playback below.");
+      return;
+    }
+    notify("Checking this video on port 4175…");
+    const data=await lookup(id,controller.signal,notify);
     if(controller.signal.aborted) return;
     if(!data?.events.length){
-      message(data ? "No stable edits found. Try live tracing." : "No registered recording. Trace playback instead.");
+      notify(data ? "No stable edits found. Try live tracing." :
+        "The service is online, but this video isn’t registered. Return to the section you want, start tracing, then press Play.");
       return;
     }
     const state=await source();
     if(controller.signal.aborted) return;
     if(!Number.isFinite(state.duration) || Math.abs(data.durationMs/1000-state.duration)>1){
-      message("Cannot confirm the cut. Wait for the main video or use live tracing.");
+      notify("Cannot confirm the cut. Wait for the main video or use live tracing.");
       return;
     }
     (await catalog)[id]=data;
@@ -286,10 +364,16 @@ $("lookup").onclick=async()=>{
     $("hint").textContent="Full index ready. Pause at the finished detail and choose Use current frame.";
     $("start").textContent="Use current frame";
     message("Earlier edits are searchable.");
-  }catch{
-    if(!controller.signal.aborted) message("Service unavailable or still processing. Retry later or trace playback.");
+  }catch(error){
+    if(!controller.signal.aborted) notify(error instanceof TypeError ?
+      "No connection to the local HOW’D service on port 4175. Start the service and retry, or trace playback below." :
+      error.name==="TimeoutError" ? "The local service timed out. Retry the check." :
+      "Couldn’t load an index. "+error.message+" Try live tracing below.");
   }finally{
-    $("lookup").disabled=false;
+    if(request===controller){
+      request=null;
+      button.textContent="Retry local check";
+    }
   }
 };
 $("start").onclick=start;
@@ -312,11 +396,11 @@ if(!tabId || !id){
       $("start").textContent="Use current frame";
     }else{
       $("shared").hidden=false;
-      $("hint").textContent="No bundled index. Check the service or trace a section. Go back to the section you want, then start tracing before playing it. Only traced moments can be matched.";
+      $("hint").textContent="No built-in index for this video. Go back to the part you want, start tracing and play it. Skipped sections need a registered recording.";
     }
   });
   chrome.tabs.onRemoved.addListener(tab=>{if(tab===tabId) closeSession();});
   chrome.tabs.onUpdated.addListener((tab,info)=>{
-    if(tab===tabId && (info.status==="loading" || (info.url && new URL(info.url).searchParams.get("v")!==id))) closeSession();
+    if(tab===tabId && ((!reopening && info.status==="loading") || (info.url && new URL(info.url).searchParams.get("v")!==id))) closeSession();
   });
 }

@@ -19,3 +19,7 @@ canvas{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair}c
 #view:focus-visible{outline-offset:-4px}
 a{color:#69ffd0;text-underline-offset:3px}
 .row .solo{flex:0 0 auto;color:#69ffd0}
+
+#lookupStatus:not(:empty){padding:12px;background:#101114;border-left:3px solid #69ffd0;color:#fff}
+#shared{margin:12px 0;border-top:1px solid #34373e}
+#lookup{min-width:155px}

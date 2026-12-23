@@ -1,0 +1,89 @@
+// Opt-in only. Test the published watch pages without altering the shipped manifest.
+import {chromium,expect} from "@playwright/test";
+import {readFile,writeFile,cp,mkdtemp,rm,mkdir} from "node:fs/promises";
+import {join,resolve} from "node:path";
+
+await mkdir("../.cache",{recursive:true});
+const root=await mkdtemp(resolve("../.cache/live-"));
+const folder=join(root,"test-extension");
+const launch=(extra=[])=>chromium.launchPersistentContext("",{
+  channel:"chromium",headless:true,viewport:{width:1440,height:960},
+  args:["--disable-extensions-except="+folder,"--load-extension="+folder,...extra]
+});
+let context;
+try{
+  await cp(resolve("../extension"),folder,{recursive:true});
+  const file=join(folder,"manifest.json");
+  const manifest=JSON.parse(await readFile(file,"utf8"));
+  manifest.host_permissions=["https://www.youtube.com/*"];
+  await writeFile(file,JSON.stringify(manifest));
+  context=await launch();
+  const worker=()=>context.serviceWorkers()[0] || context.waitForEvent("serviceworker",{timeout:10000});
+  const id=new URL((await worker()).url()).hostname;
+  await context.close();
+  context=await launch(["--allowlisted-extension-id="+id]);
+  const background=await worker();
+  for(const [videoId,at,x,y,label,min,max] of [
+    ["93lMLEuxSLk",145,.39,.33,"1:38",101.6,102.9],
+    ["kgTkfebleCE",154,.415,.58,"2:23",150.6,151.8]
+  ]){
+    const source=await context.newPage();
+    let panel;
+    try{
+      await source.goto("https://www.youtube.com/watch?v="+videoId+"&t="+at+"s",{waitUntil:"domcontentloaded",timeout:45000});
+      const video=source.locator("video.html5-main-video").first();
+      await expect.poll(()=>video.evaluate(v=>v.readyState,{timeout:5000}),{timeout:25000}).toBeGreaterThanOrEqual(2);
+      const state=await video.evaluate(v=>{v.pause();return [v.currentTime,v.duration,!!v.closest(".ad-showing")];});
+      console.log(videoId,await source.title(),state);
+      expect(Math.abs(state[0]-at)).toBeLessThan(2);
+      expect(state[2]).toBe(false);
+      await source.mouse.move(1400,920);
+      await source.waitForLoadState("load",{timeout:15000}).catch(()=>{});
+      const tab=await background.evaluate(async()=> (await chrome.tabs.query({active:true,lastFocusedWindow:true}))[0].id);
+      const next=context.waitForEvent("page");
+      await background.evaluate(({tab,videoId})=>chrome.windows.create({type:"popup",width:560,height:780,
+        url:chrome.runtime.getURL("studio.html?tab="+tab+"&v="+videoId)}),{tab,videoId});
+      panel=await next;
+      panel.setDefaultTimeout(6500);
+      await expect(panel.locator("#start")).toHaveText("Use current frame");
+      await video.evaluate(async(v,at)=>{
+        v.pause();
+        if(Math.abs(v.currentTime-at)>.25){
+          await new Promise(resolve=>{v.addEventListener("seeked",resolve,{once:true});v.currentTime=at;});
+        }
+      },at);
+      await source.evaluate(()=>{
+        window.mediaEvents=[];
+        const video=document.querySelector("video.html5-main-video");
+        for(const name of ["pause","playing","seeking","seeked","waiting","error"])
+          video.addEventListener(name,()=>window.mediaEvents.push([name,video.currentTime,video.readyState]));
+      });
+      await panel.locator("#start").click();
+      await expect(panel.locator("#stats")).toContainText("Full lesson",{timeout:20000});
+      const view=panel.locator("#view"),box=await view.boundingBox();
+      await view.click({position:{x:box.width*x,y:box.height*y}});
+      await panel.screenshot({path:"../.cache/live-"+videoId+".png",fullPage:true});
+      const row=panel.locator("#list .row").filter({hasText:label});
+      await row.locator(".solo").click();
+      await panel.locator("#play").click();
+      await expect(panel.locator("#status")).toHaveText(/Replay complete|Playback blocked|buffering|interrupted|paused in/, {timeout:55000});
+      await expect(panel.locator("#status")).toHaveText("Replay complete.",{timeout:1500});
+      await expect.poll(()=>video.evaluate(v=>v.paused)).toBe(true);
+      console.log("Replay URL",source.url());
+      const time=await video.evaluate(v=>v.currentTime);
+      console.log("Ended",time);
+      expect(time).toBeGreaterThan(min);
+      expect(time).toBeLessThan(max);
+    }catch(error){
+      console.error(videoId,error.message.slice(0,440),panel && await panel.locator("#status").textContent().catch(()=>""));
+      console.log(await source.evaluate(()=>window.mediaEvents?.slice(-12)).catch(()=>[]));
+      process.exitCode=1;
+    }finally{
+      await panel?.close();
+      await source.close();
+    }
+  }
+}finally{
+  await context?.close();
+  await rm(root,{recursive:true,force:true});
+}

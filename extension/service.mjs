@@ -28,6 +28,7 @@ export async function lookup(id,signal,progress){
       if(!size || size>4194304) throw Error("Unexpected response size");
       return validateRemote(await response.json());
     }
+    if(response.status===422) throw Error("Analysis failed. Check the registered source.");
     if(response.status!==202 && response.status!==503) throw Error("Index unavailable");
     progress(response.status===202 ? "Analyzing the full recording…" : "Service busy. Retrying…");
     await new Promise(resolve=>setTimeout(resolve,Math.min(5000,500+attempt*500)));

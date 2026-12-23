@@ -66,6 +66,19 @@ try {
     const page=await next;
     page.on("pageerror",error=>console.log(error.message));
     const click=id=>page.locator("#"+id).click({timeout:5000});
+    if(lesson==="calibration"){
+      await page.route("http://127.0.0.1:4175/v1/index/*",route=>route.abort(),{times:1});
+      await click("lookup");
+      await expect(page.locator("#lookupStatus")).toContainText("No connection");
+      await page.route("http://127.0.0.1:4175/v1/index/*",route=>route.fulfill({status:404,body:"{}"}),{times:1});
+      await click("lookup");
+      await expect(page.locator("#lookupStatus")).toContainText("isn’t registered");
+      await page.route("http://127.0.0.1:4175/v1/index/*",route=>route.fulfill({status:202,body:"{}"}));
+      await click("lookup");
+      await expect(page.locator("#lookupStatus")).toContainText("Analyzing");
+      await click("lookup");
+      await expect(page.locator("#lookupStatus")).toContainText("cancelled");
+    }
     if(indexed==="service"){
       await click("lookup");
       await expect(page.locator("#start")).toHaveText("Use current frame",{timeout:45000});
