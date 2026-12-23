@@ -71,9 +71,13 @@ Choose **Show demo** on the homepage or visit /demo/. The homepage download is r
 
 Choose Portrait in layers, select Eye and open **Region history**. Drag the slider or use the arrow keys to step through historical crops over the finished frame. **Play lesson** returns to the recording. Enable **Show base layers** to include the early fills.
 
+## Skip to a finished detail
+
+[Try the two indexed Krita tutorials or register a creator original](docs/index-service.md). The Chrome extension ships with compact indexes for those examples. Other recordings can use an optional loopback service with resumable uploads or index-only registration. There is no general YouTube downloader. The web demo catalog is separate.
+
 ## Trace an unindexed video in Chrome
 
-[Install the standalone extension](docs/extension.md) to trace visible changes while you watch an authorized tutorial. Select regions and replay their matches in the source tab. Without a packaged index only traced sections are searchable. The live workflow uses manual context selection and has been tested against local tab fixtures. Live YouTube playback remains unverified.
+[Install the standalone extension](docs/extension.md) to trace visible changes while you watch an authorized tutorial. Select regions and replay their matches in the source tab. Without a packaged or service index only traced sections are searchable. The live workflow uses manual context selection and has been tested against local tab fixtures. Live YouTube playback remains unverified.
 
 ## YouTube playback in the web app
 

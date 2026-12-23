@@ -275,7 +275,7 @@ The static root page offers an interactive illustration, a download generated du
 
 The Chrome ZIP includes a snapshot of mapped indexes. At toolbar invocation it checks the active video ID locally. On request, a duration-matched index needs a single current frame for region selection. The extension translates canvas-relative cells to full-frame coordinates and can replay earlier work. Without an index, tracing starts only on user request and covers watched footage. The four bundled demos have no public YouTube IDs.
 
-A hosted version could accept authorized creator originals, process them once with the Python indexer, verify the upload and publish versioned geometry and timestamps by video ID. On an explicit lookup the extension would fetch just one index, check the cut and query it locally. This requires a hosted endpoint, consent to disclose the ID, version invalidation and removal controls. No hosted ingestion service exists yet. A watch link does not provide access to historical frames.
+The [Phase 6.9 service](index-service.md) implements on-demand lookup locally. A watch link alone does not provide access to historical frames. The packaged catalog includes two licensed Krita examples independently of the web demos.
 
 ## Phase 6.9 · On-demand full-video indexes
 

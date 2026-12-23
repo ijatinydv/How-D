@@ -1,12 +1,12 @@
 # HOW’D for Chrome · local preview
 
-This standalone Manifest V3 extension can start a new session on a standard desktop YouTube watch page without a catalog entry. It analyzes the portion played while tracing. Unwatched edits require a matching full index. It does not need a server, Novita key or installed Python environment.
+This standalone Manifest V3 extension can start a new session on a standard desktop YouTube watch page without a catalog entry. It analyzes the portion played while tracing. Unwatched edits require a matching bundled or service index. See the [server and demo instructions](index-service.md). It does not need a server, Novita key or installed Python environment.
 
 ## Jump to the end
 
-Each packaged ZIP includes a compact snapshot of recordings with [verified YouTube mappings](recording-guide.md#link-an-indexed-youtube-video). The repository extension folder has an empty catalog by default. The current synthetic demos have no linked uploads. Packaging copies mapped video IDs, durations, region geometry, cells and event times only. Rebuild and reinstall the ZIP after adding mappings.
+Each packaged ZIP includes a compact snapshot of recordings with [verified YouTube mappings](recording-guide.md#link-an-indexed-youtube-video). The repository includes two CC BY examples from David Revoy. See Credits in the extension. The current synthetic demos have no linked uploads. Packaging copies mapped video IDs, durations, region geometry, cells and event times only. Rebuild and reinstall the ZIP after adding mappings.
 
-On a match, pause at the finished detail, open HOW’D and choose **Use current frame**. The extension checks duration and captures the selection surface, then immediately releases capture. Select the eye to search all the recorded edits, including those before you arrived. On an unknown video, follow the tracing steps below. The extension never continuously observes browsing.
+On a match, pause at the finished detail, open HOW’D and choose **Use current frame**. The extension checks duration and captures the selection surface, then immediately releases capture. Select the eye to search all the recorded edits, including those before you arrived. On other videos, choose **Check full video** to request an index from a configured local service, or follow the tracing steps below. The extension never continuously observes browsing.
 
 ## Install and try
 
@@ -21,7 +21,7 @@ On a match, pause at the finished detail, open HOW’D and choose **Use current 
 
 Use only where permitted by the creator and platform. A public URL alone does not establish permission. Review [YouTube terms](https://www.youtube.com/static?template=terms) before distribution. Use an authorized local original with the web preview if capture is restricted.
 
-The toolbar uses activeTab, scripting and [tabCapture](https://developer.chrome.com/docs/extensions/reference/api/tabCapture). Chrome makes the visible tab image available to the extension. It reads player geometry and time, crops the displayed video, and controls playback in the selected tab. Avoid showing private overlays. No audio capture, video downloads, persistent storage, external model calls or analytics. A transient preview, comparison buffers and cell changes stay in memory during the session. The original page continues to communicate with YouTube.
+The toolbar uses activeTab, scripting and [tabCapture](https://developer.chrome.com/docs/extensions/reference/api/tabCapture). Chrome makes the visible tab image available to the extension. It reads player geometry and time, crops the displayed video, and controls playback in the selected tab. Avoid showing private overlays. The live session captures no audio, downloads no source video and uses no external models or analytics. The optional service lookup sends an ID to 127.0.0.1:4175 after permission. That service stores registrations on disk. A transient preview, comparison buffers and cell changes stay in memory during the session. The original page continues to communicate with YouTube.
 
 The live detector samples roughly four times per second, uses an 80 × 45 grid and stops after 7,200 processed samples. Changes must persist over several samples. Scrubbing gaps, cuts, ads, low frame rates, camera motion, captions, pointer movement and hands can cause misses or unrelated matches. A suppressed or protected capture may be blank. Select only stable, visible regions. Replays are approximate and can include padding. A skipped section receives no new samples. Close the session before navigating.
 

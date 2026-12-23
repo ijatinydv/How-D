@@ -37,3 +37,9 @@ Windows, Intel Core i5-1155G7, Chrome 159.0.8154.113, local production export. R
 ## Phase 6.5 verification
 
 The offline regression run passed 52 Python tests, 35 Vitest tests and 14 Chrome journeys. Three browser journeys injected a simulated IFrame API and test catalog mapping. They covered local resolution, opt-in, mobile layout, clip exclusion, blocked playback, cancellation, retry and recovery after an embed error. Fake-clock checks exercised end boundaries and drift handling. No authorized matching upload was available. Real playback, YouTube timing drift and browser permissions on a deployed origin remain unverified.
+
+## Phase 6.9
+
+Using the loopback operator upload and a cold cache, a Chromium test opened the local portrait fixture at 58.4 s, requested the full index and replayed the 22 s eye edit through 23.14 s. Run `python scripts/check_service.py` in the project environment after exporting the site and installing Playwright Chromium.
+
+The full [licensed recordings](index-service.md) produced 200,395 and 313,033 bytes of compact JSON respectively from 7,132,173 and 12,063,038 source bytes. With HOWD_TEST_COMMONS=1, run `node tests/extension.mjs` from web after preparing the sources. The extension selected the window at 145 s on the local Commons speedpainting and replayed the chosen earlier clip through 101.66 s. Other time windows also matched the region. Site-specific playback, physical camera footage, and production load remain unverified.
