@@ -139,6 +139,7 @@ async function runScan(token,state){
         small.drawImage(video,x*W,y*H,w*W,h*H,0,0,320,180);
         return small.getImageData(0,0,320,180).data;
       },
+      onAd:()=>message("Waiting for the ad to finish. Scanning will resume automatically."),
       progress(t){
         reopening=false;
         $("progress").value=t;

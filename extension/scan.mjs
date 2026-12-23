@@ -1,5 +1,5 @@
 // A scan owns the player's timeline only until it returns or is cancelled.
-export async function scanEarlier({cutoff,rate,source,signal,index,pixels,progress,reopen,
+export async function scanEarlier({cutoff,rate,source,signal,index,pixels,progress,reopen,onAd=()=>{},
   delay=ms=>new Promise(resolve=>setTimeout(resolve,ms)),now=Date.now}){
   const read=async(...args)=>{
     signal.throwIfAborted();
@@ -21,12 +21,24 @@ export async function scanEarlier({cutoff,rate,source,signal,index,pixels,progre
   };
   const seek=await read("inspect",0);
   if(!seek.paused) return "Wait for the main video, then retry.";
-  let checkpoint=0,retries=0;
+  let adSince=null,checkpoint=0,retries=0;
   let last=-1,moved=now(),opened=false,started=false,aligned=false;
   while(true){
     await delay(started ? 180 : 250);
     const state=await read("frame");
-    if(state.ad) return "An ad interrupted playback.";
+    if(state.ad){
+      if(adSince===null){
+        adSince=now();
+        index.gap();
+        onAd();
+      }
+      if(now()-adSince>=120000) return "An ad interrupted playback.";
+      continue;
+    }
+    if(adSince!==null){
+      moved=now();
+      adSince=null;
+    }
     if(state.hidden) return "Fit the whole player in the tab.";
     if(now()-moved>20000) return "Playback stalled.";
     const stalled=state.wait || (state.time===last && !state.paused);

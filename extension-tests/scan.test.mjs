@@ -26,7 +26,7 @@ test("seek, play, gap and stop before the saved frame",async()=>{
   assert.deepEqual(result.calls.slice(0,3),["inspect","frame","resume"]);
 });
 test("ads, user seeks, pauses and stalls interrupt scanning",async()=>{
-  assert.match((await run([0,{ad:true}])).reason,/ad/);
+  assert.match((await run([0,...Array(700).fill({ad:true})])).reason,/ad/);
   assert.match((await run([0,9])).reason,/playhead/);
   assert.match((await run([0,{paused:true,time:1}])).reason,/paused/);
   let retries=0;
@@ -65,4 +65,12 @@ test("a slow capture at double speed is not mistaken for a manual seek",async()=
   let ms=0;
   const result=await run([0,5,6],{rate:2,cutoff:6,now:()=>ms,delay:async()=>{ms+=2500;}});
   assert.equal(result.reason,"");
+});
+
+test("wait through ads without indexing ad frames or triggering stall recovery",async()=>{
+  let notices=0;
+  const result=await run([0,...Array(130).fill({ad:true}),1,2,3],{onAd:()=>notices++});
+  assert.equal(result.reason,"");
+  assert.equal(notices,1);
+  assert.deepEqual(result.seen,[0,"gap",1,2]);
 });
