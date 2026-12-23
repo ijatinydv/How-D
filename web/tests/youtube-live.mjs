@@ -52,19 +52,15 @@ try{
           await new Promise(resolve=>{v.addEventListener("seeked",resolve,{once:true});v.currentTime=at;});
         }
       },at);
-      await source.evaluate(()=>{
-        window.mediaEvents=[];
-        const video=document.querySelector("video.html5-main-video");
-        for(const name of ["pause","playing","seeking","seeked","waiting","error"])
-          video.addEventListener(name,()=>window.mediaEvents.push([name,video.currentTime,video.readyState]));
-      });
       await panel.locator("#start").click();
+      await expect(panel.locator("#full")).toBeEnabled();
       await expect(panel.locator("#stats")).toContainText("Full lesson",{timeout:20000});
       const view=panel.locator("#view"),box=await view.boundingBox();
       await view.click({position:{x:box.width*x,y:box.height*y}});
       await panel.screenshot({path:"../.cache/live-"+videoId+".png",fullPage:true});
       const row=panel.locator("#list .row").filter({hasText:label});
       await row.locator(".solo").click();
+      await expect(panel.locator("#edited")).toBeEnabled();
       await panel.locator("#play").click();
       await expect(panel.locator("#status")).toHaveText(/Replay complete|Playback blocked|buffering|interrupted|paused in/, {timeout:55000});
       await expect(panel.locator("#status")).toHaveText("Replay complete.",{timeout:1500});
@@ -76,7 +72,7 @@ try{
       expect(time).toBeLessThan(max);
     }catch(error){
       console.error(videoId,error.message.slice(0,440),panel && await panel.locator("#status").textContent().catch(()=>""));
-      console.log(await source.evaluate(()=>window.mediaEvents?.slice(-12)).catch(()=>[]));
+      console.log(await source.evaluate(()=>([innerWidth,innerHeight,document.querySelector("video")?.getBoundingClientRect().toJSON()])).catch(()=>[]));
       process.exitCode=1;
     }finally{
       await panel?.close();

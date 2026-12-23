@@ -1,3 +1,4 @@
+import {setupDownloads} from "./download.mjs";
 import {lookup} from "./service.mjs";
 import {readyIndex} from "./catalog.mjs";
 import {Index,selection} from "./index.mjs";
@@ -16,6 +17,8 @@ const catalog=fetch(chrome.runtime.getURL("catalog.json")).then(r=>r.json()).cat
 let reopening=false;
 let active=false,finished=false,session=0,timer,stream,rect,drag,adding=false;
 let boxes=[],clips=[],moments=[],queue=[],replaying=false;
+
+const refreshDownloads=setupDownloads(id,()=>clips.filter(c=>c.enabled));
 
 function message(text){ $("status").textContent=text; }
 function clock(t){
@@ -37,14 +40,14 @@ function release(){
   index.gap();
   small.clearRect(0,0,320,180);
 }
-function stopReplay(){
+function stopReplay(alreadyPaused=false){
   if(!replaying) return;
   reopening=false;
   replaying=false;
   session++;
   clearTimeout(timer);
   $("play").textContent="Replay selected";
-  source("pause").catch(()=>{});
+  if(!alreadyPaused) source("pause").catch(()=>{});
 }
 function closeSession(){
   session++;
@@ -52,7 +55,8 @@ function closeSession(){
   release();
   index.events.length=0;
   view.width=view.width;
-  $("work").hidden=$("results").hidden=$("intro").hidden=true;
+  $("downloads").hidden=$("work").hidden=$("results").hidden=$("intro").hidden=true;
+  $("cancelExport").click();
   $("reset").hidden=false;
   $("reset").textContent="Close";
   $("reset").onclick=()=>window.close();
@@ -210,6 +214,7 @@ function summary(){
     chosen.length+(chosen.length===1 ? " clip · " : " clips · ")+
     chosen.reduce((n,c)=>n+c.end-c.start,0).toFixed(1)+"s selected";
   $("play").disabled=!chosen.length;
+  refreshDownloads();
 }
 function play(items){
   stopReplay();
@@ -221,7 +226,7 @@ function play(items){
 async function next(token){
   if(token!==session) return;
   const clip=queue.shift();
-  if(!clip){stopReplay();message("Replay complete.");return;}
+  if(!clip){stopReplay(true);message("Replay complete.");return;}
   try{
     message("Seeking to "+clock(clip.start)+"…");
     const seek=await source("inspect",clip.start);
@@ -282,11 +287,11 @@ async function next(token){
     const poll=async()=>{
       if(token!==session) return;
       try{
-        const state=await source();
+        const state=await source("progress",clip.end);
         if(token!==session) return;
         if(state.wait && Date.now()<deadline){ timer=setTimeout(poll,150);return; }
         if(state.ad || state.wait){stopReplay();message("Playback interrupted. Retry when ready.");return;}
-        if(state.time>=clip.end || state.time>=state.duration-.05) return next(token);
+        if(state.ended) return next(token);
         if(state.paused){stopReplay();message("Replay paused in the original tab.");return;}
         timer=setTimeout(poll,80);
       }catch{closeSession();}
@@ -380,7 +385,7 @@ $("start").onclick=start;
 $("finish").onclick=finish;
 $("play").onclick=()=>replaying ? stopReplay() : play(clips.filter(c=>c.enabled));
 $("clear").onclick=()=>{
-  stopReplay();adding=false;boxes=[];rect=null;draw(null);
+  stopReplay();adding=false;boxes=[];clips=[];refreshDownloads();rect=null;draw(null);
   $("results").hidden=true;message("Select another detail.");
 };
 $("add").onclick=()=>{adding=true;message("Select another area to include its changes.");};

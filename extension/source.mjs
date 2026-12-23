@@ -12,13 +12,17 @@ export function sourceVideo(id,command,value){
     return {paused:true};
   }
   if(video.seeking || video.readyState<2) return {wait:true};
+  if(command==="progress" && (video.currentTime>=value || video.currentTime>=video.duration-.05)){
+    video.pause();
+    return {ended:video.paused};
+  }
   if(command==="resume"){
     return video.play().then(()=>({started:true}),error=>({blocked:true,reason:error.name}));
   }
   if(command==="frame"){
     const bounds=video.getBoundingClientRect();
     if(bounds.top<0 || bounds.left<0 || bounds.right>innerWidth || bounds.bottom>innerHeight){
-      video.scrollIntoView({behavior:"instant",block:"center",inline:"nearest"});
+      video.scrollIntoView({behavior:"instant",block:"center",inline:"center"});
     }
   }
   const r=video.getBoundingClientRect();

@@ -23,3 +23,4 @@ a{color:#69ffd0;text-underline-offset:3px}
 #lookupStatus:not(:empty){padding:12px;background:#101114;border-left:3px solid #69ffd0;color:#fff}
 #shared{margin:12px 0;border-top:1px solid #34373e}
 #lookup{min-width:155px}
+#downloads{margin-top:16px;border-top:1px solid #34373e;padding-top:16px}#downloads p{font-size:13px}#exportStatus{color:#69ffd0}
