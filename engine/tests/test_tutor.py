@@ -33,9 +33,9 @@ def test_pairing_and_budget(tmp_path):
             return request(server.server_port, "", "POST", "/v1/tutor", data,
                            {"Origin":origin, "Content-Type":"application/json"})[0]
         try:
-            assert ask(tutor.origin, body()) == 503
+            assert ask(tutor.origin, body(6)) == 503
             server.tutor = tutor
-            assert ask("chrome-extension://"+"b"*32, body()) == 403
+            assert ask("chrome-extension://"+"b"*32, body(6)) == 403
             assert ask(tutor.origin, b"{}") == 400
             assert ask(tutor.origin, body(6)) == 200
             assert ask(tutor.origin, body()) == 429

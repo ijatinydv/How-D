@@ -17,7 +17,11 @@ The image has rows numbered from 1 at the top. Each row shows the same area befo
 (left) and after (right). Rank up to three rows that clearly demonstrate the goal,
 most useful first. Omit cursor movement, hand obstruction, unrelated changes and
 unclear rows. If uncertain return {"steps":[]}. Describe the visible difference
-in each chosen row. Explain how it helps and give one concrete practice check for
+in each chosen row. Compare left and right within that row only. Exclude rows where
+the goal detail is already complete on both sides, even if briefly covered. Never
+infer the order of strokes, intent, intermediate actions or which tool was used.
+Describe only what is newly visible on the right. If one row suffices return just
+one. Explain how it helps and give one concrete practice check for
 the learner's level. Do not invent tools, settings, symbols or timestamps.
 Return only JSON: {"steps":[{"row":1,"change":"...","why":"...","practice":"..."}]}.
 Use one short English sentence per field."""

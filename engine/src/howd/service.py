@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import re
+import secrets
 from threading import BoundedSemaphore, Lock
 
 from .full_index import analyze, validate_index, MAX_BYTES, MAX_INDEX, VERSION
@@ -130,18 +131,23 @@ class Handler(BaseHTTPRequestHandler):
 
     def dispatch(self):
         origin = self.headers.get("Origin")
-        if origin and not re.fullmatch(r"chrome-extension://[a-p]{32}", origin):
-            return 403, {"error":"Use the extension or operator client"}
         if self.path == "/v1/tutor" and self.command == "POST":
+            size = int(self.headers.get("Content-Length", -1))
+            if self.headers.get("Transfer-Encoding") or not 0 < size <= 1330000:
+                return 413, {"error":"Invalid sheet size"}
+            # Consume bounded uploads even for disabled or unpaired clients.
+            # Closing with unread bytes can reset the socket before the reply.
+            body = self.rfile.read(size)
+            if len(body) != size:
+                raise ValueError("Interrupted comparison")
             tutor = self.server.tutor
             if tutor is None:
                 return 503, {"error":"disabled"}
             if origin != tutor.origin or self.headers.get_content_type() != "application/json":
                 return 403, {"error":"Extension not paired"}
-            size = int(self.headers.get("Content-Length", -1))
-            if self.headers.get("Transfer-Encoding") or not 0 < size <= 1330000:
-                return 413, {"error":"Invalid sheet size"}
-            return tutor.ask(self.rfile.read(size))
+            return tutor.ask(body)
+        if origin and not re.fullmatch(r"chrome-extension://[a-p]{32}", origin):
+            return 403, {"error":"Use the extension or operator client"}
         store = self.server.store
         index = re.fullmatch(INDEX, self.path)
         upload = re.fullmatch(UPLOAD, self.path)
@@ -218,7 +224,11 @@ def main():
     parser.add_argument("--guide-extension", help="Allow this Chrome extension ID to request cloud guides")
     parser.add_argument("--guide-calls", type=int, default=0)
     args = parser.parse_args()
-    with Server(Store(args.root), os.environ.get("HOWD_OPERATOR_TOKEN",""), args.port) as server:
+    token = os.environ.get("HOWD_OPERATOR_TOKEN", "")
+    # Tutor-only sessions do not need a persistent upload credential.
+    if args.guide_extension and not token:
+        token = secrets.token_hex(32)
+    with Server(Store(args.root), token, args.port) as server:
         if args.guide_extension:
             from .tutor import Tutor
             from .explain.provider import Settings
