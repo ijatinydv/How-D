@@ -97,3 +97,5 @@ Only use footage with permission. The project draws on [Prochronism of Drawing](
 ## Experimental study guides
 
 The [standalone Qwen CLI](docs/qwen-guide.md) ranks reviewed lesson clips and suggests practice steps for a learner’s goal and level. Paid inference is opt-in.
+
+The extension also offers an [optional Novita cloud tutor](docs/extension.md#cloud-tutor-for-unindexed-videos) for unindexed scans. Preview cropped comparisons, request a ranked replay and practice from illustrated steps. The paired Python backend handles credentials and all model calls.
