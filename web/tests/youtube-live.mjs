@@ -10,11 +10,21 @@ const launch=(extra=[])=>chromium.launchPersistentContext("",{
   channel:"chromium",headless:true,viewport:{width:1080,height:800},
   args:["--disable-extensions-except="+folder,"--load-extension="+folder,...extra]
 });
-const scan=process.env.HOWD_TEST_SCAN==="1";
+// IDs here must stay out of the shipped index. Check the actual release catalog.
+const newVideos=[
+  // ID, last working frame, region center, observed edit time (seconds)
+  ["QLBxmFuBR6g",49,.53,.48,31], // left eye of the cat
+];
+const fresh=process.env.HOWD_NEW==="1" || newVideos.some(([id])=>id===process.env.HOWD_ONLY);
+const scan=fresh || process.env.HOWD_TEST_SCAN==="1";
 let context;
 try{
   await cp(resolve("../extension"),folder,{recursive:true});
-  if(scan) await writeFile(join(folder,"catalog.json"),"{}");
+  if(fresh){
+    const catalog=JSON.parse(await readFile(join(folder,"catalog.json"),"utf8"));
+    for(const [id] of newVideos) expect(catalog[id]).toBeUndefined();
+  }
+  if(scan && !fresh) await writeFile(join(folder,"catalog.json"),"{}");
   const file=join(folder,"manifest.json");
   const manifest=JSON.parse(await readFile(file,"utf8"));
   manifest.host_permissions=["https://www.youtube.com/*"];
@@ -25,7 +35,7 @@ try{
   await context.close();
   context=await launch(["--allowlisted-extension-id="+id]);
   const background=await worker();
-  for(const [videoId,at,x,y,label,min,max] of [
+  for(const [videoId,at,x,y,label,min,max] of fresh ? newVideos : [
     ["93lMLEuxSLk",145,.39,.33,"1:38",101.6,102.9],
     ["kgTkfebleCE",154,.415,.58,"2:23",150.6,151.8]
   ]){
@@ -73,13 +83,15 @@ try{
         await expect.poll(()=>video.evaluate(v=>v.currentTime)).toBeCloseTo(at,0);
         await video.evaluate(v=>{v.playbackRate=1;});
       }else await panel.locator("#start").click();
-      await expect(panel.locator("#full")).toBeEnabled();
+      if(fresh) await expect(panel.locator("#downloads")).toBeHidden();
+      else await expect(panel.locator("#full")).toBeEnabled();
       if(!scan) await expect(panel.locator("#stats")).toContainText("Full lesson",{timeout:20000});
       const view=panel.locator("#view"),box=await view.boundingBox();
       await view.click({position:{x:box.width*x,y:box.height*y}});
       await panel.screenshot({path:"../.cache/live-"+videoId+".png",fullPage:true});
+      if(fresh) await view.screenshot({path:"../.cache/arrival-"+videoId+".jpg"});
       const rows=panel.locator("#list .row");
-      const target=videoId==="93lMLEuxSLk"?99.6:145;
+      const target=fresh ? label : videoId==="93lMLEuxSLk"?99.6:145;
       const ranges=await rows.locator("button:first-of-type").allTextContents();
       const n=ranges.findIndex(text=>{
         const [start,end]=Array.from(text.matchAll(/(\d+):(\d+)/g),m=>Number(m[1])*60+Number(m[2]));
@@ -89,8 +101,12 @@ try{
       if(scan) expect(n).toBeGreaterThanOrEqual(0);
       const row=scan ? rows.nth(n) : rows.filter({hasText:label});
       await row.locator(".solo").click();
-      await expect(panel.locator("#edited")).toBeEnabled();
+      if(!fresh) await expect(panel.locator("#edited")).toBeEnabled();
       await panel.locator("#play").click();
+      if(fresh){
+        await expect(panel.locator("#status")).toContainText("Playing from",{timeout:45000});
+        await video.screenshot({path:"../.cache/replay-"+videoId+".jpg"});
+      }
       await expect(panel.locator("#status")).toHaveText(/Replay complete|Playback blocked|buffering|interrupted|paused in/, {timeout:55000});
       await expect(panel.locator("#status")).toHaveText("Replay complete.",{timeout:1500});
       await expect.poll(()=>video.evaluate(v=>v.paused)).toBe(true);
