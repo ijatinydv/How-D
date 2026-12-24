@@ -80,10 +80,10 @@ def test_six_row_limit_enforced_and_no_credential_in_request(tmp_path):
 
 def test_hard_failure_does_not_repeat_or_publish(tmp_path):
     from howd.explain.provider import ProviderError
-    send = Mock(side_effect=ProviderError("Novita HTTP 401"))
+    send = Mock(side_effect=ProviderError("OpenAI HTTP 401"))
     report = suggest(batches(), Settings(enabled=True, key="dummy"), tmp_path, send)
     assert report.calls == 1 and not report.labels
-    assert report.notices == ["Novita HTTP 401"]
+    assert report.notices == ["OpenAI HTTP 401"]
     assert not list(tmp_path.iterdir())
 
 

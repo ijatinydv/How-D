@@ -131,7 +131,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def dispatch(self):
         origin = self.headers.get("Origin")
-        if self.path == "/v1/tutor" and self.command == "POST":
+        if self.path == "/v2/tutor" and self.command == "POST":
             size = int(self.headers.get("Content-Length", -1))
             if self.headers.get("Transfer-Encoding") or not 0 < size <= 1330000:
                 return 413, {"error":"Invalid sheet size"}
@@ -232,14 +232,12 @@ def main():
         if args.guide_extension:
             from .tutor import Tutor
             from .explain.provider import Settings
-            from .qwen import MODEL
             if not re.fullmatch("[a-p]{32}", args.guide_extension) or not 1 <= args.guide_calls <= 100:
                 parser.error("Supply a Chrome extension ID and a budget of 1 to 100 calls")
             settings = Settings.load(ROOT / ".env")
             if not settings.enabled or not settings.key:
-                parser.error("Set HOWD_ALLOW_INFERENCE=1 and NOVITA_API_KEY for cloud guides")
-            server.tutor = Tutor(Settings(True, settings.key, os.getenv("HOWD_VISION_MODEL", MODEL)),
-                                 args.guide_extension, args.guide_calls)
+                parser.error("Set HOWD_ALLOW_INFERENCE=1 and OPENAI_API_KEY for cloud guides")
+            server.tutor = Tutor(settings, args.guide_extension, args.guide_calls)
         print(f"HOW’D index service http://127.0.0.1:{server.server_port}", flush=True)
         try:
             server.serve_forever()

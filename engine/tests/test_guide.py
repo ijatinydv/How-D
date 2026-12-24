@@ -5,7 +5,8 @@ import pytest
 
 from howd.contracts import Lesson
 from howd.guide import Guide
-from howd.qwen import generate, Settings, MODEL
+from howd.study import generate
+from howd.explain.provider import Settings, MODEL
 
 
 def sample(name, goal):

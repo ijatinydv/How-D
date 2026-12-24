@@ -12,7 +12,7 @@ def test_hosted_guide_boundary_and_budget():
     tutor = Tutor(Settings(True, "key"), "", 1, lambda *args: calls.append(args) or answer(1))
     app = guide_app(tutor, token)
 
-    def request(path="/v1/tutor", method="POST", auth="Bearer " + token, data=None, size=None):
+    def request(path="/v2/tutor", method="POST", auth="Bearer " + token, data=None, size=None):
         data = body() if data is None else data
         statuses = []
         app({
@@ -24,6 +24,7 @@ def test_hosted_guide_boundary_and_budget():
 
     assert request("/health", "GET", "") == 200
     assert request("/v1/upload/anything", "PUT") == 404
+    assert request("/v1/tutor") == 404
     assert request(auth="") == 403
     assert request(size=MAX_BODY + 1) == 413
     assert request(data=b"{}") == 400
@@ -37,7 +38,7 @@ def test_factory_requires_explicit_opt_in_and_token(monkeypatch):
     import pytest
     from howd.hosted import create_app
 
-    monkeypatch.setenv("NOVITA_API_KEY", "test")
+    monkeypatch.setenv("OPENAI_API_KEY", "test")
     monkeypatch.setenv("HOWD_GUIDE_CALLS", "10")
     monkeypatch.setenv("HOWD_ALLOW_INFERENCE", "0")
     monkeypatch.setenv("HOWD_GUIDE_TOKEN", "x" * 32)
@@ -45,6 +46,11 @@ def test_factory_requires_explicit_opt_in_and_token(monkeypatch):
         create_app()
     monkeypatch.setenv("HOWD_ALLOW_INFERENCE", "1")
     assert callable(create_app())
+    monkeypatch.delenv("OPENAI_API_KEY")
+    monkeypatch.setenv("NOVITA_API_KEY", "unused")
+    with pytest.raises(ValueError, match="OPENAI_API_KEY"):
+        create_app()
+    monkeypatch.setenv("OPENAI_API_KEY", "test")
     monkeypatch.setenv("HOWD_GUIDE_TOKEN", "short")
     with pytest.raises(ValueError):
         create_app()

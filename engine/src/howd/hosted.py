@@ -5,8 +5,7 @@ import os
 import re
 from http import HTTPStatus
 
-from .explain.provider import Settings
-from .qwen import MODEL
+from .explain.provider import MODEL, Settings
 from .tutor import Tutor
 
 MAX_BODY = 1_330_000
@@ -20,8 +19,8 @@ def guide_app(tutor, token):
     def dispatch(env):
         route = env["REQUEST_METHOD"], env["PATH_INFO"]
         if route == ("GET", "/health"):
-            return 200, {"status": "ok", "guideApi": 2}
-        if route != ("POST", "/v1/tutor"):
+            return 200, {"status": "ok", "guideApi": 3, "provider": "openai"}
+        if route != ("POST", "/v2/tutor"):
             return 404, {"error": "Not found"}
         if not hmac.compare_digest(env.get("HTTP_AUTHORIZATION", "").encode(), authorization):
             return 403, {"error": "Invalid access code"}
@@ -52,9 +51,9 @@ def guide_app(tutor, token):
 
 
 def create_app():
-    key = os.environ.get("NOVITA_API_KEY", "").strip()
+    key = os.environ.get("OPENAI_API_KEY", "").strip()
     calls = int(os.environ.get("HOWD_GUIDE_CALLS", "10"))
     if os.environ.get("HOWD_ALLOW_INFERENCE") != "1" or not key or not 1 <= calls <= 100:
-        raise ValueError("Enable inference, supply NOVITA_API_KEY and set HOWD_GUIDE_CALLS to 1–100")
-    tutor = Tutor(Settings(True, key, os.environ.get("HOWD_VISION_MODEL") or MODEL), "", calls)
+        raise ValueError("Enable inference, supply OPENAI_API_KEY and set HOWD_GUIDE_CALLS to 1–100")
+    tutor = Tutor(Settings(True, key, os.environ.get("OPENAI_MODEL", "").strip() or MODEL), "", calls)
     return guide_app(tutor, os.environ.get("HOWD_GUIDE_TOKEN", ""))

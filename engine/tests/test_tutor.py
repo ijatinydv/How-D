@@ -31,7 +31,7 @@ def test_pairing_and_budget(tmp_path):
         thread = Thread(target=server.serve_forever)
         thread.start()
         def ask(origin, data):
-            return request(server.server_port, "", "POST", "/v1/tutor", data,
+            return request(server.server_port, "", "POST", "/v2/tutor", data,
                            {"Origin":origin, "Content-Type":"application/json"})[0]
         try:
             assert ask(tutor.origin, body(6)) == 503
@@ -65,8 +65,8 @@ def test_diagnose_without_leaking_or_retrying(failure, expected):
 
 
 @pytest.mark.parametrize("raw,code", [
-    (b'{"error":{"code":"ip_access_denied","message":"private"}}', "ip_access_denied"),
-    (b'{"code":"model_access_denied"}', "model_access_denied"),
+    (b'{"error":{"code":"insufficient_quota","message":"private"}}', "insufficient_quota"),
+    (b'{"code":"model_not_found"}', "model_not_found"),
     (b'{"error":{"code":"private detail"}}', None),
     (b"<html>private detail</html>", None),
 ])
@@ -88,3 +88,31 @@ def test_only_known_denial_codes_leave_server(monkeypatch, raw, code):
 def test_abstain_and_disabled():
     assert Tutor(Settings(),"a"*32,1).ask(body())[0] == 503
     assert Tutor(Settings(True,"key"),"a"*32,1,lambda *_: answer()).ask(body()) == (200,{"steps":[]})
+
+
+@pytest.mark.parametrize("finish,refusal,status", [
+    ("stop", None, 200), ("length", None, 502), ("stop", "refusal", 502),
+])
+def test_openai_vision_contract(monkeypatch, finish, refusal, status):
+    connect = Mock()
+    connection = connect.return_value
+    response = connection.getresponse.return_value
+    response.status = 200
+    message = {"content": answer(1), "refusal": refusal}
+    response.read.return_value = json.dumps({"choices": [{"finish_reason": finish, "message": message}]}).encode()
+    monkeypatch.setattr("http.client.HTTPSConnection", connect)
+    result = Tutor(Settings(True, "fake-credential"), "", 1).ask(body())
+    assert result[0] == status
+    connect.assert_called_once_with("api.openai.com", timeout=30)
+    method, path, raw, headers = connection.request.call_args.args
+    assert (method, path) == ("POST", "/v1/chat/completions")
+    assert headers["Authorization"] == "Bearer fake-credential"
+    assert b"fake-credential" not in raw
+    request = json.loads(raw)
+    assert request["model"] == "gpt-5.4-mini" and request["store"] is False
+    assert request["max_completion_tokens"] == 1200
+    assert "temperature" not in request and "max_tokens" not in request
+    assert request["messages"][1]["content"][1]["image_url"]["url"].startswith("data:image/jpeg;base64,")
+    schema = request["response_format"]["json_schema"]
+    assert schema["strict"] and schema["schema"]["additionalProperties"] is False
+    connection.close.assert_called_once()
