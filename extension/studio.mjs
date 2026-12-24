@@ -1,3 +1,4 @@
+import {setupViewer} from "./viewer.mjs";
 import {Samples,captureSample} from "./evidence.mjs";
 import {setupTutor} from "./tutor.mjs";
 import {scanEarlier} from "./scan.mjs";
@@ -23,7 +24,22 @@ let active=false,finished=false,session=0,timer,stream,rect,drag,adding=false;
 let boxes=[],clips=[],moments=[],queue=[],replaying=false;
 
 const samples=new Samples();
-let guide=[],options;
+let guide=[],options,duration;
+function activeCaptions(){
+  return $("captions").checked ? guide.map(({clip,step})=>({
+    start:clip.start,end:clip.end,text:step.caption??step.change
+  })) : [];
+}
+function preferences(){
+  return {rate:Number($("rate").value),zoom:Number($("zoom").value),box:rect};
+}
+const viewer=setupViewer({id,tabId,source,stop:stopReplay,start:startQueue,
+  draft(guided){
+    const selected=guided ? guide.map(item=>item.clip) : clips.filter(c=>c.enabled);
+    return {version:1,videoId:id,duration,title:"My tutorial · "+clock(selected[0].start),
+      clips:selected,captions:activeCaptions(),repeat:Number($("repeat").value),...preferences()};
+  }
+});
 const refreshTutor=setupTutor(play,clock,steps=>{
   if(guide.length) stopReplay();
   guide=steps;
@@ -33,7 +49,7 @@ const refreshTutor=setupTutor(play,clock,steps=>{
 });
 const refreshDownloads=setupDownloads(id,()=>clips.filter(c=>c.enabled));
 
-function message(text){ $("status").textContent=text; }
+function message(text){ $("status").textContent=text; viewer.note(text); }
 function clock(t){
   return Math.floor(t/60)+":"+String(Math.floor(t%60)).padStart(2,"0");
 }
@@ -45,6 +61,7 @@ async function source(command="read",value=0){
   return frame.result;
 }
 function release(){
+  $("library").disabled=false;
   request?.abort();
   active=false;
   clearTimeout(timer);
@@ -57,15 +74,17 @@ function stopReplay(alreadyPaused=false){
   if(!replaying) return;
   reopening=false;
   replaying=false;
+  viewer.stopped(alreadyPaused);
   session++;
   clearTimeout(timer);
   queue=[];
   $("position").textContent="";
   $("settings").disabled=$("captions").disabled=false;
-  $("play").textContent="Replay selected";
+  $("play").textContent="Replay on YouTube";
   if(!alreadyPaused) source("pause").catch(()=>{});
 }
 function closeSession(){
+  viewer.close();
   samples.clear();
   refreshTutor();
   if(scan) source("inspect",cutoff).catch(()=>{});
@@ -217,11 +236,12 @@ async function start(earlier=false){
   $("scan").disabled=true;
   request?.abort();
   $("start").disabled=true;
+  $("library").disabled=true;
   const token=++session;
   try {
     message("Locating the video frame…");
     let state=await source("frame");
-    for(let i=0;i<8 && (state.hidden || state.wait);i++){
+    for(let i=0;i<25 && (state.hidden || state.wait);i++){
       await new Promise(resolve=>setTimeout(resolve,200));
       if(token!==session) return;
       state=await source("frame");
@@ -233,6 +253,7 @@ async function start(earlier=false){
       return;
     }
     const entries=await catalog;
+    duration=state.duration;
     prepared=readyIndex(entries,id,state.duration);
     if(entries[id]?.events?.length && !prepared){
       $("start").disabled=false;
@@ -270,6 +291,7 @@ async function start(earlier=false){
     $("start").disabled=false;
     message("Couldn’t access the video. Open the extension from the active watch tab and allow tab capture.");
   }finally{
+    $("library").disabled=active;
     if(!$("intro").hidden) $("scan").disabled=false;
   }
 }
@@ -293,7 +315,7 @@ function select(box){
   $("add").disabled=boxes.length>=5;
   clips=[];
   for(const hit of boxes.flatMap(b=>index.find(b)).sort((a,b)=>a.start-b.start)){
-    hit.end=Math.min(hit.end,cutoff);
+    hit.end=Math.min(hit.end,cutoff,duration);
     const last=clips.at(-1);
     if(last && last.end>=hit.start) last.end=Math.max(last.end,hit.end);
     else clips.push({...hit,enabled:true});
@@ -338,22 +360,22 @@ function summary(){
   $("summary").textContent=boxes.length+(boxes.length===1 ? " region · " : " regions · ")+
     chosen.length+(chosen.length===1 ? " clip · " : " clips · ")+
     chosen.reduce((n,c)=>n+c.end-c.start,0).toFixed(1)+"s selected";
-  $("play").disabled=!chosen.length;
+  $("watch").disabled=$("play").disabled=!chosen.length;
   refreshDownloads();
   refreshTutor(samples,index.events,clips,rect);
 }
 function play(items){
   stopReplay();
-  const cues=$("captions").checked ? guide.map(({clip,step})=>({
-    start:clip.start,end:clip.end,text:step.caption??step.change
-  })) : [];
-  queue=planLesson(items,Number($("repeat").value),cues);
+  startQueue(planLesson(items,Number($("repeat").value),activeCaptions()),preferences());
+}
+function startQueue(parts,settings){
+  queue=parts;
   if(!queue.length) return;
-  options={rate:Number($("rate").value),zoom:Number($("zoom").value),box:rect};
+  options=settings;
   $("settings").disabled=$("captions").disabled=true;
   replaying=true;
   $("play").textContent="Stop replay";
-  $("practice").scrollIntoView({block:"nearest"});
+  if(!$("viewer").open) $("practice").scrollIntoView({block:"nearest"});
   next(++session);
 }
 async function next(token){
@@ -427,7 +449,7 @@ async function next(token){
       await new Promise(resolve=>setTimeout(resolve,150));
     }
     if(token!==session) return;
-    message("Playing from "+clock(clip.start)+" in the video tab.");
+    message("Playing from "+clock(clip.start)+($("viewer").open?" in the original footage.":" in the video tab."));
     const poll=async()=>{
       if(token!==session) return;
       try{
@@ -436,6 +458,7 @@ async function next(token){
         if(state.wait && Date.now()<deadline){ timer=setTimeout(poll,150);return; }
         if(state.ad || state.wait){stopReplay();message("Playback interrupted. Retry when ready.");return;}
         if(state.ended) return next(token);
+        viewer.sync(clip,state.time);
         if(state.paused){stopReplay();message("Replay paused in the original tab.");return;}
         timer=setTimeout(poll,80);
       }catch{closeSession();}

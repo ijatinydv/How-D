@@ -28,7 +28,12 @@ export function sourceVideo(id,command,value){
   if(command==="frame"){
     const bounds=video.getBoundingClientRect();
     if(bounds.top<0 || bounds.left<0 || bounds.right>innerWidth || bounds.bottom>innerHeight){
-      video.scrollIntoView({behavior:"instant",block:"center",inline:"center"});
+      // Recheck geometry after resetting page scroll before moving nested containers.
+      if(bounds.top< -1 && window.scrollY>0) window.scrollTo({top:0,behavior:"instant"});
+      const current=video.getBoundingClientRect();
+      if(current.top< -1 || current.left< -1 || current.bottom>innerHeight+1 || current.right>innerWidth+1){
+        video.scrollIntoView({behavior:"instant",block:"center",inline:"center"});
+      }
     }
   }
   const r=video.getBoundingClientRect();

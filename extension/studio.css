@@ -47,3 +47,15 @@ a{color:#69ffd0;text-underline-offset:3px}
 #guided{width:100%;margin:12px 0 3px;color:#69ffd0;border-color:#469e8a}
 #practice .line{margin:10px 0 0}#practice p{margin:6px 0}
 #captions{accent-color:#69ffd0}#lesson article>button{display:block;margin:8px 0}
+
+dialog{background:#15171c;color:#f8faff;border:1px solid #41464d;padding:18px;border-radius:20px;width:min(780px,96vw);max-width:96vw;max-height:95vh}
+dialog::backdrop{background:#08090bee}dialog .line:first-child{margin-top:0}
+#viewerTitle{width:100%;height:auto;background:none;border:0;border-bottom:1px solid #3b4046;color:inherit;font-size:21px;font-weight:650;padding:6px 0;margin-bottom:12px}
+#picture{cursor:default;border-radius:12px;background:#030407;max-height:46vh;object-fit:contain}
+#scrub{width:100%;cursor:pointer;margin:12px 0 0}#elapsed,#chapters{font-variant-numeric:tabular-nums}
+#chapters{max-height:155px;overflow:auto}#chapters button{display:block;width:100%;margin-top:6px;text-align:left}
+#chapters [aria-current=true]{border-color:#69ffd0;color:#69ffd0;background:#16372e}
+dialog p{font-size:13px}#watchStatus{color:#69ffd0;margin-bottom:4px}
+#saved article{padding:14px;background:#202229;border-radius:14px;margin-bottom:12px}
+#saved h3{margin:0;overflow-wrap:anywhere}#saved button{margin-left:10px}
+#watchGuide{width:100%;margin-top:10px}

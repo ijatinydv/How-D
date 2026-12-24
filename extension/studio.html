@@ -8,7 +8,7 @@
 <script type="module" src="studio.mjs"></script>
 </head>
 <body>
-<header><strong><span>◩</span> HOW’D</strong><small>LOCAL SESSION</small></header>
+<header><strong><span>◩</span> HOW’D</strong><button id="library">My tutorials</button></header>
 <main>
 <h1>Trace a detail</h1>
 <p id="hint">Checking the bundled indexes…</p>
@@ -45,9 +45,9 @@
 </fieldset>
 <p id="practiceHint">Zoom follows your latest selection. Settings apply on replay.</p>
 <label id="captionOption" hidden><input type="checkbox" id="captions"> Show AI captions during matching moments</label>
-<div id="guideOption" hidden><button id="guided">▶ Play guided lesson</button>
+<div id="guideOption" hidden><button class="primary" id="watchGuide">Watch guided lesson here</button><button id="guided">▶ Play guided lesson</button>
 <p>Review or edit captions under AI notes below.</p></div>
-<div class="line"><button class="primary" id="play">Replay selected</button><button id="clear">Clear selection</button></div>
+<div class="line"><button class="primary" id="watch">▶ Watch here</button><button id="play">Replay on YouTube</button><button id="clear">Clear selection</button></div>
 <output id="position" aria-live="polite"></output>
 </section>
 <div id="history" hidden>
@@ -75,7 +75,7 @@
 
 </div>
 <section id="downloads" hidden>
-<h2>Save a tutorial</h2>
+<h2>Download licensed footage</h2>
 <p>David Revoy · CC BY 3.0 · Source from Wikimedia Commons</p>
 <div class="line">
 <button id="full">Download full tutorial</button>
@@ -88,4 +88,19 @@
 <button id="reset" hidden>End session</button>
 <p><a href="credits.html" target="_blank" rel="noopener">Try two indexed Krita videos · Credits ↗</a></p>
 </main>
+<dialog id="viewer" aria-label="Watch tutorial">
+<div class="line"><small>HOW’D / TUTORIAL STUDIO</small><button id="exitViewer">Close</button></div>
+<input id="viewerTitle" aria-label="Tutorial title" maxlength="100">
+<canvas id="picture" width="800" height="450" aria-label="Original video"></canvas>
+<input type="range" id="scrub" min="0" step="0.01" value="0" aria-label="Combined tutorial time">
+<div class="line"><button class="primary" id="toggle">Play</button><output id="elapsed"></output><button id="store">Save tutorial</button></div>
+<p id="watchStatus" role="status"></p>
+<p>Keep the <a id="original" target="_blank" rel="noreferrer">YouTube source ↗</a> visible. Sound plays there. Saves keep timings, settings and enabled captions on this device.</p>
+<small>CHAPTERS / SOURCE TIMES</small><div id="chapters"></div>
+</dialog>
+<dialog id="shelf" aria-labelledby="shelfTitle">
+<div class="line"><h2 id="shelfTitle">My tutorials</h2><button id="exitShelf">Close</button></div>
+<p>Saved on this device. To reconnect a different video, open YouTube, click HOW’D there and return to My tutorials. No rescan needed.</p>
+<div id="saved"></div>
+</dialog>
 </body></html>

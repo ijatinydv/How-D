@@ -1,0 +1,204 @@
+import {capture} from "./source.mjs";
+import {lesson,library,timeline} from "./library.mjs";
+
+const $=id=>document.getElementById(id);
+const clock=n=>Math.floor(n/60)+":"+String(Math.floor(n%60)).padStart(2,"0");
+const url=data=>"https://www.youtube.com/watch?v="+data.videoId+"&t="+Math.floor(data.clips[0].start)+"s";
+
+export function setupViewer({id,tabId,source,start,stop,draft}){
+  const dialog=$("viewer"),shelf=$("shelf"),screen=$("picture"),bar=$("scrub");
+  const ctx=screen.getContext("2d");
+  const video=document.createElement("video");
+  video.muted=true;
+  let data,track,epoch=0,at=0,playing=false,dragging=false,area,current;
+  function note(text){$("watchStatus").textContent=text;}
+  function position(t){
+    at=Math.min(track.length,Math.max(0,t));
+    if(!dragging) bar.value=String(at);
+    $("elapsed").textContent=clock(at)+" / "+clock(track.length);
+  }
+  function release(){
+    epoch++;
+    video.srcObject?.getTracks().forEach(t=>t.stop());
+    video.srcObject=null;
+    area=null;
+  }
+  function stopped(done){
+    if(!dialog.open) return;
+    playing=false;
+    $("toggle").textContent=done?"Play again":"Resume";
+    if(done) position(track.length);
+    release();
+  }
+  function pause(){
+    if(!playing) return;
+    stop();
+    if(playing) stopped(false);
+    note("Paused");
+  }
+  function sync(clip,time){
+    if(!dialog.open || !playing) return;
+    position(clip.offset+Math.max(0,Math.min(clip.end,time)-clip.start));
+    const button=$("chapters").children[(clip.number-1)*clip.repeat+clip.pass-1];
+    if(button!==current){
+      current?.removeAttribute("aria-current");
+      current=button;
+      current.setAttribute("aria-current","true");
+      const list=$("chapters");
+      const delta=current.getBoundingClientRect().top-list.getBoundingClientRect().top;
+      if(delta<0 || delta+current.offsetHeight>list.clientHeight) list.scrollTop+=delta;
+    }
+  }
+  async function run(time){
+    pause();
+    const parts=track.from(time>=track.length ? 0 : time);
+    position(parts[0].offset);
+    const token=++epoch;
+    playing=true;
+    $("toggle").textContent="Pause";
+    note("Connecting to the original tab…");
+    try{
+      let state=await source("frame");
+      for(let i=0;i<25 && (state.wait || state.hidden);i++){
+        if(token!==epoch) return;
+        await new Promise(resolve=>setTimeout(resolve,200));
+        if(token!==epoch) return;
+        state=await source("frame");
+      }
+      if(token!==epoch) return;
+      if(!state.rect || state.hidden || !Number.isFinite(state.duration)){
+        pause();note("Keep the whole video visible. Wait for ads or loading to finish, then resume.");return;
+      }
+      if(Math.abs(state.duration-data.duration)>1){
+        pause();note("The source duration has changed. Scan this version again.");return;
+      }
+      area=state.rect;
+      const stream=await capture(tabId);
+      if(token!==epoch){stream.getTracks().forEach(t=>t.stop());return;}
+      stream.getVideoTracks()[0].onended=()=>{
+        if(token===epoch){pause();note("Tab capture ended. Reopen HOW’D from the video.");}
+      };
+      video.srcObject=stream;
+      await video.play();
+      if(token!==epoch) return;
+      function draw(){
+        if(token!==epoch) return;
+        const [x,y,w,h]=area,W=video.videoWidth,H=video.videoHeight;
+        if(W && H && video.readyState>=2){
+          const height=Math.round(screen.width*h*H/(w*W));
+          if(screen.height!==height) screen.height=height;
+          ctx.drawImage(video,x*W,y*H,w*W,h*H,0,0,screen.width,height);
+        }
+        video.requestVideoFrameCallback(draw);
+      }
+      draw();
+      start(parts,{rate:data.rate,zoom:data.zoom,box:data.box});
+    }catch{
+      if(token===epoch){pause();note("Unable to mirror the tab. Reopen HOW’D on the original video or use YouTube replay.");}
+    }
+  }
+  function open(record,saved=false){
+    stop();
+    data=record;
+    track=timeline(record);
+    $("viewerTitle").value=data.title;
+    $("store").disabled=false;
+    $("store").textContent=saved?"Save a copy":"Save tutorial";
+    $("original").href=url(data);
+    $("toggle").textContent="Play";
+    $("chapters").replaceChildren();
+    screen.height=450;
+    position(0);
+    bar.max=String(track.length);
+    bar.value="0";
+    track.parts.forEach((clip,i)=>{
+      const button=document.createElement("button");
+      button.textContent=clock(clip.offset)+"   ·   Clip "+clip.number+(clip.repeat>1?" / Pass "+clip.pass:"")+"   ·   "+clock(clip.start)+" – "+clock(clip.end);
+      button.onclick=()=>run(track.parts[i].offset);
+      $("chapters").append(button);
+    });
+    dialog.showModal();
+    run(0);
+  }
+  function save(record){
+    library(localStorage).save(record);
+  }
+  $("store").onclick=()=>{
+    try{
+      save(lesson({...data,title:$("viewerTitle").value}));
+      $("store").textContent="Saved ✓";
+      $("store").disabled=true;
+    }catch{note("Enter a title and make sure local storage has space.");}
+  };
+  $("viewerTitle").oninput=()=>{$("store").disabled=false;$("store").textContent="Save a copy";};
+  $("toggle").onclick=()=>playing?pause():run(at);
+  bar.oninput=()=>{
+    dragging=true;
+    $("elapsed").textContent=clock(Number(bar.value))+" / "+clock(track.length);
+  };
+  bar.onchange=()=>{dragging=false;run(Number(bar.value));};
+  dialog.onclose=()=>{
+    pause();
+    release();
+    dragging=false;
+    screen.height=450;
+    data=track=current=null;
+    $("chapters").replaceChildren();
+  };
+  $("exitViewer").onclick=()=>dialog.close();
+  $("original").onclick=pause;
+  function render(){
+    const list=$("saved");
+    list.replaceChildren();
+    const db=library(localStorage);
+    for(const {key,data:record} of db.list()){
+      const card=document.createElement("article");
+      const heading=document.createElement("h3");
+      heading.textContent=record?.title || "Unreadable tutorial";
+      card.append(heading);
+      if(record){
+        const track=timeline(record);
+        const info=document.createElement("p");
+        info.textContent=clock(track.length)+" · "+track.parts.length+" segments · "+record.zoom+"× zoom";
+        const link=document.createElement("a");
+        link.href=url(record);
+        link.target="_blank";
+        link.rel="noreferrer";
+        link.textContent="Open YouTube ↗";
+        card.append(info,link);
+        if(record.videoId===id && tabId){
+          const watch=document.createElement("button");
+          watch.textContent="Watch here";
+          watch.className="primary";
+          watch.onclick=()=>{shelf.close();open(record,true);};
+          card.append(watch);
+        }
+      }
+      const remove=document.createElement("button");
+      remove.textContent="Delete";
+      remove.onclick=()=>{
+        if(remove.textContent==="Delete"){remove.textContent="Confirm delete";return;}
+        db.remove(key);render();
+      };
+      card.append(remove);
+      list.append(card);
+    }
+    if(!list.children.length) list.textContent="No saved tutorials yet. Choose clips and open Watch here to save one.";
+  }
+  $("library").onclick=()=>{
+    if(dialog.open) return;
+    stop();
+    shelf.showModal();
+    try{render();}catch{$("saved").textContent="Local storage is unavailable.";}
+  };
+  $("exitShelf").onclick=()=>shelf.close();
+  function watch(guided){
+    try{open(lesson(draft(guided)));}
+    catch{$("status").textContent="Choose valid clips from a recorded video to open the player.";}
+  }
+  $("watch").onclick=()=>watch(false);
+  $("watchGuide").onclick=()=>watch(true);
+  window.addEventListener("pagehide",release);
+  return {sync,stopped,note:text=>{if(dialog.open) note(text);},
+    close:()=>{release();if(dialog.open) dialog.close();}};
+}
