@@ -119,7 +119,7 @@ try{
         monitor.unref();
         panel.on("close",()=>clearInterval(monitor));
         const started=Date.now();
-        await panel.locator("#scan").click();
+        await panel.locator(process.env.HOWD_QUICK==="1" ? "#quick" : "#scan").click();
         await expect(panel.locator("#scanning")).toBeVisible({timeout:12000});
         await expect(panel.locator("#scanning")).toBeHidden({timeout:Math.max(300000,at*1200+45000)});
         clearInterval(monitor);
@@ -167,8 +167,11 @@ try{
         const [start,end]=Array.from(text.matchAll(/(\d+):(\d+)/g),m=>Number(m[1])*60+Number(m[2]));
         return start<=target+1 && end>=target-1;
       });
-      if(scan) console.log("Scanned matches",ranges.length,ranges.slice(0,30));
-      if(scan) expect(n).toBeGreaterThanOrEqual(0);
+      if(scan) console.log("Scanned matches",ranges.length,ranges.slice(-10));
+      if(scan){
+        expect(n).toBeGreaterThanOrEqual(0);
+        await expect(rows.nth(n).locator("input")).toBeChecked();
+      }
       const row=scan ? rows.nth(n) : rows.filter({hasText:label});
       await row.locator(".solo").click();
       if(!fresh) await expect(panel.locator("#edited")).toBeEnabled();

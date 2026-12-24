@@ -145,12 +145,14 @@ async function sample(token){
   } catch {closeSession();}
 }
 
-async function runScan(token,state){
+async function runScan(token,state,quick){
   const controller=scan=new AbortController();
   cutoff=state.time;
   $("finish").hidden=true;
   $("scanning").hidden=false;
-  $("progress").max=cutoff;
+  const from=quick ? Math.max(0,cutoff-60) : 0;
+  const span=cutoff-from;
+  $("progress").max=span;
   $("progress").value=0;
   $("partial").disabled=true;
   $("hint").textContent="Saved frame at "+clock(cutoff)+" · Select your detail after scanning.";
@@ -161,7 +163,7 @@ async function runScan(token,state){
   ctx.drawImage(video,x*video.videoWidth,y*video.videoHeight,w*video.videoWidth,h*video.videoHeight,0,0,800,view.height);
   let reason;
   try{
-    reason=await scanEarlier({cutoff,rate:state.rate,index,signal:controller.signal,
+    reason=await scanEarlier({cutoff,start:from,rate:state.rate,index,signal:controller.signal,
       async source(command,value){
         try{return await source(command,value);}
         catch(error){
@@ -179,7 +181,7 @@ async function runScan(token,state){
       onAd:()=>message("Waiting for the ad to finish. Scanning will resume automatically."),
       progress(t){
         reopening=false;
-        $("progress").value=t;
+        $("progress").value=t-from;
         $("partial").disabled=!index.events.length;
         $("stats").textContent=clock(t)+" / "+clock(cutoff);
         message("Scanning earlier playback · "+index.events.length+" change samples");
@@ -216,24 +218,24 @@ async function runScan(token,state){
     cutoff=Infinity;
     $("intro").hidden=$("finish").hidden=false;
     $("work").hidden=$("reset").hidden=true;
-    $("watchEdits").disabled=$("start").disabled=$("scan").disabled=false;
+    $("watchEdits").disabled=$("start").disabled=$("quick").disabled=$("scan").disabled=false;
     $("hint").textContent="Pause on the finished detail and scan again, or trace while you watch.";
     message((reason || "No stable changes detected. Try a fixed view.")+warning);
     return;
   }
   finished=true;
-  $("stats").textContent=clock(Math.min(index.observed,cutoff))+" of "+clock(cutoff)+" observed · "+index.events.length+" change samples";
+  $("stats").textContent=(from ? "Since "+clock(from)+" / " : "")+clock(Math.min(index.observed,span))+" of "+clock(span)+" observed · "+index.events.length+" change samples";
   $("hint").textContent="Select a detail on your saved frame to find earlier edits.";
-  const coverage=cutoff-index.observed>2
+  const coverage=span-index.observed>2
     ? " Some playback was missed. Trace missing sections manually if needed."
     : " Only observed changes are searchable.";
-  message((reason || "Scan complete.")+coverage+warning);
+  message((reason || "Scan complete.")+coverage+warning+(from ? " For older edits, reopen HOW’D and scan from start." : ""));
 }
 $("partial").onclick=()=>scan?.abort("Partial scan.");
 $("cancelScan").onclick=()=>scan?.abort("Cancelled.");
 
-async function start(earlier=false){
-  $("scan").disabled=true;
+async function start(earlier=false,quick=false){
+  $("quick").disabled=$("scan").disabled=true;
   request?.abort();
   $("watchEdits").disabled=$("start").disabled=true;
   $("library").disabled=true;
@@ -284,7 +286,7 @@ async function start(earlier=false){
       const paused=await source("frame");
       if(token!==session) return;
       if(!paused.rect || paused.hidden){closeSession();return;}
-      await runScan(token,paused);
+      await runScan(token,paused,quick);
     }else sample(token);
   }catch{
     release();
@@ -292,7 +294,7 @@ async function start(earlier=false){
     message("Couldn’t access the video. Open the extension from the active watch tab and allow tab capture.");
   }finally{
     $("library").disabled=active;
-    if(!$("intro").hidden) $("scan").disabled=false;
+    if(!$("intro").hidden) $("quick").disabled=$("scan").disabled=false;
   }
 }
 
@@ -551,6 +553,7 @@ $("lookup").onclick=async()=>{
   }
 };
 $("start").onclick=$("watchEdits").onclick=()=>start();
+$("quick").onclick=()=>start(true,true);
 $("scan").onclick=()=>start(true);
 $("finish").onclick=finish;
 $("guided").onclick=()=>play(guide.map(item=>item.clip));

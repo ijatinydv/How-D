@@ -112,3 +112,13 @@ test("a source that repeatedly sticks at one point has a finite retry limit",asy
   assert.match(result.reason,/stalled/);
   assert.equal(points.length,3);
 });
+
+test("quick scan preserves source timestamps and recovers at its own start",async()=>{
+  const reopened=[];
+  const result=await run([...Array(19).fill({wait:true}),375,375.5,376],{
+    start:375,cutoff:376,reopen:t=>reopened.push(t)
+  });
+  assert.deepEqual(reopened,[375]);
+  assert.deepEqual(result.seen.slice(-2),[375,375.5]);
+  assert.equal(result.reason,"");
+});

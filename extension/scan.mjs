@@ -1,5 +1,5 @@
 // A scan owns the player's timeline only until it returns or is cancelled.
-export async function scanEarlier({cutoff,rate,source,signal,index,pixels,progress,reopen,onAd=()=>{},
+export async function scanEarlier({cutoff,start=0,rate,source,signal,index,pixels,progress,reopen,onAd=()=>{},
   delay=ms=>new Promise(resolve=>setTimeout(resolve,ms)),now=Date.now}){
   const read=async(...args)=>{
     signal.throwIfAborted();
@@ -19,9 +19,9 @@ export async function scanEarlier({cutoff,rate,source,signal,index,pixels,progre
     signal.throwIfAborted();
     return state;
   };
-  const seek=await read("inspect",0);
+  const seek=await read("inspect",start);
   if(!seek.paused) return "Wait for the main video, then retry.";
-  let adSince=null,checkpoint=0;
+  let adSince=null,checkpoint=start;
   const recoveries=[];
   let last=-1,moved=now(),opened=false,started=false,aligned=false;
   while(true){
@@ -49,7 +49,7 @@ export async function scanEarlier({cutoff,rate,source,signal,index,pixels,progre
     // Bound reloads to three per minute of actual source progress and twelve total.
     if(started && stalled && now()-moved>8000 && reopen &&
        recoveries.length<12 && (recoveries.length<3 || last-recoveries.at(-3)>=60)){
-      checkpoint=Math.max(0,last-.5);
+      checkpoint=Math.max(start,last-.5);
       recoveries.push(last);
       started=false;
       opened=true;
@@ -62,7 +62,7 @@ export async function scanEarlier({cutoff,rate,source,signal,index,pixels,progre
     }
     if(!started && !opened && now()-moved>4500 && reopen){
       opened=true;
-      await reopen(0);
+      await reopen(start);
       moved=now();
       signal.throwIfAborted();
       continue;
