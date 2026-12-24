@@ -173,6 +173,26 @@ try{
       console.log("Replay URL",source.url());
       const time=await video.evaluate(v=>v.currentTime);
       console.log("Ended",time);
+      if(process.env.HOWD_VIEWER==="1"){
+        await panel.selectOption("#rate",".5");
+        await panel.locator("#watch").click();
+        const status=panel.locator("#watchStatus");
+        await expect(status).toContainText("Playing from",{timeout:50000});
+        await expect.poll(()=>panel.locator("#picture").evaluate(c=>
+          c.getContext("2d").getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4!==3 && v>90)
+        )).toBe(true);
+        await panel.locator("#viewerTitle").fill("Window study");
+        await panel.locator("#store").click();
+        await expect(panel.locator("#store")).toHaveText("Saved ✓");
+        await panel.locator("#viewer").screenshot({path:"../.cache/studio-"+videoId+".png"});
+        await expect(status).toHaveText("Replay complete.",{timeout:30000});
+        await panel.locator("#exitViewer").click();
+        await panel.locator("#library").click();
+        await panel.locator("#saved .primary").click();
+        await expect(status).toContainText("Playing from",{timeout:50000});
+        await expect(status).toHaveText("Replay complete.",{timeout:30000});
+        console.log("Saved tutorial replay stopped",await video.evaluate(v=>v.currentTime));
+      }
       if(scan){
         const [,end]=Array.from(ranges[n].matchAll(/(\d+):(\d+)/g),m=>Number(m[1])*60+Number(m[2]));
         expect(time).toBeGreaterThanOrEqual(end);

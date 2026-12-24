@@ -55,6 +55,7 @@ try {
     ["calibration",3,.16,.33],["calibration",3,.16,.33,"manual"],["portrait",22,.43,.47],
     ["button",30,.37,.72],["equation",51,.125,.81],["portrait",22,.43,.47,true]
   ]){
+    if(process.env.HOWD_TEST_LIBRARY && mode!==true) continue;
     const indexed=mode==="manual"?false:mode;
     const source=await context.newPage();
     const videoId=indexed==="commons" ? "93lMLEuxSLk" : indexed==="service" ? "ServiceId01" : indexed ? "TestIndex01" : "nOJwZflOkEI";
@@ -158,6 +159,11 @@ try {
         await page.selectOption("#rate","0");
         await page.selectOption("#zoom","1");
         await page.selectOption("#repeat","1");
+        await click("watchGuide");
+        await expect(page.locator("#watchStatus")).toContainText("Playing from",{timeout:9000});
+        await expect(caption).toBeVisible();
+        await click("exitViewer");
+        await expect(caption).toHaveCount(0);
         console.log("Guided repeat, edited captions, speed, zoom, stop and restoration passed");
         await page.locator("#goal").fill("Different goal");
         await expect(page.locator("#guided")).toBeHidden();
@@ -248,6 +254,45 @@ try {
           await expect(page.locator("#status")).toHaveText("Replay complete.",{timeout:8000});
           expect(await source.locator("video").evaluate(v=>v.currentTime)).toBeGreaterThan(54);
           console.log("Two selected portrait clips completed in order");
+          await page.selectOption("#rate",".5");
+          await click("watch");
+          const state=page.locator("#watchStatus");
+          await expect(state).toContainText("Playing from",{timeout:12000});
+          await expect(page.locator("#chapters button")).toHaveCount(2);
+          await expect.poll(()=>page.locator("#picture").evaluate(c=>
+            c.getContext("2d").getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4!==3 && v>50)
+          )).toBe(true);
+          await click("toggle");
+          await expect(state).toHaveText("Paused");
+          await page.locator("#viewerTitle").fill("Eye practice");
+          await click("store");
+          await expect(page.locator("#store")).toHaveText("Saved ✓");
+          await page.locator("#scrub").evaluate(el=>{
+            el.value=String(Number(el.max)*.6);
+            el.dispatchEvent(new Event("change"));
+          });
+          await expect(state).toContainText("Playing from");
+          await expect(page.locator("#chapters button").last()).toHaveAttribute("aria-current","true");
+          await expect(state).toHaveText("Replay complete.",{timeout:8000});
+          const url=page.url();
+          await page.close();
+          const reopened=await context.newPage();
+          await reopened.goto(url);
+          await reopened.locator("#library").click();
+          await expect(reopened.locator("#saved h3")).toHaveText("Eye practice");
+          await reopened.locator("#saved .primary").click();
+          await expect(reopened.locator("#watchStatus")).toContainText("Playing from",{timeout:12000});
+          await expect.poll(()=>source.locator("video").evaluate(v=>v.playbackRate)).toBe(.5);
+          await expect(reopened.locator("#work")).toBeHidden();
+          await reopened.locator("#exitViewer").click();
+          await reopened.locator("#library").click();
+          await reopened.getByRole("button",{name:"Delete",exact:true}).click();
+          await reopened.getByRole("button",{name:"Confirm delete"}).click();
+          await expect(reopened.locator("#saved article")).toHaveCount(0);
+          console.log("Watch, pause, save, seek, reopen without scan and deletion passed");
+          await reopened.close();
+          await source.close();
+          continue;
         }
         console.log("Indexed portrait: arrived at 58.4s, replayed eye edit at 22s, ended",time);
         await page.close();
