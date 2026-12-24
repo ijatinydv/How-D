@@ -51,6 +51,12 @@ class ProviderError(Exception):
     pass
 
 
+class RejectedRequest(ProviderError):
+    def __init__(self, status):
+        self.status = status
+        super().__init__(f"Novita HTTP {status}")
+
+
 def _send(settings: Settings, payload: bytes) -> str:
     connection = http.client.HTTPSConnection("api.novita.ai", timeout=30)
     try:
@@ -61,7 +67,7 @@ def _send(settings: Settings, payload: bytes) -> str:
         if response.status in (429, 500, 502, 503, 504):
             raise OSError("temporary upstream error")
         if response.status != 200:
-            raise ProviderError(f"Novita HTTP {response.status}")
+            raise RejectedRequest(response.status)
         result = json.loads(response.read(512_000))
         content = result["choices"][0]["message"]["content"]
         if not isinstance(content, str):

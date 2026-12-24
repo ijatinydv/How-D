@@ -131,6 +131,12 @@ try {
       if(tutor){
         await page.locator("#goal").fill("Draw the mark");
         await page.locator("#level").selectOption("advanced");
+        await page.route("**/v1/tutor",route=>route.fulfill({
+          status:502,json:{error:"invalid_guide"}
+        }),{times:1});
+        await click("sendGuide");
+        await expect(page.locator("#guideStatus")).toContainText("failed validation");
+        await expect(page.locator("#play")).toBeEnabled();
         await click("sendGuide");
         await expect(page.locator("#guideStatus")).toContainText("AI picks",{timeout:12000});
         await expect(page.locator("#lesson article")).toHaveCount(1);

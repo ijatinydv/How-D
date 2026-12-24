@@ -112,6 +112,15 @@ export function setupTutor(play,clock,onGuide){
       });
       if(current!==version) return;
       if(!response.ok){
+        if(response.status===502){
+          const detail=await response.json().catch(()=>null);
+          if(current!==version) return;
+          const reason=detail?.error==="invalid_guide" ? "The AI response failed validation." :
+            detail?.error==="provider_rejected" ? "Novita rejected the request. Contact the guide host." :
+            "The AI provider is unavailable.";
+          notify(reason+" Replay and save still work.");
+          return;
+        }
         notify(({403:hostedOrigin ? "Check the guide access code." : "Pair this extension ID with the tutor service.",429:"The tutor call budget is used up.",
           503:"Cloud guides are disabled on the service."})[response.status] || "No valid guide returned. Review the matches below.");
         return;

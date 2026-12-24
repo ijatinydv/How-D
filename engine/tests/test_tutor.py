@@ -6,7 +6,7 @@ import pytest
 
 from howd.service import Server, Store
 from howd.tutor import Tutor
-from howd.explain.provider import Settings
+from howd.explain.provider import RejectedRequest, Settings
 from howd.register import request
 
 
@@ -48,7 +48,19 @@ def test_pairing_and_budget(tmp_path):
 
 @pytest.mark.parametrize("raw", ["invalid",answer(1,1),answer(2),answer(0)])
 def test_reject_untrusted_steps(raw):
-    assert Tutor(Settings(True,"key"),"a"*32,1,lambda *_: raw).ask(body())[0] == 502
+    assert Tutor(Settings(True,"key"),"a"*32,1,lambda *_: raw).ask(body()) == (502, {"error":"invalid_guide"})
+
+
+@pytest.mark.parametrize("failure,expected", [
+    (RejectedRequest(401), {"error": "provider_rejected", "status": 401}),
+    (TimeoutError("private detail"), {"error": "provider_unavailable"}),
+])
+def test_diagnose_without_leaking_or_retrying(failure, expected):
+    def send(*args):
+        raise failure
+    tutor = Tutor(Settings(True, "key"), "", 1, send)
+    assert tutor.ask(body()) == (502, expected)
+    assert tutor.ask(body())[0] == 429
 
 
 def test_abstain_and_disabled():

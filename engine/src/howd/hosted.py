@@ -20,7 +20,7 @@ def guide_app(tutor, token):
     def dispatch(env):
         route = env["REQUEST_METHOD"], env["PATH_INFO"]
         if route == ("GET", "/health"):
-            return 200, {"status": "ok"}
+            return 200, {"status": "ok", "guideApi": 2}
         if route != ("POST", "/v1/tutor"):
             return 404, {"error": "Not found"}
         if not hmac.compare_digest(env.get("HTTP_AUTHORIZATION", "").encode(), authorization):
