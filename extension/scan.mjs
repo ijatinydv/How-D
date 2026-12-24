@@ -26,6 +26,7 @@ export async function scanEarlier({cutoff,rate,source,signal,index,pixels,progre
   while(true){
     await delay(started ? 180 : 250);
     const state=await read("frame");
+    const sampledAt=now();
     if(state.ad){
       if(adSince===null){
         adSince=now();
@@ -40,7 +41,9 @@ export async function scanEarlier({cutoff,rate,source,signal,index,pixels,progre
       adSince=null;
     }
     if(state.hidden) return "Fit the whole player in the tab.";
-    if(now()-moved>20000) return "Playback stalled.";
+    // Reopening loads a whole watch page, including player metadata.
+    const stallLimit=opened && !started ? 45000 : 20000;
+    if(now()-moved>stallLimit) return "Playback stalled.";
     const stalled=state.wait || (state.time===last && !state.paused);
     if(started && stalled && now()-moved>8000 && retries<3 && reopen){
       checkpoint=Math.max(0,last-.5);
@@ -94,7 +97,8 @@ export async function scanEarlier({cutoff,rate,source,signal,index,pixels,progre
     else index.gap();
     progress(t);
     last=t;
-    moved=now();
+    // Video keeps playing while pixels are encoded and indexed.
+    moved=sampledAt;
     if(index.samples>=7200) return "Reached the scan limit.";
   }
 }

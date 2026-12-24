@@ -38,7 +38,27 @@ Run `python scripts/check_release.py` after Vercel and Render finish. It reads t
 
 For a permitted hosted test, use a private guide code and an authorized sample. Expect correct row selection, a visually supported caption and relevant practice advice. Record time and status without logging credentials or cropped data. No automatic retry. A 403 means wrong invite, 429 means process budget exhausted, 502 means inspect the sanitized error category, and 503 means disabled. Check Render settings and provider access before any separately approved retry. Allow an idle service to wake and time the first request separately from warm requests.
 
-## 4. Measure previously unseen videos
+## 4. Reproduce the field checks
+
+The first run on each of these sources uses a previously unindexed video. Subsequent runs are regressions. The test starts near the finished detail, checks that no bundled entry exists, requests 2x muted playback, and records elapsed time and candidate ranges. The browser harness grants temporary YouTube capture permission. It never sends crops for these cases. Choose a single case in a fresh PowerShell window with Playwright Chromium installed.
+
+~~~powershell
+$env:HOWD_FIELD = "math"  # art, design or math
+$env:HOWD_FLOWER_TUTOR = "0"
+$env:HOWD_ONLY = ""
+Push-Location web
+try { node tests/youtube-live.mjs } finally { Pop-Location }
+~~~
+
+| Case and source | Selected frame | Reference observation |
+| --- | --- | --- |
+| art, [FSI Inkscape drawing](https://www.youtube.com/watch?v=ZUzMB2T0yC4), shared under Creative Commons | 450 s | More upper lashes between 437 and 444 s |
+| design, [heathenX via Peppertop](https://www.youtube.com/watch?v=0hfrKdCZ4eU), CC BY 4.0 | 435 s | The upper insert changes from white to a gradient between 426 and 435 s |
+| math, [James Sousa](https://www.youtube.com/watch?v=OnPZAq1hAj8), [CC BY-SA 3.0](https://mathispower4u.com/) | 215 s | The lower-right equation gains the answer -9 between 206 and 215 s |
+
+The runner checks temporal overlap and plays one matching clip in isolation. It does not rank relevance. Inspect the saved frame, all candidate ranges and the replay in context before reporting semantic accuracy. Preserve failed attempts, including ad interruptions. Keep screenshots under .cache.
+
+## 5. Measure additional unseen videos
 
 Use one previously untested, sharing-authorized tutorial per category. Confirm its ID is absent from the shipped index. Pre-label the target box and relevant edit windows before running HOW’D. Start near the end. Run the scan with the player visible. Compare actual playback with the labels, including unrelated clips and missed edits. Use the same target for the optional guide. Report each case separately.
 

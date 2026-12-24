@@ -74,3 +74,21 @@ test("wait through ads without indexing ad frames or triggering stall recovery",
   assert.equal(notices,1);
   assert.deepEqual(result.seen,[0,"gap",1,2]);
 });
+
+test("time spent processing the last frame counts toward playback progress",async()=>{
+  let ms=0;
+  const result=await run([0,5,6],{rate:2,cutoff:6,now:()=>ms,
+    delay:async n=>{ms+=n;},pixels:()=>{ms+=2300;return true;}});
+  assert.equal(result.reason,"");
+  assert.deepEqual(result.seen,[0,5]);
+});
+
+test("a reloaded source may take over 20 seconds to become playable",async()=>{
+  const checkpoints=[];
+  const result=await run([0,1,2,...Array(138).fill({wait:true}),1.5,2,3],{
+    reopen:async t=>checkpoints.push(t)
+  });
+  assert.equal(result.reason,"");
+  assert.deepEqual(checkpoints,[1.5]);
+  assert.deepEqual(result.seen.slice(-2),[1.5,2]);
+});

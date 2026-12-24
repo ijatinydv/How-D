@@ -15,9 +15,21 @@ const newVideos=[
   // ID, last working frame, region center, observed edit time (seconds)
   ["QLBxmFuBR6g",49,.53,.48,31], // left eye of the cat
 ];
+// Field cases use normal player playback. Never enable the paid flower fixture here.
+const fieldCases={
+  art:["ZUzMB2T0yC4",450,.20,.30,441], // upper lashes multiply between 437 and 444
+  design:["0hfrKdCZ4eU",435,.312,.54,431], // white insert gains gradient between 426 and 435
+  math:["OnPZAq1hAj8",215,.747,.74,209], // final -9 appears between 206 and 215
+};
+const field=process.env.HOWD_FIELD;
+if(field){
+  if(!Object.hasOwn(fieldCases,field) || process.env.HOWD_FLOWER_TUTOR==="1" || process.env.HOWD_ONLY)
+    throw Error("Select one field case without paid inference or ID filters");
+  newVideos.splice(0,newVideos.length,fieldCases[field]);
+}
 const tutorRun=process.env.HOWD_FLOWER_TUTOR==="1";
 if(tutorRun) newVideos.splice(0,newVideos.length,["yGoHPHs-TA0",113,.48,.516,26]);
-const fresh=tutorRun || process.env.HOWD_NEW==="1" || newVideos.some(([id])=>id===process.env.HOWD_ONLY);
+const fresh=!!field || tutorRun || process.env.HOWD_NEW==="1" || newVideos.some(([id])=>id===process.env.HOWD_ONLY);
 const scan=fresh || process.env.HOWD_TEST_SCAN==="1";
 let context,tutor;
 try{
@@ -76,25 +88,39 @@ try{
       panel.setDefaultTimeout(20000);
       if(scan) await expect(panel.locator("#scan")).toBeVisible({timeout:20000});
       else await expect(panel.locator("#start")).toHaveText("Use current frame");
+      if(field){
+        // Wait for the watch page to finish its initial autoplay before choosing the frame.
+        await video.evaluate(v=>{v.muted=true;v.pause();});
+        await expect.poll(()=>video.evaluate(v=>v.paused && !v.seeking && v.readyState>=2),
+          {timeout:15000}).toBe(true);
+      }
       await video.evaluate(async(v,at)=>{
         v.pause();
         if(Math.abs(v.currentTime-at)>.25){
-          await new Promise(resolve=>{v.addEventListener("seeked",resolve,{once:true});v.currentTime=at;});
+          await new Promise((resolve,reject)=>{
+            const timer=setTimeout(()=>reject(Error("Initial seek timed out")),20000);
+            v.addEventListener("seeked",()=>{clearTimeout(timer);resolve();},{once:true});
+            v.currentTime=at;
+          });
         }
       },at);
       expect(Math.abs(await video.evaluate(v=>v.currentTime)-at)).toBeLessThan(.5);
+      if(field) await video.evaluate(v=>{v.playbackRate=2;});
       if(scan){
         const monitor=setInterval(async()=>{
           try{
-            console.log("Scan",await panel.locator("#stats").textContent({timeout:500}),source.url(),
-              await video.evaluate(v=>[v.currentTime,v.readyState,v.paused,v.playbackRate],null,{timeout:500}));
+            console.log("Scan",await panel.locator("#stats").textContent({timeout:500}),await panel.locator("#status").textContent({timeout:1000}),
+              await video.evaluate(v=>[v.currentTime,v.readyState,v.paused,v.playbackRate,v.duration,!!v.closest(".ad-showing"),!!v.closest(".ad-interrupting")],null,{timeout:500}));
           }catch{}
         },15000);
         monitor.unref();
         panel.on("close",()=>clearInterval(monitor));
+        const started=Date.now();
         await panel.locator("#scan").click();
         await expect(panel.locator("#scanning")).toBeVisible({timeout:12000});
-        await expect(panel.locator("#scanning")).toBeHidden({timeout:300000});
+        await expect(panel.locator("#scanning")).toBeHidden({timeout:Math.max(300000,at*1200+45000)});
+        clearInterval(monitor);
+        console.log("Scan seconds",(Date.now()-started)/1000);
         console.log("Unindexed",await panel.locator("#stats").textContent(),await panel.locator("#status").textContent());
         await expect(panel.locator("#status")).toContainText("Scan complete");
         await expect.poll(()=>video.evaluate(v=>v.currentTime)).toBeCloseTo(at,0);
@@ -138,7 +164,7 @@ try{
         const [start,end]=Array.from(text.matchAll(/(\d+):(\d+)/g),m=>Number(m[1])*60+Number(m[2]));
         return start<=target+1 && end>=target-1;
       });
-      if(scan) console.log("Scanned matches",ranges.slice(0,30));
+      if(scan) console.log("Scanned matches",ranges.length,ranges.slice(0,30));
       if(scan) expect(n).toBeGreaterThanOrEqual(0);
       const row=scan ? rows.nth(n) : rows.filter({hasText:label});
       await row.locator(".solo").click();
