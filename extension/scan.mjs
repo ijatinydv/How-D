@@ -21,7 +21,8 @@ export async function scanEarlier({cutoff,rate,source,signal,index,pixels,progre
   };
   const seek=await read("inspect",0);
   if(!seek.paused) return "Wait for the main video, then retry.";
-  let adSince=null,checkpoint=0,retries=0;
+  let adSince=null,checkpoint=0;
+  const recoveries=[];
   let last=-1,moved=now(),opened=false,started=false,aligned=false;
   while(true){
     await delay(started ? 180 : 250);
@@ -45,9 +46,11 @@ export async function scanEarlier({cutoff,rate,source,signal,index,pixels,progre
     const stallLimit=opened && !started ? 45000 : 20000;
     if(now()-moved>stallLimit) return "Playback stalled.";
     const stalled=state.wait || (state.time===last && !state.paused);
-    if(started && stalled && now()-moved>8000 && retries<3 && reopen){
+    // Bound reloads to three per minute of actual source progress and twelve total.
+    if(started && stalled && now()-moved>8000 && reopen &&
+       recoveries.length<12 && (recoveries.length<3 || last-recoveries.at(-3)>=60)){
       checkpoint=Math.max(0,last-.5);
-      retries++;
+      recoveries.push(last);
       started=false;
       opened=true;
       aligned=false;

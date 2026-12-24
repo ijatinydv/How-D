@@ -107,6 +107,9 @@ try{
       expect(Math.abs(await video.evaluate(v=>v.currentTime)-at)).toBeLessThan(.5);
       if(field) await video.evaluate(v=>{v.playbackRate=2;});
       if(scan){
+        source.on("framenavigated",frame=>{
+          if(frame===source.mainFrame()) console.log("Playback navigation",new URL(frame.url()).searchParams.get("t"));
+        });
         const monitor=setInterval(async()=>{
           try{
             console.log("Scan",await panel.locator("#stats").textContent({timeout:500}),await panel.locator("#status").textContent({timeout:1000}),

@@ -92,3 +92,23 @@ test("a reloaded source may take over 20 seconds to become playable",async()=>{
   assert.deepEqual(checkpoints,[1.5]);
   assert.deepEqual(result.seen.slice(-2),[1.5,2]);
 });
+
+test("four separate stalls after progress can recover on a long lesson",async()=>{
+  const states=[0],points=[];
+  for(let n=1;n<=240;n++){
+    states.push(n);
+    if(n%60===0) states.push(...Array(45).fill({wait:true}),n-.5);
+  }
+  states.push(241);
+  const result=await run(states,{cutoff:241,reopen:async t=>points.push(t)});
+  assert.equal(result.reason,"");
+  assert.deepEqual(points,[59.5,119.5,179.5,239.5]);
+});
+
+test("a source that repeatedly sticks at one point has a finite retry limit",async()=>{
+  const points=[],states=[0,1];
+  for(let n=0;n<6;n++) states.push(...Array(45).fill({wait:true}),.5,1);
+  const result=await run(states,{cutoff:500,reopen:async t=>points.push(t)});
+  assert.match(result.reason,/stalled/);
+  assert.equal(points.length,3);
+});

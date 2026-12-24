@@ -123,3 +123,14 @@ The unindexed math test paused at 215 s. An early attempt was interrupted by an 
 The [homepage walkthrough](https://how-d.vercel.app/howd-in-action.mp4) uses a separate successful recorded run. The scan took 170.586 s and observed 204 of 215 s. Two matches totaled 6.9 s. The tester isolated the first match and replayed in YouTube at 0.5x. This is edited screen footage of the actual extension using temporary test grants, with compressed scan time and cropped views. The original source is [James Sousa, Mathispower4u](https://www.youtube.com/watch?v=OnPZAq1hAj8). The adaptation is shared under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
 
 Design initially reported an unexpected seek after 209 of 435 seconds. A retry stopped during source recovery. Art stalled after 194 of 450 seconds observed. These attempts did not reach the labeled edits and count as retrieval failures. Regression tests cover time spent processing a previous frame and a slow watch-page reload. Do not infer broad accuracy or claim that all long scans succeed. See the [field protocol](production-validation.md).
+
+### Extension 0.7.2 long-scan reruns
+
+Both 0.7.1 long cases stopped around 249 s after repeated stalls. The updated scanner permits at most three reload attempts per 60 seconds of progress and twelve per scan. The time guard and cancellation still apply. The updated cases reached the selected frame with partial coverage.
+
+| Unindexed case | Wall seconds | Observed / requested seconds | Raw candidates | Result |
+| --- | ---: | ---: | ---: | --- |
+| Design | 337.162 | 398 / 435 | 46 | Miss. No range satisfied the preselected 431 s check with one second tolerance. No target replay. |
+| Art | 310.043 | 430 / 450 | 30 | Hit. The last range at 437 to 444 s replayed through 444.12 s and included the upper-lash edit. |
+
+The test harness picks a candidate by reference time. It does not prove that the first recommendation was correct. These were unpaid local scans. Long scans, incomplete coverage, overlapping edits at the same coordinates and false positives remain limitations. The math walkthrough demonstrates a successful example only.
