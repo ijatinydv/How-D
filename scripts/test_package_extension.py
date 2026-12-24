@@ -4,10 +4,31 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from package_extension import guide_permission, index_catalog
+from package_extension import check_demos, guide_permission, index_catalog
 
 
 class Packaging(unittest.TestCase):
+    def test_demo_preflight_requires_catalog_and_all_referenced_assets(self):
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            with self.assertRaises(FileNotFoundError):
+                check_demos(root)
+            catalog = []
+            for name in ("portrait", "button", "equation"):
+                catalog.append(dict(id=name, manifest=name + ".json"))
+                lesson = dict(id=name, media=dict(src="video", poster="poster"),
+                              events=[dict(thumbnail="ink")])
+                (root / (name + ".json")).write_text(json.dumps(lesson))
+            (root / "catalog.json").write_text(json.dumps(catalog))
+            for name in ("video", "poster", "ink"):
+                with self.assertRaisesRegex(ValueError, name):
+                    check_demos(root)
+                (root / name).write_bytes(b"fixture")
+            check_demos(root)
+            (root / "catalog.json").write_text(json.dumps(catalog[:-1]))
+            with self.assertRaisesRegex(ValueError, "equation"):
+                check_demos(root)
+
     def test_guide_permission_is_one_origin(self):
         self.assertEqual(guide_permission("https://howd-test.onrender.com/"),
                          "https://howd-test.onrender.com/*")

@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "id": "calibration",
+  "category": "art",
+  "media": {
+    "src": "source.mp4",
+    "poster": "poster.webp",
+    "width": 1280,
+    "height": 720,
+    "durationMs": 20000
+  },
+  "canvas": [
+    0,
+    0,
+    1,
+    1
+  ],
+  "grid": {
+    "cols": 80,
+    "rows": 45
+  },
+  "events": [
+    {
+      "id": "e1",
+      "startMs": 3000,
+      "endMs": 3200,
+      "cells": [
+        1051,
+        1052,
+        1053,
+        1054,
+        1055,
+        1056,
+        1131,
+        1132,
+        1133,
+        1134,
+        1135,
+        1136,
+        1211,
+        1212,
+        1213,
+        1214,
+        1215,
+        1216,
+        1291,
+        1292,
+        1293,
+        1294,
+        1295,
+        1296
+      ],
+      "kind": "edit",
+      "label": "Visible canvas change",
+      "origin": "rule",
+      "reviewed": false,
+      "evidenceMs": [
+        3000
+      ],
+      "links": []
+    },
+    {
+      "id": "e2",
+      "startMs": 14000,
+      "endMs": 14200,
+      "cells": [
+        2141,
+        2142,
+        2143,
+        2144,
+        2145,
+        2146,
+        2221,
+        2222,
+        2223,
+        2224,
+        2225,
+        2226,
+        2301,
+        2302,
+        2303,
+        2304,
+        2305,
+        2306
+      ],
+      "kind": "edit",
+      "label": "Visible canvas change",
+      "origin": "rule",
+      "reviewed": false,
+      "evidenceMs": [
+        14000
+      ],
+      "links": []
+    }
+  ]
+}

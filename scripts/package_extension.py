@@ -39,11 +39,37 @@ def guide_permission(url):
     return url.rstrip("/") + "/*"
 
 
+def check_demos(folder):
+    """Fail the production build before a missing asset becomes a public 404."""
+    catalog = json.loads((folder / "catalog.json").read_bytes())
+    ids = [item["id"] for item in catalog]
+    if len(set(ids)) != len(ids) or not {"portrait", "button", "equation"} <= set(ids):
+        raise ValueError("Expected unique lessons including portrait, button and equation")
+    for item in catalog:
+        path = (folder / item["manifest"]).resolve()
+        if not path.is_relative_to(folder.resolve()):
+            raise ValueError("Manifest outside lesson directory")
+        lesson = json.loads(path.read_bytes())
+        if lesson["id"] != item["id"] or not lesson["events"]:
+            raise ValueError(f"Invalid demo manifest {path}")
+        names = [lesson["media"]["src"], lesson["media"]["poster"]]
+        names.extend(e["thumbnail"] for e in lesson["events"] if e.get("thumbnail"))
+        for name in names:
+            asset = (path.parent / name).resolve()
+            if not asset.is_relative_to(path.parent) or not asset.is_file() or not asset.stat().st_size:
+                raise ValueError(f"Missing or invalid demo asset {asset}")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--web", action="store_true", help="Copy the ZIP to the website")
+    parser.add_argument("--check-demos", action="store_true")
     parser.add_argument("--guide-url", type=guide_permission, default=os.getenv("HOWD_TUTOR_URL") or None, help="Optional Render guide service URL")
     args = parser.parse_args()
+    if args.check_demos:
+        check_demos(ROOT / "web/public/lessons")
+        if os.getenv("VERCEL_ENV") == "production" and not args.guide_url:
+            parser.error("Set HOWD_TUTOR_URL before publishing the hosted extension")
     source = ROOT / "extension"
     archive = ROOT / "dist/howd-chrome.zip"
     archive.parent.mkdir(exist_ok=True)

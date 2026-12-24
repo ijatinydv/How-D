@@ -1,0 +1,22 @@
+[
+  {
+    "id": "calibration",
+    "title": "calibration",
+    "manifest": "calibration/c66492609b40/lesson.json"
+  },
+  {
+    "id": "portrait",
+    "title": "Portrait in layers",
+    "manifest": "portrait/2d44b8283210/lesson.json"
+  },
+  {
+    "id": "button",
+    "title": "Travel card",
+    "manifest": "button/fcaa05b3960d/lesson.json"
+  },
+  {
+    "id": "equation",
+    "title": "Linear equations",
+    "manifest": "equation/520faa7846bb/lesson.json"
+  }
+]

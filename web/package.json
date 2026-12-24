@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "predev": "python ../scripts/package_extension.py --web",
-    "prebuild": "python ../scripts/package_extension.py --web",
+    "prebuild": "python ../scripts/package_extension.py --web --check-demos",
     "dev": "next dev",
     "build": "next build --webpack",
     "preview": "serve out -l 4173",
