@@ -4,7 +4,7 @@ The deterministic detector owns time and location. AI may describe visible chang
 
 ## Provider boundary
 
-The Python adapter uses https://api.novita.ai/openai/chat/completions with HOWD_MODEL=deepseek/deepseek-v4.1-flash-1214 and NOVITA_API_KEY from the repository root .env or process environment. Explicit process values take precedence. Require HOWD_ALLOW_INFERENCE=1 before any paid request. Keep the browser independent of Novita. A .env.example file only documents names. Do not send frames without permission. Send small labeled crops, candidate IDs and their timestamps. Avoid full recordings and user identifiers. Cache by model, prompt version, inputs and pipeline version. Cap at six evidence sets per request, 12 calls including retries per recording and 30 seconds per call.
+The Python adapter uses https://api.openai.com/v1/chat/completions with OPENAI_MODEL=gpt-5.4-mini and OPENAI_API_KEY from the repository root .env or process environment. Explicit process values take precedence. Require HOWD_ALLOW_INFERENCE=1 before any paid request. Keep the browser independent of OpenAI. A .env.example file only documents names. Do not send frames without permission. Send small labeled crops, candidate IDs and their timestamps. Avoid full recordings and user identifiers. Cache by model, prompt version, inputs and pipeline version. Cap at six evidence sets per request, 12 calls including retries per recording and 30 seconds per call.
 
 ## Suggested model instruction
 
@@ -20,7 +20,7 @@ Reject unknown IDs, future dependencies, absent evidence and extra fields. Use a
 
 ## Local review workflow
 
-Install the optional authoring extra with `python -m pip install -e "./engine[ai]"` in the project environment. Run `python -m howd.cli suggest <path-to-lesson.json> --max-calls 0` to check the local cache. An enabled provider requires both a configured key and HOWD_ALLOW_INFERENCE=1. Only increase the budget for approved evidence. The limit applies to one recording per invocation. The ordinary build never contacts Novita.
+Install the optional authoring extra with `python -m pip install -e "./engine[ai]"` in the project environment. Run `python -m howd.cli suggest <path-to-lesson.json> --max-calls 0` to check the local cache. An enabled provider requires both a configured key and HOWD_ALLOW_INFERENCE=1. Only increase the budget for approved evidence. The limit applies to one recording per invocation. The ordinary build never contacts OpenAI.
 
 The command reads fixed-canvas art events, skips reviewed rows, and extracts cropped before/after pairs around each changed region with a small margin. Each request contains one JPEG sheet with up to six pairs and their evidence IDs. The cache key includes the exact model, prompt, evidence, frame bytes and pipeline version. Accepted batches keep original response rows under .cache/howd/review/responses. A review report alongside that directory contains only validated proposals and their source times. Treat these files as private. Inspect each pair before applying a label.
 

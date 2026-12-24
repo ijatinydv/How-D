@@ -1,6 +1,6 @@
 # HOW’D for Chrome · local preview
 
-This standalone Manifest V3 extension can start a new session on a standard desktop YouTube watch page without a catalog entry. It analyzes the portion played while tracing. If you skipped ahead, use the on-demand scan to play and analyze the earlier section. See the [server and demo instructions](index-service.md). It does not need a server, Novita key or installed Python environment.
+This standalone Manifest V3 extension can start a new session on a standard desktop YouTube watch page without a catalog entry. It analyzes the portion played while tracing. If you skipped ahead, use the on-demand scan to play and analyze the earlier section. See the [server and demo instructions](index-service.md). It does not need a server, OpenAI key or installed Python environment.
 
 ## Jump to the end
 
@@ -50,12 +50,14 @@ Select a detail and check the moments you want. **Replay on YouTube** plays thos
 
 ## Cloud tutor for unindexed videos
 
+For the hosted ZIP, enter your invite and review the crop preview before sending to OpenAI. No Python setup is needed. See [Render deployment](RENDER.md) for the host. The steps below describe the optional local service.
+
 Use **Scan earlier playback** on an authorized video and select one detail on the saved frame. Scanning locally samples the player. No ML model runs in Chrome. The guide only appears after a scan with usable comparisons. Normal manual tracing and **Use current frame** on existing indexes do not collect the required image pairs.
 
-1. Install the engine with its ai extra, keep NOVITA_API_KEY in the project's ignored .env and enable HOWD_ALLOW_INFERENCE=1 in the backend process only. Existing index service users should restart that process with the guide flags.
-2. Open **Pair this extension with the tutor** and run the displayed command from the project root with the virtual environment active. It pairs your installed ID with port 4175. The sample command permits three provider attempts per service lifetime. Restarting resets the budget. The server defaults to qwen/qwen4-35b-a3b. HOWD_VISION_MODEL can override it for a compatible provider model. An existing operator token is optional for tutor-only startup.
+1. Install the engine with its ai extra, keep OPENAI_API_KEY in the project's ignored .env and enable HOWD_ALLOW_INFERENCE=1 in the backend process only. Existing index service users should restart that process with the guide flags.
+2. Open **Pair this extension with the tutor** and run the displayed command from the project root with the virtual environment active. It pairs your installed ID with port 4175. The sample command permits three provider attempts per service lifetime. Restarting resets the budget. The server defaults to gpt-5.4-mini. OPENAI_MODEL can override it for a compatible provider model. An existing operator token is optional for tutor-only startup.
 3. Enter a goal, choose beginner or advanced and inspect **Preview what you’ll send**. Low-resolution samples of the player stay in memory during the session. A crop includes nearby context, which may include private overlays. Exclude unwanted clips or change the region before sending. Only the latest selection is used for tutoring.
-4. **Send to Novita** transmits the preview pixels, goal, level and row count to the paired loopback server. It converts the sheet to JPEG and sends one paid cloud request. Cancel stops waiting and cannot retract an accepted request. The backend does not save images or provider responses. Origin pairing limits browser access and is not authentication against other local processes. Keep this service loopback-only.
+4. **Send to OpenAI** transmits the preview pixels, goal, level and row count to the paired loopback server. It converts the sheet to JPEG and sends one paid cloud request. Cancel stops waiting and cannot retract an accepted request. The backend does not save images or provider responses. Origin pairing limits browser access and is not authentication against other local processes. Keep this service loopback-only.
 5. Choose **Replay original** to watch the top clip. Other clips follow in playback order. Open optional AI notes only if useful. Treat generated statements as suggestions. Scene motion, low resolution, text legibility, occlusion and missing samples can cause errors. At most six comparisons are shown. A relevant change may fall outside the shortlist. Raw matches remain available even if the guide fails.
 
 ## Boundaries and privacy

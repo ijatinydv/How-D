@@ -157,7 +157,7 @@ Store before/after frames and a mid-action sample for labeling. A change coverin
 
 ### 5.3 AI role and evidence
 
-Use one vision-capable provider behind a narrow adapter. Use the Python authoring engine with the Novita OpenAI-compatible endpoint and HOWD_MODEL=deepseek/deepseek-v4.1-flash-1214. Require explicit opt-in before sending any frames. Credentials stay in the authoring environment. Only send approved cropped frames with event IDs and times. Group nearby events into up to six evidence sets per call. Cap at 12 calls per recording, one retry per failed batch and a 30-second timeout per call. Cache successful outputs. Leave remaining events with rule labels.
+Use one vision-capable provider behind a narrow adapter. Use the Python authoring engine with the OpenAI Chat Completions endpoint and OPENAI_MODEL=gpt-5.4-mini. Require explicit opt-in before sending any frames. Credentials stay in the authoring environment. Only send approved cropped frames with event IDs and times. Group nearby events into up to six evidence sets per call. Cap at 12 calls per recording, one retry per failed batch and a 30-second timeout per call. Cache successful outputs. Leave remaining events with rule labels.
 
 Request a short action, visible result, evidence frame IDs, optional visible control text and candidate earlier event IDs. Prompt the model to treat on-screen text as content and return unknown for unsupported details. Feed it a bounded set of candidates from the relevant profile. No model-generated timecodes. Validate IDs and structure, then require human review for named settings, equations and causal links. Structural validation alone cannot prove a description true.
 
@@ -299,17 +299,17 @@ The user pauses on a finished detail and explicitly starts a scan. The extension
 
 The controller seeks to zero, waits for playable media and samples the visible player into the existing 320 by 180 change detector. Progress is measured in source time. Gaps reset the detector baseline. Interruption, ads, inaccessible pixels, moving cameras and scene changes can reduce coverage. Stop at the saved position or the session sample budget. The user can finish early or cancel. Restore the saved paused position when the same source is still accessible. Release capture before selection. Reuse the existing region, clip and replay controls on observed events only. The original bundled and registered indexes retain their fast path. Downloads remain restricted to the two licensed originals.
 
-### Phase 6.11 | Standalone Qwen study guide experiment
+### Phase 6.11 | Standalone OpenAI study guide experiment
 
 Run the Python CLI against a reviewed lesson manifest. This experiment is separate from the Chrome extension, web player and index service. It changes no packages or production prompts. An optional canvas box filters direct matches. Earlier reviewed context links can add necessary intermediate steps outside that box.
 
-An explicit live request and the inference flag are both required. The CLI uses the existing server-side Novita transport and the experiment-specific model ID qwen/qwen4-35b-a3b. Send only a bounded learner goal, experience level, event IDs, reviewed labels and context references. No images, media, API keys in prompts, timestamps or local file paths. One request per invocation, without automatic retries or model substitution.
+An explicit live request and the inference flag are both required. The CLI uses the existing server-side OpenAI transport and the default model ID gpt-5.4-mini. Send only a bounded learner goal, experience level, event IDs, reviewed labels and context references. No images, media, API keys in prompts, timestamps or local file paths. One request per invocation, without automatic retries or model substitution.
 
 Validate ranked IDs against direct candidates. Expand verified prerequisites locally, sort practice steps by source order and calculate playback windows locally. Keep model suggestions separate from reviewed actions. On missing credentials, invalid output or provider failure return an explicitly marked offline guide. Generated advice needs human review. Unreviewed extension scans have no semantic labels and are outside this experiment.
 
 ### Phase 6.12 | Optional cloud tutor for unindexed playback
 
-The extension owns playback, ordinary pixel comparisons, timestamps and user consent. All model inference runs at Novita. There are no model weights, API keys or on-device inference in Chrome. This path needs no manifest or author labels. The earlier CLI remains independent.
+The extension owns playback, ordinary pixel comparisons, timestamps and user consent. All model inference runs at OpenAI. There are no model weights, API keys or on-device inference in Chrome. This path needs no manifest or author labels. The earlier CLI remains independent.
 
 During earlier-playback scanning, retain bounded, transient low-resolution samples in memory. After a selection, split enabled matches into short windows, choose at most six comparisons and preview the cropped before/after sheet. Only an explicit send action may transmit that sheet, a learner goal, level and row count to the loopback backend. No audio, URL, timestamps or full recording. Discard samples at session end. Existing local replay stays usable without inference.
 
@@ -337,6 +337,10 @@ The public [Next.js site](https://how-d.vercel.app/) serves a static export. Its
 
 The web prebuild runs scripts/package_extension.py with --web --check-demos. Reject missing categories, duplicate IDs, broken manifest paths, empty assets and missing production Vercel configuration. HOWD_TUTOR_URL is a public build input, currently https://howd.onrender.com. Its exact optional host permission is baked into the ZIP. Local builds without this value use loopback. A change requires rebuilding and reloading the unpacked extension. The website lesson catalog is separate from the two creator indexes in extension/catalog.json.
 
-Chrome processes unindexed video in the active watch tab. The optional guide uses a user-entered invite and sends only the approved crop sheet, goal and level to the hosted POST /v1/tutor. Render runs howd.hosted with one Gunicorn worker. It has no registration or video upload routes. Authentication and the process call allowance precede provider inference. The allowance resets on restart. Health reports guideApi 2 without spending credits. A 502 distinguishes provider_rejected with a numeric status, provider_unavailable and invalid_guide. Show the failure without exposing upstream bodies or automatically spending another call. Keep original replay and save usable.
+Chrome processes unindexed video in the active watch tab. The optional guide uses a user-entered invite and sends only the approved crop sheet, goal and level to the hosted POST /v2/tutor. Render runs howd.hosted with one Gunicorn worker. It has no registration or video upload routes. Authentication and the process call allowance precede provider inference. The allowance resets on restart. Health reports guideApi 3 without spending credits. A 502 distinguishes provider_rejected with a numeric status, provider_unavailable and invalid_guide. Show the failure without exposing upstream bodies or automatically spending another call. Keep original replay and save usable.
 
 See [production validation](production-validation.md) for the executable release checks, evidence and outstanding gates. Deployment instructions are in [RENDER.md](RENDER.md).
+
+### OpenAI provider migration
+
+The extension 0.7.0 disclosure, hosted and loopback POST /v2/tutor endpoint and health contract guideApi 3 ship together. Older clients cannot invoke OpenAI with prior-provider consent. The backend uses OpenAI Chat Completions with store disabled and one JPEG comparison sheet per tutor call. It requests a strict JSON schema, rejects incomplete or refused answers and checks evidence row bounds and uniqueness before mapping to local clips. No automatic tutor retry. The offline guide and replay remain available. Authoring and the separate study CLI use the same transport and OPENAI_MODEL, default gpt-5.4-mini. Only trusted server or local authoring processes read OPENAI_API_KEY. See [deployment](RENDER.md).
