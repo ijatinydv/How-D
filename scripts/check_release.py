@@ -34,8 +34,16 @@ def main():
     same(health.get("provider"), "openai", "provider")
     same(health.get("model"), "gpt-6-luna", "configured guide model")
     print("Render OpenAI guide configured for", health["model"])
-    if b"howd-chrome.zip" not in get(SITE + "/") or b"<html" not in get(SITE + "/demo/"):
+    home = get(SITE + "/")
+    if b"howd-chrome.zip" not in home or b"<html" not in get(SITE + "/demo/"):
         raise ValueError("Missing download or demo page")
+    for name in ("howd-in-action.mp4", "howd-in-action.webp"):
+        if name.encode() not in home:
+            raise ValueError(f"Missing walkthrough reference: {name}")
+        expected = (ROOT / "web/public" / name).read_bytes()
+        same(get(SITE + "/" + name), expected, name)
+        if name.endswith(".mp4"):
+            same(get(SITE + "/" + name, True), expected[:16], "walkthrough seeking")
     with ZipFile(io.BytesIO(get(SITE + "/howd-chrome.zip"))) as archive:
         same(sorted(archive.namelist()), sorted((*FILES, "catalog.json")), "ZIP contents")
         for name in FILES:

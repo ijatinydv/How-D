@@ -1,4 +1,4 @@
-import EyeStudy from "./EyeStudy";
+import Walkthrough from "./Walkthrough";
 import FindLesson from "./FindLesson";
 import "./home.css";
 
@@ -16,7 +16,7 @@ export default function Home(){
       <div>
         <p className="mb-6 flex items-center gap-3 font-mono text-xs uppercase tracking-[.16em] text-accent"><span className="h-px w-8 bg-accent"/>Art · UI design · Math</p>
         <h1>Pick a detail.<br/><em>Replay</em> the <br/>steps.</h1>
-        <p className="my-7 max-w-md text-lg leading-relaxed text-muted">Draw a box around the eye, the button or the equation. HOW’D turns the moments that shaped it into a short lesson.</p>
+        <p className="my-7 max-w-md text-lg leading-relaxed text-muted">Pause a YouTube tutorial and draw a box around the part you want to learn. HOW’D finds the moments that built it and replays them together.</p>
         <div className="actions">
           <a className="download" href="/howd-chrome.zip" download>
             <svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M10 1v12m-5-5 5 5 5-5M2 14v4h16v-4"/></svg>
@@ -24,9 +24,9 @@ export default function Home(){
           </a>
           <a href="/demo/"><span aria-hidden="true">▶</span> Show demo</a>
         </div>
-        <p className="mt-4 text-xs text-muted">Chrome desktop · ZIP preview · <a className="underline underline-offset-4" href="#install">Installation guide</a></p>
+        <p className="mt-4 text-xs text-muted">Chrome desktop · Free download · <a className="underline underline-offset-4" href="#install">Installation guide</a></p>
       </div>
-      <EyeStudy/>
+      <Walkthrough/>
     </section>
     <FindLesson/>
     <section id="install" className="guide">
@@ -38,6 +38,6 @@ export default function Home(){
         <li><strong>Select and replay</strong>Choose Use current frame for indexed videos or Scan earlier playback to replay and analyze from the start. Select the detail and play the matches.</li>
       </ol>
     </section>
-    <footer className="flex flex-wrap justify-between gap-4 border-t border-line py-7 text-sm text-muted"><span>HOW’D · Local analysis</span><a href="/demo/">Explore all three demos ↗</a></footer>
+    <footer className="flex flex-wrap justify-between gap-4 border-t border-line py-7 text-sm text-muted"><span>Demo footage adapted from <a className="underline" href="https://www.youtube.com/watch?v=OnPZAq1hAj8">James Sousa, Mathispower4u</a>. Edited screen recording under <a className="underline" href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>.</span><a href="/demo/">Explore all three demos ↗</a></footer>
   </main>;
 }

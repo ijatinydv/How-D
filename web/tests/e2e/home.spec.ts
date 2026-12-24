@@ -3,8 +3,18 @@ import {readFile} from "node:fs/promises";
 
 test("interactive homepage downloads the release ZIP and opens demos",async({page})=>{
   await page.goto("/");
-  await page.getByRole("button",{name:"Outline"}).click();
-  await expect(page.getByRole("img",{name:/Eye illustration · Outline/})).toBeVisible();
+  const film=page.locator("video");
+  await expect(film).toHaveJSProperty("muted",true);
+  await expect.poll(()=>film.evaluate((v:HTMLVideoElement)=>v.currentTime)).toBeGreaterThan(0);
+  await page.getByRole("button",{name:"Pause walkthrough"}).click();
+  await expect(film).toHaveJSProperty("paused",true);
+  const scrub=page.getByRole("slider",{name:"Walkthrough position"});
+  await expect.poll(()=>scrub.evaluate((input:HTMLInputElement)=>Number(input.max))).toBeGreaterThan(20);
+  await scrub.press("End");
+  await page.getByRole("slider",{name:"Walkthrough position"}).press("Home");
+  await expect.poll(()=>film.evaluate((v:HTMLVideoElement)=>v.currentTime)).toBeLessThan(1);
+  await page.getByRole("button",{name:"Play walkthrough"}).click();
+  await expect(film).toHaveJSProperty("paused",false);
   const pending=page.waitForEvent("download");
   await page.getByRole("link",{name:"Download extension"}).click();
   const file=await pending;
@@ -37,4 +47,13 @@ test("mobile link lookup handles unknown, invalid and indexed tutorials",async({
   await expect(page.getByText(/Full index included/)).toBeVisible();
   await search("https://www.youtube.com/watch?v=Q_2345-6789");
   await expect(page.getByRole("button",{name:"Solve x"})).toBeVisible();
+});
+
+test("reduced motion keeps the walkthrough paused and a missing film has a demo link",async({page})=>{
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.goto("/");
+  await expect(page.locator("video")).toHaveJSProperty("paused",true);
+  await page.route("**/howd-in-action.mp4",route=>route.fulfill({status:404}));
+  await page.reload();
+  await expect(page.getByRole("link",{name:"Open the interactive demo"})).toHaveAttribute("href","/demo/");
 });

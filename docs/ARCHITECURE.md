@@ -344,3 +344,7 @@ See [production validation](production-validation.md) for the executable release
 ### OpenAI provider migration
 
 The extension 0.7.0 disclosure, hosted and loopback POST /v2/tutor endpoint and health contract guideApi 3 ship together. Older clients cannot invoke OpenAI with prior-provider consent. The backend uses OpenAI Chat Completions with store disabled and one JPEG comparison sheet per tutor call. It requests a strict JSON schema, rejects incomplete or refused answers and checks evidence row bounds and uniqueness before mapping to local clips. No automatic tutor retry. The offline guide and replay remain available. Authoring and the separate study CLI use the same transport and OPENAI_MODEL, default gpt-6-luna. Only trusted server or local authoring processes read OPENAI_API_KEY. See [deployment](RENDER.md).
+
+### Homepage walkthrough
+
+The static homepage renders a client-side Walkthrough player. It serves a silent H.264 MP4 and WebP poster from web/public with no third-party player. Autoplay is muted and disabled for reduced motion. Controls allow seeking, playback and fullscreen. The recording shows an automated field run in Chromium against an unindexed James Sousa lesson. Scan time is condensed, the relevant match is selected by the tester and source playback runs at half speed. The lesson remains linked with CC BY-SA 3.0 attribution. The recording uses no AI output. Preserve license and edit disclosures if replacing it. The interactive demo remains a separate local experience at /demo/.
