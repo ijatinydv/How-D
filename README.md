@@ -94,6 +94,10 @@ The included synthetic recordings have no linked uploads. Only recordings with a
 
 Only use footage with permission. The project draws on [Prochronism of Drawing](https://fukuchilab.org/en/projects/misc/prochronism_of_drawing/) and [Chronicle](https://www.youtube.com/watch?v=tXkxsfXj2S0) as design precedents.
 
+## Hosted AI guides
+
+[Deploy the optional guide service on Render](docs/RENDER.md) and build the Chrome ZIP with its public URL. Visitors can scan, replay and save without Python. Only the optional AI request needs a private demo code.
+
 ## Experimental study guides
 
 The [standalone Qwen CLI](docs/qwen-guide.md) ranks reviewed lesson clips and suggests practice steps for a learner’s goal and level. Paid inference is opt-in.
