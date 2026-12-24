@@ -131,7 +131,7 @@ try {
       if(tutor){
         await page.locator("#goal").fill("Draw the mark");
         await page.locator("#level").selectOption("advanced");
-        await page.route("**/v1/tutor",route=>route.fulfill({
+        await page.route("**/v2/tutor",route=>route.fulfill({
           status:502,json:{error:"invalid_guide"}
         }),{times:1});
         await click("sendGuide");

@@ -1,10 +1,10 @@
 import {comparisons,sheet,rgb} from "./evidence.mjs";
 
 const $=id=>document.getElementById(id);
-const endpoint="http://127.0.0.1:4175/v1/tutor";
+const endpoint="http://127.0.0.1:4175/v2/tutor";
 
 export function requestGuide(hostedOrigin,token,signal,body){
-  return fetch(hostedOrigin ? new URL("/v1/tutor",hostedOrigin) : endpoint,{method:"POST",credentials:"omit",redirect:"error",
+  return fetch(hostedOrigin ? new URL("/v2/tutor",hostedOrigin) : endpoint,{method:"POST",credentials:"omit",redirect:"error",
     cache:"no-store",referrerPolicy:"no-referrer",headers:{"Content-Type":"application/json",
       ...(hostedOrigin ? {Authorization:"Bearer "+token} : {})},
     signal:AbortSignal.any([signal,AbortSignal.timeout(hostedOrigin ? 120000 : 40000)]),
@@ -106,7 +106,7 @@ export function setupTutor(play,clock,onGuide){
       const granted=await chrome.permissions.request({origins:[hostedOrigin || "http://127.0.0.1/*"]});
       if(current!==version) return;
       if(!granted){notify("Service access declined. Your clips are still available.");return;}
-      notify(hostedOrigin ? "Preparing your guide. The first request may take a minute while the server wakes up." : "Asking Novita to compare the visible changes…");
+      notify(hostedOrigin ? "Preparing your guide. The first request may take a minute while the server wakes up." : "Asking OpenAI to compare the visible changes…");
       const response=await requestGuide(hostedOrigin,token,task.signal,{
         goal,level:$("level").value,rows:rows.length,rgb:rgb(preview)
       });
@@ -116,12 +116,13 @@ export function setupTutor(play,clock,onGuide){
           const detail=await response.json().catch(()=>null);
           if(current!==version) return;
           const reason=detail?.error==="invalid_guide" ? "The AI response failed validation." :
-            detail?.error==="provider_rejected" ? "Novita rejected the request. Contact the guide host." :
+            detail?.error==="provider_rejected" ? "OpenAI rejected the request. Contact the guide host." :
             "The AI provider is unavailable.";
           notify(reason+" Replay and save still work.");
           return;
         }
-        notify(({403:hostedOrigin ? "Check the guide access code." : "Pair this extension ID with the tutor service.",429:"The tutor call budget is used up.",
+        notify(({404:"Update HOW’D and check that the OpenAI guide service is deployed.",
+          403:hostedOrigin ? "Check the guide access code." : "Pair this extension ID with the tutor service.",429:"The tutor call budget is used up.",
           503:"Cloud guides are disabled on the service."})[response.status] || "No valid guide returned. Review the matches below.");
         return;
       }

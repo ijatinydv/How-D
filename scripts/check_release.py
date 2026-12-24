@@ -30,7 +30,8 @@ def main():
     check_demos(lessons)
     health = json.loads(get(GUIDE + "/health"))
     same(health.get("status"), "ok", "health")
-    print("Guide API", health.get("guideApi", 1))
+    same(health.get("guideApi"), 3, "guide API")
+    same(health.get("provider"), "openai", "provider")
     if b"howd-chrome.zip" not in get(SITE + "/") or b"<html" not in get(SITE + "/demo/"):
         raise ValueError("Missing download or demo page")
     with ZipFile(io.BytesIO(get(SITE + "/howd-chrome.zip"))) as archive:
