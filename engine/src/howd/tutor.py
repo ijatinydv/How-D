@@ -99,7 +99,10 @@ class Tutor:
                 raise ValueError("Unknown or duplicate row")
             return 200, answer.model_dump()
         except RejectedRequest as error:
-            return 502, {"error": "provider_rejected", "status": error.status}
+            result = {"error": "provider_rejected", "status": error.status}
+            if error.code:
+                result["code"] = error.code
+            return 502, result
         except (OSError, http.client.HTTPException):
             return 502, {"error": "provider_unavailable"}
         except (ProviderError, ValueError, KeyError,

@@ -101,3 +101,15 @@ With HOWD_PRACTICE=1 and HOWD_ONLY=93lMLEuxSLk, run `node tests/youtube-live.mjs
 The browser fixture played two nonadjacent checked portrait intervals, verified nonblank player pixels, paused, saved a title, scrubbed into the second chapter, closed the popup and reopened the saved lesson at 0.5× without scanning. It confirmed deletion. Set HOWD_TEST_LIBRARY=1 to isolate this case in web/tests/extension.mjs. The mock tutor path also opens guided playback with a corrected caption.
 
 With HOWD_VIEWER=1 and HOWD_ONLY=93lMLEuxSLk, the live Chrome test reached 145 s, replayed the window edit on YouTube, displayed mirrored frames in HOW’D, saved the lesson and replayed it from the library through 101.66 s. Two earlier attempts failed the original frame selection because the player was off screen. A later attempt passed. Startup now allows five seconds for layout changes. The live check uses temporary browser grants. It does not demonstrate offline playback or permanent access to a closed YouTube tab.
+
+### Phase 6.15 | Production validation
+
+Release 8b118df, Chrome extension 0.6.2. The previous live /lessons/catalog.json returned 404. A fresh Git index export using installed dependencies built the four reviewed bundles. All 18 Playwright website tests passed. The deployed [website](https://how-d.vercel.app/) and ZIP passed scripts/check_release.py against the release files including all 4 manifests, posters, ink thumbnails, MP4 bytes and HTTP 206 ranges. Fresh Chromium loaded the rebuilt ZIP with no permanent YouTube permission. The live demo opened via Show demo and sought from 53.4 to 21.4 s for Eye, 42.4 to 1.4 s for Button and 50.4 to 2.4 s for Solve x.
+
+The mock browser suite passed cancellation, failed-guide fallback, guided replay, edited captions, zoom, slow motion, repeat, save, seek, reopen and deletion. Packaging passed 3 tests and extension units passed 29. The browser capture harness uses temporary test grants. The fresh ZIP check verified startup separately.
+
+The previously tested unindexed [cat tutorial](https://www.youtube.com/watch?v=QLBxmFuBR6g) observed 48 of 49 seconds, yielding 238 change samples and four ranges. The second range (21 to 39 s) included the labeled 31 s eye edit. Playback ended at 39.78 s. The other three ranges remain ungraded. This regression does not measure general precision or real-world accuracy across categories.
+
+Render health passed and an unauthenticated empty POST returned 403. Two authorized synthetic guide requests comparing a highlight and a distractor returned 502 after 2.55 s and 1.18 s. The second confirmed an upstream HTTP 403 after the server accepted the invite. No guide was generated. The original denial subtype was unavailable. Later tests use simulated denials. No paid retries are authorized. Validate the provider configuration before seeking separate permission.
+
+Open checks include a successful hosted guide, a timed cold start, ordinary user capture prompts, and three previously unseen authorized tutorials. Follow the [handoff](production-validation.md).

@@ -52,8 +52,9 @@ class ProviderError(Exception):
 
 
 class RejectedRequest(ProviderError):
-    def __init__(self, status):
+    def __init__(self, status, code=None):
         self.status = status
+        self.code = code if code in ("model_access_denied", "ip_access_denied") else None
         super().__init__(f"Novita HTTP {status}")
 
 
@@ -67,7 +68,14 @@ def _send(settings: Settings, payload: bytes) -> str:
         if response.status in (429, 500, 502, 503, 504):
             raise OSError("temporary upstream error")
         if response.status != 200:
-            raise RejectedRequest(response.status)
+            code = None
+            if response.status == 403:
+                try:
+                    detail = json.loads(response.read(8192))
+                    code = detail.get("error", detail).get("code")
+                except (ValueError, AttributeError, RecursionError, OSError, http.client.HTTPException):
+                    pass
+            raise RejectedRequest(response.status, code)
         result = json.loads(response.read(512_000))
         content = result["choices"][0]["message"]["content"]
         if not isinstance(content, str):

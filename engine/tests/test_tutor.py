@@ -1,6 +1,7 @@
 import base64
 import json
 from threading import Thread
+from unittest.mock import Mock
 
 import pytest
 
@@ -61,6 +62,27 @@ def test_diagnose_without_leaking_or_retrying(failure, expected):
     tutor = Tutor(Settings(True, "key"), "", 1, send)
     assert tutor.ask(body()) == (502, expected)
     assert tutor.ask(body())[0] == 429
+
+
+@pytest.mark.parametrize("raw,code", [
+    (b'{"error":{"code":"ip_access_denied","message":"private"}}', "ip_access_denied"),
+    (b'{"code":"model_access_denied"}', "model_access_denied"),
+    (b'{"error":{"code":"private detail"}}', None),
+    (b"<html>private detail</html>", None),
+])
+def test_only_known_denial_codes_leave_server(monkeypatch, raw, code):
+    connection = Mock()
+    response = connection.getresponse.return_value
+    response.status = 403
+    response.read.return_value = raw
+    monkeypatch.setattr("http.client.HTTPSConnection", lambda *args, **kwargs: connection)
+    result = Tutor(Settings(True, "private"), "", 1).ask(body())
+    expected = {"error": "provider_rejected", "status": 403}
+    if code:
+        expected["code"] = code
+    assert result == (502, expected)
+    response.read.assert_called_once_with(8192)
+    connection.request.assert_called_once()
 
 
 def test_abstain_and_disabled():
