@@ -95,3 +95,9 @@ The live test requires explicit paid opt-in via HOWD_FLOWER_TUTOR=1, HOWD_ALLOW_
 Run `node tests/practice.mjs` from web to verify region placement with letterboxing, literal caption text and cleanup on pause and navigation. The mock tutor extension run verifies corrected captions, a repeated guided segment, a manual stop and restoration to the viewer's starting 1.25× rate. No paid calls are required.
 
 With HOWD_PRACTICE=1 and HOWD_ONLY=93lMLEuxSLk, run `node tests/youtube-live.mjs` from web to repeat the indexed window edit twice on the real YouTube watch page. Both passes ran at 0.5× and 2× zoom. Playback paused at 101.66 seconds and restored 1× speed and default scale. This run used temporary Chromium capture permissions. Caption behavior was tested separately on the local browser fixture with a mock provider.
+
+### Phase 6.14 | Tutorial studio
+
+The browser fixture played two nonadjacent checked portrait intervals, verified nonblank player pixels, paused, saved a title, scrubbed into the second chapter, closed the popup and reopened the saved lesson at 0.5× without scanning. It confirmed deletion. Set HOWD_TEST_LIBRARY=1 to isolate this case in web/tests/extension.mjs. The mock tutor path also opens guided playback with a corrected caption.
+
+With HOWD_VIEWER=1 and HOWD_ONLY=93lMLEuxSLk, the live Chrome test reached 145 s, replayed the window edit on YouTube, displayed mirrored frames in HOW’D, saved the lesson and replayed it from the library through 101.66 s. Two earlier attempts failed the original frame selection because the player was off screen. A later attempt passed. Startup now allows five seconds for layout changes. The live check uses temporary browser grants. It does not demonstrate offline playback or permanent access to a closed YouTube tab.

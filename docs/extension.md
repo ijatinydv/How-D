@@ -12,7 +12,7 @@ On a match, pause at the finished detail, open HOW’D and choose **Use current 
 
 1. Pause on a finished detail before any credits. Keep the entire player visible. Click HOW’D and choose **Scan earlier playback**. This saves your preview and plays the earlier section in the original tab. The scan takes about the playback time plus buffering. Faster playback may miss short edits.
 2. Keep both windows open. Avoid seeking, switching videos or covering the player with menus. The scan stops at the saved time or 7,200 samples. **Use scanned portion** keeps the changes found so far. **Cancel scan** discards them. A stalled seek may reopen the same watch page near the beginning. During playback the extension can reopen at a checkpoint up to three times. The observed duration is approximate and excludes long gaps. Keep the session open until the saved frame returns.
-3. Once the player returns, select a region on the saved image. Review the matching moments, remove unrelated clips and choose **Replay selected**. If the scan was interrupted, only observed sections are available. Retry after ads finish or trace a shorter section manually.
+3. Once the player returns, select a region on the saved image. Review the matching moments, remove unrelated clips and choose **Replay on YouTube**. If the scan was interrupted, only observed sections are available. Retry after ads finish or trace a shorter section manually.
 
 
 ## Install and try
@@ -22,11 +22,22 @@ On a match, pause at the finished detail, open HOW’D and choose **Use current 
 3. Pause before the section of interest, wait for ads to finish, keep the full video in view and click the toolbar icon. In the separate HOW’D window choose **Start watching for edits**. Play the original at normal speed. Keep both windows open. Avoid scrolling, changing theater mode or resizing. A first pass of 30–90 seconds works well for checking alignment.
 4. When a stroke is visible and the hand has moved away, leave the video playing for about a second. Choose **Finish tracing** before an outro or camera move. This releases capture and pauses the source.
 5. Drag a box over the detail on the last observed frame. Click for a small box. Arrow keys move it and Shift with arrows resizes it. Choose **Add region** before selecting a related setting, previous equation or second detail. Up to five regions contribute to a merged timeline.
-6. Deselect unrelated clips and choose **Replay selected**. The original player seeks through matches. The history slider pauses the original at an edit boundary. Close the window or use **End session** to discard the index. Start again to watch a different section.
+6. Deselect unrelated clips and choose **Replay on YouTube**. The original player seeks through matches. The history slider pauses the original at an edit boundary. Close the window or use **End session** to discard the index. Start again to watch a different section.
+
+## Watch here and save
+
+1. Open HOW’D on a desktop YouTube watch page. Scan or select a frame, choose one or more details and check the matching moments you want. Choose practice settings first.
+2. Choose **Watch here** for checked clips, or **Watch guided lesson here** after generating a guide. The combined time bar skips excluded source time and includes repeats. Each chapter shows its position in the lesson and the original interval. Pause, resume, scrub or click a chapter. The timer measures footage time, so slow motion increases wall-clock time.
+3. Edit the title and choose **Save tutorial** inside the player. Later, open **My tutorials** on that watch page and choose **Watch here**. For a different source, use **Open YouTube**, activate HOW’D on the newly opened tab and return to **My tutorials**. Watching a saved tutorial needs no rescan or new model call. Delete twice to confirm removal.
+4. **Replay on YouTube** still plays your selection directly in the original tab. The licensed download controls are independent.
+
+The viewer mirrors the visible player while the source tab provides audio. Keep the source open, online, visible and stationary. Avoid scrolling, covering the player with private overlays or changing its layout during playback. Buffering can pause the lesson between clips. If the player is partly off screen, restore the regular desktop layout, scroll the player into view and retry. Protected or unavailable video can prevent viewing.
+
+Saves use extension-local storage in this Chrome profile. Each save contains title, source ID, duration, selected intervals, latest region, speed, zoom, repeats and any enabled caption text. It contains no recording, image samples or prompt. Clearing extension data or uninstalling can remove saves. A duration check blocks visibly different cuts but cannot identify a replacement with the same duration.
 
 ## Practice with the original footage
 
-Select a detail and check the moments you want. **Replay selected** plays those intervals in time order in the original tab. **Only** keeps a single match. Overlapping intervals play once per pass. The player seeks between clips, so buffering can create pauses. The creator's video and audio stay in the source tab. Practice settings do not alter exports.
+Select a detail and check the moments you want. **Replay on YouTube** plays those intervals in time order in the original tab. **Only** keeps a single match. Overlapping intervals play once per pass. The player seeks between clips, so buffering can create pauses. The creator's video and audio stay in the source tab. Practice settings do not alter exports.
 
 | Control | Behavior |
 | --- | --- |
