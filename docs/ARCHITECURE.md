@@ -102,7 +102,7 @@ fixtures/
 scripts/
   export_contract.py
   evaluate.py
-  build_demos.py
+  check_release.py
 .cache/howd/                      # ignored intermediates and inference cache
 .env.example
 .gitignore
@@ -224,7 +224,7 @@ python -m venv .venv
 npm --prefix web ci
 .\.venv\Scripts\python.exe scripts/export_contract.py
 .\.venv\Scripts\python.exe -m pytest engine/tests
-.\.venv\Scripts\python.exe scripts/build_demos.py
+python scripts/package_extension.py --web --check-demos
 .\.venv\Scripts\python.exe scripts/evaluate.py
 npm --prefix web run test
 npm --prefix web run build
@@ -330,3 +330,13 @@ Watch here mirrors the visible source player into a dialog in the extension usin
 Build a chronological playlist from checked or guided intervals with the practice planner. A virtual clock maps combined offsets to the corresponding source clip and pass. Seek and play through the same source controller. Mirror only the player rectangle. Release preview tracks on close, source loss and popup exit.
 
 Store versioned, validated records under separate extension-local keys on explicit Save. Include only title, source ID, duration, selected intervals, optional caption text, focus box and practice preferences. Never persist screenshots, media, API keys, learner prompts or model explanations. A saved session can reopen on the matching authorized watch tab without a new scan. On any other page offer the original link and instructions to reopen HOW’D. Reject incompatible source durations. Allow explicit deletion.
+
+### Phase 6.15 | Production validation
+
+The public [Next.js site](https://how-d.vercel.app/) serves a static export. Its browser demo reads /lessons/catalog.json, follows each versioned lesson manifest and loads relative video, poster and ink assets. The release tracks the four reviewed synthetic bundles in Git. Additional generated directories stay ignored. Publish a changed catalog and its referenced files together after reviewing their provenance. Never commit user recordings or the whole ignored directory.
+
+The web prebuild runs scripts/package_extension.py with --web --check-demos. Reject missing categories, duplicate IDs, broken manifest paths, empty assets and missing production Vercel configuration. HOWD_TUTOR_URL is a public build input, currently https://howd.onrender.com. Its exact optional host permission is baked into the ZIP. Local builds without this value use loopback. A change requires rebuilding and reloading the unpacked extension. The website lesson catalog is separate from the two creator indexes in extension/catalog.json.
+
+Chrome processes unindexed video in the active watch tab. The optional guide uses a user-entered invite and sends only the approved crop sheet, goal and level to the hosted POST /v1/tutor. Render runs howd.hosted with one Gunicorn worker. It has no registration or video upload routes. Authentication and the process call allowance precede provider inference. The allowance resets on restart. Health reports guideApi 2 without spending credits. A 502 distinguishes provider_rejected with a numeric status, provider_unavailable and invalid_guide. Show the failure without exposing upstream bodies or automatically spending another call. Keep original replay and save usable.
+
+See [production validation](production-validation.md) for the executable release checks, evidence and outstanding gates. Deployment instructions are in [RENDER.md](RENDER.md).

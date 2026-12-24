@@ -37,7 +37,7 @@ Add these environment variables in Render only.
 
 Optionally set HOWD_VISION_MODEL to a compatible vision model enabled for your Novita account. The default is `qwen/qwen4-35b-a3b`. Never expose howd.service, the separate local upload and registration tool.
 
-Click **Deploy Web Service**. Open the service URL with `/health` appended. Expect `{"status": "ok"}`. This checks the app without spending credits. The root path returns 404 by design.
+Click **Deploy Web Service**. Open the service URL with `/health` appended. Expect `{"status": "ok", "guideApi": 2}`. This checks the app without spending credits. The root path returns 404 by design.
 
 ## 3. Connect the extension
 
