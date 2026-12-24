@@ -1,8 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 
 async function calibration(page: Page) {
-  await page.goto("/demo/");
-  await page.getByLabel("Recording", {exact:true}).selectOption("calibration");
+  await page.goto("/demo/?lesson=calibration");
   await expect(page.getByRole("heading",{name:"calibration"})).toBeVisible();
   await expect.poll(() => page.locator("video").evaluate((v: HTMLVideoElement) => v.readyState)).toBeGreaterThan(0);
 }
@@ -49,6 +48,12 @@ test("plays both calibration marks, interrupts and edits a lesson", async ({page
   await frame.focus();
   await page.keyboard.press("ArrowRight");
   await expect(page.getByText(/No edits here/)).toBeVisible();
+});
+
+test("hides the calibration fixture from the public recording list", async ({page}) => {
+  await page.goto("/demo/");
+  await expect(page.getByRole("heading",{name:"Portrait in layers"})).toBeVisible();
+  await expect(page.getByLabel("Recording",{exact:true}).locator("option")).toHaveText(["Portrait in layers","Travel card","Linear equations"]);
 });
 
 test("portrait eye retrieves repeated edits and skips hair", async ({page}) => {

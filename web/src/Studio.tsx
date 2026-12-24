@@ -23,6 +23,7 @@ export default function Studio() {
     }
   }
   const entry = catalog.find(item => item.id === selected);
+  const listed = catalog.filter(item => item.id !== "calibration" || item.id === selected);
 
   useEffect(() => {
     let current = true;
@@ -76,7 +77,7 @@ export default function Studio() {
 
           <select value={selected} aria-label="Recording" className="max-w-[40vw] sm:max-w-44 rounded-lg border border-line bg-paper px-1.5 py-2 text-xs font-semibold sm:px-3 sm:text-sm"
             onChange={e=>choose(e.target.value)}>
-            {catalog.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
+            {listed.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
           </select>
         </label>
           <button aria-expanded={links} aria-controls="links" aria-label="YouTube" onClick={()=>setLinks(!links)}
