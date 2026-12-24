@@ -42,7 +42,7 @@ export default function FindLesson(){
         {result && <p className="mt-3">{result==="invalid" ? "Use an https://www.youtube.com/watch?v= or https://youtu.be/ link." :
           result==="offline" ? "The catalog couldn’t load. Check your connection and retry." :
           example ? <>Full index included in the Chrome ZIP. <a className="text-accent underline" target="_blank" rel="noopener noreferrer" href={"https://www.youtube.com/watch?v="+result+"&t="+example.time+"s"}>Open on YouTube ↗</a> {example.tip} Choose Use current frame in HOW’D.</> :
-          <>No ready-made lesson yet. <a className="text-accent underline" href={"https://www.youtube.com/watch?v="+result} target="_blank" rel="noopener noreferrer">Open on YouTube ↗</a> and pause on the detail. Open HOW’D and choose Scan earlier playback.</>}</p>}
+          <>No ready-made lesson yet. <a className="text-accent underline" href={"https://www.youtube.com/watch?v="+result} target="_blank" rel="noopener noreferrer">Open on YouTube ↗</a> and pause on the detail. Open HOW’D and choose Quick scan or Scan from start.</>}</p>}
       </div>
     </form>
   </section>;

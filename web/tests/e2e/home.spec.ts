@@ -57,3 +57,11 @@ test("reduced motion keeps the walkthrough paused and a missing film has a demo 
   await page.reload();
   await expect(page.getByRole("link",{name:"Open the interactive demo"})).toHaveAttribute("href","/demo/");
 });
+
+test("design recording plays on demand alongside the interactive demo",async({page})=>{
+  await page.goto("/demo/");
+  await page.getByRole("button",{name:/Watch the design test/}).click();
+  const film=page.locator('video[src="/gradient.mp4"]');
+  await expect.poll(()=>film.evaluate((v:HTMLVideoElement)=>v.currentTime)).toBeGreaterThan(0);
+  await expect(film).toHaveJSProperty("controls",true);
+});

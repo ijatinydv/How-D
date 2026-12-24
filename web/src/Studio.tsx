@@ -12,6 +12,7 @@ export default function Studio() {
   const [lesson, setLesson] = useState<Lesson>();
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
+  const [showFilm,setShowFilm] = useState(false);
   const [links, setLinks] = useState(false);
   const [notice,setNotice] = useState("");
   function choose(id:string){
@@ -111,6 +112,20 @@ export default function Studio() {
       {error ? <div className="py-14" role="alert">{error} <button className="underline" onClick={() => {setError(""); setRetry(n => n+1);}}>Retry</button></div>
         : lesson && entry ? <Player youtubeId={entry.youtubeId} key={entry.manifest} lesson={lesson} title={entry.title} />
         : <p role="status" className="py-14">Loading recording…</p>}
+      <section aria-labelledby="gradient-title" className="my-8 grid items-center gap-6 rounded-2xl border border-line bg-panel p-4 sm:p-6 lg:grid-cols-2">
+        <div className="space-y-3">
+          <p className="text-xs font-bold tracking-widest text-accent">CHROME RECORDING / DESIGN</p>
+          <h2 className="text-2xl font-bold tracking-tight sm:text-3xl" id="gradient-title">Where did that shine come from?</h2>
+          <p className="text-sm leading-relaxed">We paused an unindexed Inkscape tutorial at 7:15 and selected the pink insert. Quick scan suggested one clip. Watch the white shape turn glossy in the original footage.</p>
+          <p className="text-sm text-muted">The last minute took 38 seconds to scan at double speed. This silent edit skips the wait and one automatic playback retry.</p>
+          <p className="text-xs text-muted">Cropped and captioned from <a className="underline" href="https://www.youtube.com/watch?v=0hfrKdCZ4eU&amp;t=430s">heathenX, episode 017 via Peppertop Comics</a> &middot; <a className="underline" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
+        </div>
+        {showFilm ? <video autoPlay aria-label="HOW’D finds the gradient edit in Inkscape" className="w-full rounded-xl border border-line" width="860" height="600" controls playsInline muted preload="none" poster="/gradient.webp" src="/gradient.mp4" /> :
+          <button onClick={()=>setShowFilm(true)} className="relative overflow-hidden rounded-xl border border-line hover:border-accent">
+            <img alt="" width="860" height="600" className="w-full" src="/gradient.webp" loading="lazy" />
+            <span className="absolute bottom-4 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-accent px-5 py-3 font-semibold text-paper">▶ Watch the design test</span>
+          </button>}
+      </section>
     </main>
   );
 }
