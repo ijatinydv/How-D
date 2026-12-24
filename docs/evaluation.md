@@ -134,3 +134,19 @@ Both 0.7.1 long cases stopped around 249 s after repeated stalls. The updated sc
 | Art | 310.043 | 430 / 450 | 30 | Hit. The last range at 437 to 444 s replayed through 444.12 s and included the upper-lash edit. |
 
 The test harness picks a candidate by reference time. It does not prove that the first recommendation was correct. These were unpaid local scans. Long scans, incomplete coverage, overlapping edits at the same coordinates and false positives remain limitations. The math walkthrough demonstrates a successful example only.
+
+## Phase 6.15 follow-up, recent edits
+
+In isolated Chromium at 2x, using the same unindexed sources, pause times and coordinates as the earlier full scans, one suggested clip per run included the reference action. No provider requests. Times are displayed to whole seconds.
+
+| Source | Quick scan elapsed | Observed in last 60 s | Suggested replay | Stopped at |
+| --- | ---: | ---: | --- | ---: |
+| Design | 37.584 s | 57 s | 7:10 to 7:15 | 435.08 s |
+| Art | 50.270 s | 55 s | 7:17 to 7:24 | 444.02 s |
+| Math | 55.980 s | 59 s | 3:27 to 3:35 | 215.06 s |
+
+The design control run using the original stable detector on the last minute produced eight clips and missed the late fill. The recorded test recovered from a playback stall. The art and design runs preceded the subsequent extension of nearby lead-in strokes for math. The initial math replay started on an already-written answer. The retest includes the writing, verified from the initial replay frame. The elapsed times include playback delays such as the math ad. These examples all involve late edits. This is neither a whole-video speed benchmark nor an estimate of general accuracy.
+
+The demo page includes a silent, cropped and captioned recording from that design test. It omits waiting and the playback retry. Source [heathenX episode 017 via Peppertop Comics](https://www.youtube.com/watch?v=0hfrKdCZ4eU), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+The subsequent full design retest on e93309a took 331.839 s, observed 378 of 435 seconds and suggested 5:13 to 5:19 and 7:10 to 7:15. The latter passed the unchanged design target and replay stopped at 435.09 s. The earlier full run had 46 matches and missed the target. Coverage varies with buffering and system load. The large time saving applies to narrowing the window.

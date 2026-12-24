@@ -10,7 +10,7 @@ On a match, pause at the finished detail, open HOW’D and choose **Use current 
 
 ## Skipped ahead on an unindexed video?
 
-1. Pause on a finished detail before any credits. Keep the entire player visible. Click HOW’D and choose **Scan earlier playback**. This saves your preview and plays the earlier section in the original tab. The scan takes about the playback time plus buffering. Faster playback may miss short edits.
+1. Pause on a finished detail before any credits. Keep the entire player visible. Click HOW’D and choose **Scan from start**. This saves your preview and plays the earlier section in the original tab. The scan takes about the playback time plus buffering. Faster playback may miss short edits.
 2. Keep both windows open. Avoid seeking, switching videos or covering the player with menus. The scan stops at the saved time or 7,200 samples. **Use scanned portion** keeps the changes found so far. **Cancel scan** discards them. A stalled seek may reopen the same watch page near the beginning. During playback the extension can reopen at a checkpoint up to three times. The observed duration is approximate and excludes long gaps. Keep the session open until the saved frame returns.
 3. Once the player returns, select a region on the saved image. Review the matching moments, remove unrelated clips and choose **Replay on YouTube**. If the scan was interrupted, only observed sections are available. Retry after ads finish or trace a shorter section manually.
 
@@ -52,7 +52,7 @@ Select a detail and check the moments you want. **Replay on YouTube** plays thos
 
 For the hosted ZIP, enter your invite and review the crop preview before sending to OpenAI. No Python setup is needed. See [Render deployment](RENDER.md) for the host. The steps below describe the optional local service.
 
-Use **Scan earlier playback** on an authorized video and select one detail on the saved frame. Scanning locally samples the player. No ML model runs in Chrome. The guide only appears after a scan with usable comparisons. Normal manual tracing and **Use current frame** on existing indexes do not collect the required image pairs.
+Use **Scan from start** on an authorized video and select one detail on the saved frame. Scanning locally samples the player. No ML model runs in Chrome. The guide only appears after a scan with usable comparisons. Normal manual tracing and **Use current frame** on existing indexes do not collect the required image pairs.
 
 1. Install the engine with its ai extra, keep OPENAI_API_KEY in the project's ignored .env and enable HOWD_ALLOW_INFERENCE=1 in the backend process only. Existing index service users should restart that process with the guide flags.
 2. Open **Pair this extension with the tutor** and run the displayed command from the project root with the virtual environment active. It pairs your installed ID with port 4175. The sample command permits three provider attempts per service lifetime. Restarting resets the budget. The server defaults to gpt-6-luna. OPENAI_MODEL can override it for a compatible provider model. An existing operator token is optional for tutor-only startup.
@@ -85,3 +85,9 @@ Reload the unpacked extension in chrome://extensions after replacing the files. 
 Only the two credited Krita examples have download rights and sources configured here. **Download full tutorial** requests the complete original with sound from Wikimedia Commons. For a shorter lesson, select a detail, uncheck unwanted ranges and choose **Download selected clips**. Keep the panel visible until Chrome starts saving the silent, credited WebM. Cancel export stops preparation.
 
 **Check local index** only queries an existing registration. If the service is offline or has no entry, start tracing before playing the relevant section. A stalled replay may reopen the same watch page at the requested time. If Chrome reports a cropped player, leave theater mode, fit the player in the tab and retry.
+
+## Finding the right moment faster
+
+Choose **Quick scan** when the edit happened during the last minute before your paused frame. For older work reopen the extension and choose **Scan from start**. Set playback to 2x in YouTube first if you prefer speed over fine detail. Scan time depends on playback, buffering and ads.
+
+Select the finished detail. Suggestions favor changes that resemble the final result. **Review all detected changes** shows the underlying stable edits when available. Switching lists resets checkboxes. A moving camera, overlays and very short edits can still cause misses.

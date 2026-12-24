@@ -348,3 +348,11 @@ The extension 0.7.0 disclosure, hosted and loopback POST /v2/tutor endpoint and 
 ### Homepage walkthrough
 
 The static homepage renders a client-side Walkthrough player. It serves a silent H.264 MP4 and WebP poster from web/public with no third-party player. Autoplay is muted and disabled for reduced motion. Controls allow seeking, playback and fullscreen. The recording shows an automated field run in Chromium against an unindexed James Sousa lesson. Scan time is condensed, the relevant match is selected by the tester and source playback runs at half speed. The lesson remains linked with CC BY-SA 3.0 attribution. The recording uses no AI output. Preserve license and edit disclosures if replacing it. The interactive demo remains a separate local experience at /demo/.
+
+## Extension 0.8 scan and replay
+
+The user chooses the full prefix or the last 60 seconds before the saved frame. Both paths retain source timestamps, speed, ad handling and the same tab capture permissions. Only the requested window contributes to progress. Reopening HOW’D allows a new full scan.
+
+The scan compares 320 by 180 samples to the saved frame locally. Each snapshot stores 80 by 45 mean RGB differences, one byte per cell. At 1,800 snapshots the index halves the history and doubles the interval. The grid budget peaks at 6.48 MB plus object overhead, separate from the optional evidence cache. No grid leaves the tab. Gaps and large cuts split comparisons.
+
+Each selection favors sustained reductions in distance to the saved result and keeps up to three separated moments per region. A final change within 850 ms of the saved frame can qualify with shorter evidence. Nearby strokes extend the lead-in. Without a strong change, the latest raw overlaps are a fallback. The user can review the original stable changes separately. Raw overlaps remain the basis of optional hosted comparisons, so a visible suggestion can lack an AI guide. Manual and indexed paths retain their original matching. A stalled source replay can restart the same clip once.

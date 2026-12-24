@@ -69,3 +69,7 @@ Use one previously untested, sharing-authorized tutorial per category. Confirm i
 | Math | Solving for x | Transformation and preceding equation |
 
 Record source duration, scan wall time, seconds observed, selected intervals, relevant clips / returned clips, labeled edits hit / total edits and any unsupported AI claims. A hit requires a visible edit during replay. Count an empty result as a miss for a labeled edit. Do not equate coverage with accuracy. Keep previously tested YouTube regressions, synthetic fixtures and new videos in separate groups. If no eligible source is available, mark that row pending. Phase 7 learner feedback and submission work remain separate.
+
+## Quick scan regression
+
+From web, set HOWD_QUICK=1 with each HOWD_FIELD case above. Leave paid guide flags off. Run node tests/youtube-live.mjs. Check the initial suggestions before isolating any row. Require the labeled second inside a displayed interval, confirm the checkbox is selected and inspect the replay screenshot for the start of the action. Unset HOWD_QUICK to test the whole prefix. Record coverage, wall time, retry behavior and visible action separately. Run scripts/check_release.py after publishing to verify both walkthroughs and seeking.
