@@ -109,8 +109,9 @@ def test_openai_vision_contract(monkeypatch, finish, refusal, status):
     assert headers["Authorization"] == "Bearer fake-credential"
     assert b"fake-credential" not in raw
     request = json.loads(raw)
-    assert request["model"] == "gpt-5.4-mini" and request["store"] is False
+    assert request["model"] == "gpt-6-luna" and request["store"] is False
     assert request["max_completion_tokens"] == 1200
+    assert request["reasoning_effort"] == "none"
     assert "temperature" not in request and "max_tokens" not in request
     assert request["messages"][1]["content"][1]["image_url"]["url"].startswith("data:image/jpeg;base64,")
     schema = request["response_format"]["json_schema"]

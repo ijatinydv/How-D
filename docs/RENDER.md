@@ -35,9 +35,9 @@ Add these environment variables in Render only.
 | HOWD_ALLOW_INFERENCE | 1 |
 | HOWD_GUIDE_CALLS | 10 |
 
-Optionally set OPENAI_MODEL to a compatible vision model enabled for your OpenAI account. The default is `gpt-5.4-mini`. Never expose howd.service, the separate local upload and registration tool.
+Set OPENAI_MODEL to gpt-6-luna or leave it unset. Remove older overrides before verifying the release. The default is `gpt-6-luna`. Never expose howd.service, the separate local upload and registration tool.
 
-Click **Deploy Web Service**. Open the service URL with `/health` appended. Expect `{"status": "ok", "guideApi": 3, "provider": "openai"}`. This checks the app without spending credits. The root path returns 404 by design.
+Click **Deploy Web Service**. Open the service URL with `/health` appended. Expect `{"status": "ok", "guideApi": 3, "provider": "openai", "model": "gpt-6-luna"}`. This checks the app without spending credits. The root path returns 404 by design.
 
 ## 3. Connect the extension
 

@@ -4,7 +4,7 @@ The deterministic detector owns time and location. AI may describe visible chang
 
 ## Provider boundary
 
-The Python adapter uses https://api.openai.com/v1/chat/completions with OPENAI_MODEL=gpt-5.4-mini and OPENAI_API_KEY from the repository root .env or process environment. Explicit process values take precedence. Require HOWD_ALLOW_INFERENCE=1 before any paid request. Keep the browser independent of OpenAI. A .env.example file only documents names. Do not send frames without permission. Send small labeled crops, candidate IDs and their timestamps. Avoid full recordings and user identifiers. Cache by model, prompt version, inputs and pipeline version. Cap at six evidence sets per request, 12 calls including retries per recording and 30 seconds per call.
+The Python adapter uses https://api.openai.com/v1/chat/completions with OPENAI_MODEL=gpt-6-luna and OPENAI_API_KEY from the repository root .env or process environment. Explicit process values take precedence. Require HOWD_ALLOW_INFERENCE=1 before any paid request. Keep the browser independent of OpenAI. A .env.example file only documents names. Do not send frames without permission. Send small labeled crops, candidate IDs and their timestamps. Avoid full recordings and user identifiers. Cache by model, prompt version, inputs and pipeline version. Cap at six evidence sets per request, 12 calls including retries per recording and 30 seconds per call.
 
 ## Suggested model instruction
 

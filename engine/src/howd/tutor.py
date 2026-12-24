@@ -73,6 +73,7 @@ def payload(sheet, model):
         "name": "visual_guide", "strict": True, "schema": Answer.model_json_schema(),
     }}
     return json.dumps(dict(model=model, store=False, max_completion_tokens=1200,
+                           **({"reasoning_effort": "none"} if model == "gpt-6-luna" else {}),
                            response_format=response_format,
                            messages=[dict(role="system",content=PROMPT),
                                      dict(role="user",content=content)])).encode()

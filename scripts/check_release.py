@@ -32,6 +32,8 @@ def main():
     same(health.get("status"), "ok", "health")
     same(health.get("guideApi"), 3, "guide API")
     same(health.get("provider"), "openai", "provider")
+    same(health.get("model"), "gpt-6-luna", "configured guide model")
+    print("Render OpenAI guide configured for", health["model"])
     if b"howd-chrome.zip" not in get(SITE + "/") or b"<html" not in get(SITE + "/demo/"):
         raise ValueError("Missing download or demo page")
     with ZipFile(io.BytesIO(get(SITE + "/howd-chrome.zip"))) as archive:

@@ -13,7 +13,7 @@ $manifest = Join-Path $root $lesson.manifest
 
 The box is optional and uses normalized canvas x, y, width and height. Choose beginner or advanced. Provide a goal of up to 160 characters. Offline ranking uses word overlap and favors localized edits on ties. It supplies general practice prompts.
 
-For paid use install the engine's ai extra, configure OPENAI_API_KEY privately, enable HOWD_ALLOW_INFERENCE=1 for that invocation and add --live. Each invocation makes at most one OpenAI chat request to gpt-5.4-mini. The goal, level, reviewed labels, IDs and dependency references leave the machine. Use non-sensitive text. The CLI shares OPENAI_MODEL with authoring and visual tutoring.
+For paid use install the engine's ai extra, configure OPENAI_API_KEY privately, enable HOWD_ALLOW_INFERENCE=1 for that invocation and add --live. Each invocation makes at most one OpenAI chat request to gpt-6-luna. The goal, level, reviewed labels, IDs and dependency references leave the machine. Use non-sensitive text. The CLI shares OPENAI_MODEL with authoring and visual tutoring.
 
 The shortlist includes at most twelve direct candidates. The model may choose up to three or abstain. Ranking uses relevance order. Steps follow source order and include earlier verified context. All playback windows are in milliseconds and calculated locally. The action field comes from the reviewed lesson. The why and practice fields in AI mode are suggestions. Check their accuracy before sharing. Schema validation cannot verify teaching quality. Look at mode and notice to identify offline fallback.
 

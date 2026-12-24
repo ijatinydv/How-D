@@ -19,7 +19,9 @@ def guide_app(tutor, token):
     def dispatch(env):
         route = env["REQUEST_METHOD"], env["PATH_INFO"]
         if route == ("GET", "/health"):
-            return 200, {"status": "ok", "guideApi": 3, "provider": "openai"}
+            model = tutor.settings.model
+            return 200, {"status": "ok", "guideApi": 3, "provider": "openai",
+                         "model": model if model in (MODEL, "gpt-5.4-mini") else "custom"}
         if route != ("POST", "/v2/tutor"):
             return 404, {"error": "Not found"}
         if not hmac.compare_digest(env.get("HTTP_AUTHORIZATION", "").encode(), authorization):

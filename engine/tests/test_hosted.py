@@ -1,3 +1,4 @@
+import json
 from io import BytesIO
 
 from howd.explain.provider import Settings
@@ -54,3 +55,14 @@ def test_factory_requires_explicit_opt_in_and_token(monkeypatch):
     monkeypatch.setenv("HOWD_GUIDE_TOKEN", "short")
     with pytest.raises(ValueError):
         create_app()
+
+
+def test_health_exposes_only_known_model_ids():
+    for model, expected in (("gpt-6-luna", "gpt-6-luna"), ("private-value", "custom"),
+                            ("gpt-5.4-mini", "gpt-5.4-mini")):
+        tutor = Tutor(Settings(True, "private-key", model), "", 1)
+        app = guide_app(tutor, "x" * 32)
+        body = app({"REQUEST_METHOD": "GET", "PATH_INFO": "/health"}, lambda *_: None)
+        assert json.loads(body[0]) == {"status": "ok", "guideApi": 3,
+                                      "provider": "openai", "model": expected}
+        assert tutor.remaining == 1
