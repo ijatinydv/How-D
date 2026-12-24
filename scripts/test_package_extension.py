@@ -4,10 +4,18 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from package_extension import index_catalog
+from package_extension import guide_permission, index_catalog
 
 
 class Packaging(unittest.TestCase):
+    def test_guide_permission_is_one_origin(self):
+        self.assertEqual(guide_permission("https://howd-test.onrender.com/"),
+                         "https://howd-test.onrender.com/*")
+        for url in ("http://howd.onrender.com", "https://*.onrender.com",
+                    "https://howd.onrender.com/path", "https://howd.onrender.com.example.org"):
+            with self.assertRaises(ValueError):
+                guide_permission(url)
+
     def test_only_mapped_edit_geometry_leaves_the_lesson(self):
         with TemporaryDirectory() as temp:
             folder = Path(temp)

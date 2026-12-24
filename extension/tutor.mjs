@@ -3,6 +3,14 @@ import {comparisons,sheet,rgb} from "./evidence.mjs";
 const $=id=>document.getElementById(id);
 const endpoint="http://127.0.0.1:4175/v1/tutor";
 
+export function requestGuide(hostedOrigin,token,signal,body){
+  return fetch(hostedOrigin ? new URL("/v1/tutor",hostedOrigin) : endpoint,{method:"POST",credentials:"omit",redirect:"error",
+    cache:"no-store",referrerPolicy:"no-referrer",headers:{"Content-Type":"application/json",
+      ...(hostedOrigin ? {Authorization:"Bearer "+token} : {})},
+    signal:AbortSignal.any([signal,AbortSignal.timeout(hostedOrigin ? 120000 : 40000)]),
+    body:JSON.stringify(body)});
+}
+
 export function resolveSteps(result,rows){
   if(!Array.isArray(result?.steps) || result.steps.length>3) throw Error("Invalid guide");
   const seen=new Set();
@@ -60,6 +68,10 @@ function display(steps,play,clock,preview){
 
 export function setupTutor(play,clock,onGuide){
   $("pairCommand").textContent="python -m howd.service --guide-extension "+chrome.runtime.id+" --guide-calls 3";
+  const hostedOrigin=chrome.runtime.getManifest().optional_host_permissions?.find(origin=>origin.startsWith("https://"));
+  const access=$("guideToken");
+  $("hostedAccess").hidden=!hostedOrigin;
+  $("pairCommand").closest("details").hidden=!!hostedOrigin;
   let controller,version=0,rows=[],preview;
   const notify=text=>$("guideStatus").textContent=text;
   const send=$("sendGuide");
@@ -82,24 +94,25 @@ export function setupTutor(play,clock,onGuide){
     const goal=$("goal").value.trim();
     if(!goal){$("goal").focus();notify("Describe what you want to learn first.");return;}
     if(!preview || controller) return;
+    const token=access.value.trim();
+    if(hostedOrigin && !token){access.focus();notify("Enter the guide access code.");return;}
     invalidate();
     const current=version;
     const task=controller=new AbortController();
     send.disabled=true;
     $("cancelGuide").hidden=false;
-    notify("Connecting to the paired tutor…");
+    notify("Connecting to the guide service…");
     try{
-      const granted=await chrome.permissions.request({origins:["http://127.0.0.1/*"]});
+      const granted=await chrome.permissions.request({origins:[hostedOrigin || "http://127.0.0.1/*"]});
       if(current!==version) return;
-      if(!granted){notify("Local access declined. Your clips are still available.");return;}
-      notify("Asking Novita to compare the visible changes…");
-      const response=await fetch(endpoint,{method:"POST",credentials:"omit",redirect:"error",
-        cache:"no-store",referrerPolicy:"no-referrer",headers:{"Content-Type":"application/json"},
-        signal:AbortSignal.any([task.signal,AbortSignal.timeout(40000)]),
-        body:JSON.stringify({goal,level:$("level").value,rows:rows.length,rgb:rgb(preview)})});
+      if(!granted){notify("Service access declined. Your clips are still available.");return;}
+      notify(hostedOrigin ? "Preparing your guide. The first request may take a minute while the server wakes up." : "Asking Novita to compare the visible changes…");
+      const response=await requestGuide(hostedOrigin,token,task.signal,{
+        goal,level:$("level").value,rows:rows.length,rgb:rgb(preview)
+      });
       if(current!==version) return;
       if(!response.ok){
-        notify(({403:"Pair this extension ID with the tutor service.",429:"The tutor call budget is used up.",
+        notify(({403:hostedOrigin ? "Check the guide access code." : "Pair this extension ID with the tutor service.",429:"The tutor call budget is used up.",
           503:"Cloud guides are disabled on the service."})[response.status] || "No valid guide returned. Review the matches below.");
         return;
       }
@@ -112,7 +125,7 @@ export function setupTutor(play,clock,onGuide){
         "No clear match for that goal. Try a more specific region.");
     }catch(error){
       if(current===version) notify(error.name==="TimeoutError"?"Guide timed out. Check the service.":
-        "Couldn’t load a guide. Check the paired service on port 4175. Replay still works.");
+        "Couldn’t load a guide. Check the guide service. Replay still works.");
     }finally{
       if(current===version){controller=null;send.disabled=false;$("cancelGuide").hidden=true;}
     }

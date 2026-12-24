@@ -11,18 +11,30 @@
 <header><strong><span>◩</span> HOW’D</strong><button id="library">My tutorials</button></header>
 <main>
 <h1>Trace a detail</h1>
-<p id="hint">Checking the bundled indexes…</p>
-<div id="intro">
-<p>Only analyze footage you have permission to use. Tab capture is local, without audio.</p>
+<p id="hint" role="status">Getting the video ready…</p>
+<section id="welcome" hidden>
+<small>YOUR FIRST REPLAY</small>
+<h2>How did they paint that glow?</h2>
+<p>Open the painting and pause on the lit window. Click the HOW’D icon in that tab, then choose <b>Use current frame</b>.</p>
+<p>Draw a box around the window to replay the brushwork.</p>
+<a href="https://www.youtube.com/watch?v=93lMLEuxSLk&amp;t=145s" target="_blank" rel="noopener noreferrer">Try the painting on YouTube ↗</a>
+<p>Can’t see HOW’D? Pin it from Chrome’s Extensions menu.</p>
+</section>
+<div id="intro" hidden>
+<p>Use footage you have permission to analyze. HOW’D captures video locally without audio.</p>
 <div id="shared" hidden>
-<p>During a scan, low-resolution frames stay in this window for optional AI comparisons. Nothing goes to Novita unless you choose Send.</p>
 <button id="scan" class="primary">Scan earlier playback</button>
-<p>Pause on the finished detail. HOW’D will play from the start to this frame in your tab, with your current sound and speed. Keep the player visible. Longer videos take longer.</p>
+<p>Keep the player visible. The video plays from the start to your paused frame at your chosen speed, with your sound settings. Then draw a box around the detail.</p>
+<p>Frames stay here unless you choose to send cropped comparisons for an AI guide.</p>
+</div>
+<button id="start" class="primary">Use current frame</button>
+<details id="traceOptions" hidden>
+<summary>More ways to trace</summary>
+<button id="watchEdits">Trace as I watch</button>
 <p>Already registered this recording on your computer? Check the local service. This sends the video ID to 127.0.0.1:4175.</p>
 <button id="lookup">Check local index</button>
 <p id="lookupStatus" role="status"></p>
-</div>
-<button id="start" class="primary">Start watching for edits</button>
+</details>
 </div>
 <div id="work" hidden>
 <div id="stage"><canvas width="800" height="450" id="view" aria-label="Video preview. Drag a box or use arrows to move and Shift plus arrows to resize." tabindex="0"></canvas><div id="box" hidden></div></div>
@@ -63,10 +75,11 @@
 <select id="level"><option value="beginner">Beginner</option><option value="advanced">Advanced</option></select>
 <details><summary>Preview what you’ll send · Before / After</summary>
 <div id="comparison"></div></details>
-<p>Send up to six cropped pairs from your latest region, goal and level to Novita via the paired service. One paid request. Only share images you have permission to use.</p>
+<p>Optional AI guide · Send up to six cropped pairs, your goal and level through the guide service to Novita. One paid request. Only share images you have permission to use.</p>
 <details><summary>Pair this extension with the tutor</summary>
 <p>From the HOW’D project with the Python environment active, configure Novita credentials privately and enable inference. Run this command to allow up to three requests.</p>
 <code id="pairCommand"></code></details>
+<label id="hostedAccess" hidden>Guide code from your host <input id="guideToken" type="password" autocomplete="off" maxlength="128"> No code? You can still replay and save your clips.</label>
 <div class="line"><button id="sendGuide" class="primary" disabled>Send to Novita · Build my guide</button><button id="cancelGuide" hidden>Cancel</button></div>
 <p id="guideStatus" role="status"></p>
 <div id="lesson"></div>

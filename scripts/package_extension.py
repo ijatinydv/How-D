@@ -2,7 +2,8 @@
 import json
 import re
 import shutil
-import sys
+import argparse
+import os
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
@@ -32,7 +33,17 @@ def index_catalog(lessons):
     return result
 
 
+def guide_permission(url):
+    if not re.fullmatch(r"https://[a-z0-9]+(?:-[a-z0-9]+)*\.onrender\.com/?", url):
+        raise ValueError("Expected an HTTPS onrender.com service URL")
+    return url.rstrip("/") + "/*"
+
+
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--web", action="store_true", help="Copy the ZIP to the website")
+    parser.add_argument("--guide-url", type=guide_permission, default=os.getenv("HOWD_TUTOR_URL") or None, help="Optional Render guide service URL")
+    args = parser.parse_args()
     source = ROOT / "extension"
     archive = ROOT / "dist/howd-chrome.zip"
     archive.parent.mkdir(exist_ok=True)
@@ -41,14 +52,19 @@ def main():
         catalog.update(index_catalog(ROOT / "web/public/lessons"))
         package.writestr("catalog.json", json.dumps(catalog, separators=(",", ":")))
         for name in FILES:
-            package.write(source / name, name)
+            if name == "manifest.json" and args.guide_url:
+                manifest = json.loads((source / name).read_bytes())
+                manifest["optional_host_permissions"].append(args.guide_url)
+                package.writestr(name, json.dumps(manifest, indent=2))
+            else:
+                package.write(source / name, name)
     with ZipFile(archive) as package:
         manifest = json.loads(package.read("manifest.json"))
         assert package.testzip() is None
         assert set(package.namelist()) == set(FILES) | {"catalog.json"}
         assert set(manifest["permissions"]) == {"activeTab", "scripting", "tabCapture"}
         assert not manifest.get("host_permissions")
-    if "--web" in sys.argv:
+    if args.web:
         shutil.copyfile(archive, ROOT / "web/public/howd-chrome.zip")
     print(archive)
 

@@ -50,6 +50,12 @@ try {
     await writeFile(path,(await readFile(path,"utf8")).replace(":4175/",":"+Number(value)+"/"));
   }
   context=await launch(["--allowlisted-extension-id="+id]);
+  const welcome=await context.newPage();
+  await welcome.goto("chrome-extension://"+id+"/studio.html");
+  await expect(welcome.locator("#welcome a")).toHaveAttribute("href",/93lMLEuxSLk&t=145s/);
+  await expect(welcome.locator("#welcome")).toBeVisible();
+  await expect(welcome.locator("#intro")).toBeHidden();
+  await welcome.close();
   const worker=await getWorker();
   for(const [lesson,edit,x,y,mode] of process.env.HOWD_TEST_COMMONS ? [["portrait",99,.39,.33,"commons"]] : process.env.HOWD_TEST_PORT ? [["portrait",22,.43,.47,"service"]] : [
     ["calibration",3,.16,.33],["calibration",3,.16,.33,"manual"],["portrait",22,.43,.47],
@@ -87,6 +93,9 @@ try {
     const click=id=>page.locator("#"+id).click({timeout:5000});
     if(lesson==="calibration" && mode!=="manual"){
       await page.route("http://127.0.0.1:4175/v1/index/*",route=>route.abort(),{times:1});
+      await expect(page.locator("#scan")).toBeVisible();
+      await expect(page.locator("#lookup")).toBeHidden();
+      await page.locator("#traceOptions summary").click();
       await click("lookup");
       await expect(page.locator("#lookupStatus")).toContainText("No connection");
       await page.route("http://127.0.0.1:4175/v1/index/*",route=>route.fulfill({status:404,body:"{}"}),{times:1});
@@ -99,6 +108,7 @@ try {
       await expect(page.locator("#lookupStatus")).toContainText("cancelled");
     }
     if(indexed==="service"){
+      if(!await page.locator("#lookup").isVisible()) await page.locator("#traceOptions summary").click();
       await click("lookup");
       await expect(page.locator("#start")).toHaveText("Use current frame",{timeout:45000});
     }
@@ -217,7 +227,11 @@ try {
       await source.close();
       continue;
     }
-    await click("start");
+    if(indexed) await click("start");
+    else {
+      await page.locator("#traceOptions summary").click();
+      await click("watchEdits");
+    }
     try {
       await expect(page.locator("#work")).toBeVisible({timeout:8000});
       if(indexed){

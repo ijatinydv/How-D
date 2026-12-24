@@ -216,7 +216,7 @@ async function runScan(token,state){
     cutoff=Infinity;
     $("intro").hidden=$("finish").hidden=false;
     $("work").hidden=$("reset").hidden=true;
-    $("start").disabled=$("scan").disabled=false;
+    $("watchEdits").disabled=$("start").disabled=$("scan").disabled=false;
     $("hint").textContent="Pause on the finished detail and scan again, or trace while you watch.";
     message((reason || "No stable changes detected. Try a fixed view.")+warning);
     return;
@@ -235,7 +235,7 @@ $("cancelScan").onclick=()=>scan?.abort("Cancelled.");
 async function start(earlier=false){
   $("scan").disabled=true;
   request?.abort();
-  $("start").disabled=true;
+  $("watchEdits").disabled=$("start").disabled=true;
   $("library").disabled=true;
   const token=++session;
   try {
@@ -247,7 +247,7 @@ async function start(earlier=false){
       state=await source("frame");
     }
     if(state.wait || state.ad || state.hidden){
-      $("start").disabled=false;
+      $("watchEdits").disabled=$("start").disabled=false;
       message(state.hidden ? "The player is partly off screen. Fit the video in the tab and retry." :
         state.ad ? "Wait for the ad to end, then retry." : "The video is still loading. Retry once it plays.");
       return;
@@ -256,13 +256,13 @@ async function start(earlier=false){
     duration=state.duration;
     prepared=readyIndex(entries,id,state.duration);
     if(entries[id]?.events?.length && !prepared){
-      $("start").disabled=false;
+      $("watchEdits").disabled=$("start").disabled=false;
       message("This cut has a different duration. The full index cannot be used.");
       return;
     }
     if(token!==session) return;
     if(earlier && (!Number.isFinite(state.duration) || state.time<2)){
-      $("start").disabled=false;
+      $("watchEdits").disabled=$("start").disabled=false;
       message("Pause at least two seconds into a recorded tutorial.");
       return;
     }
@@ -288,7 +288,7 @@ async function start(earlier=false){
     }else sample(token);
   }catch{
     release();
-    $("start").disabled=false;
+    $("watchEdits").disabled=$("start").disabled=false;
     message("Couldn’t access the video. Open the extension from the active watch tab and allow tab capture.");
   }finally{
     $("library").disabled=active;
@@ -533,6 +533,8 @@ $("lookup").onclick=async()=>{
     }
     (await catalog)[id]=data;
     $("shared").hidden=true;
+    $("traceOptions").hidden=true;
+    $("start").hidden=false;
     $("hint").textContent="Full index ready. Pause at the finished detail and choose Use current frame.";
     $("start").textContent="Use current frame";
     message("Earlier edits are searchable.");
@@ -548,7 +550,7 @@ $("lookup").onclick=async()=>{
     }
   }
 };
-$("start").onclick=()=>start();
+$("start").onclick=$("watchEdits").onclick=()=>start();
 $("scan").onclick=()=>start(true);
 $("finish").onclick=finish;
 $("guided").onclick=()=>play(guide.map(item=>item.clip));
@@ -561,16 +563,20 @@ $("add").onclick=()=>{adding=true;message("Select another area to include its ch
 $("reset").onclick=()=>{closeSession();window.close();};
 window.addEventListener("pagehide",()=>{if(scan) source("inspect",cutoff).catch(()=>{});stopReplay();release();});
 if(!tabId || !id){
+  $("welcome").hidden=false;
   $("intro").hidden=true;
   $("hint").textContent="Open a YouTube watch page, then click the HOW’D toolbar icon there.";
 }else{
   catalog.then(data=>{
+    $("intro").hidden=false;
     if(data[id]?.events?.length){
       $("hint").textContent="This video has a full index. Pause on a finished detail to find its earlier edits.";
       $("start").textContent="Use current frame";
     }else{
       $("shared").hidden=false;
-      $("hint").textContent="Skipped ahead? Scan earlier playback to find how a detail was made.";
+      $("traceOptions").hidden=false;
+      $("start").hidden=true;
+      $("hint").textContent="Skipped ahead? Pause on the finished detail, then scan earlier playback.";
     }
   });
   chrome.tabs.onRemoved.addListener(tab=>{if(tab===tabId) closeSession();});
