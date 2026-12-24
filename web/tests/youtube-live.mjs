@@ -165,7 +165,7 @@ try{
       }
       const n=ranges.findIndex(text=>{
         const [start,end]=Array.from(text.matchAll(/(\d+):(\d+)/g),m=>Number(m[1])*60+Number(m[2]));
-        return start<=target+1 && end>=target-1;
+        return field ? start<=target && end>=target : start<=target+1 && end>=target-1;
       });
       if(scan) console.log("Scanned matches",ranges.length,ranges.slice(-10));
       if(scan){

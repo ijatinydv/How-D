@@ -33,3 +33,44 @@ test("reverse drag and edge click are bounded",()=>{
   const [x,y,w,h]=selection([1,1],[1,1]);
   assert.ok(x+w<=1 && y+h<=1 && w>0 && h>0);
 });
+
+const detail=[35/320,30/180,8/320,8/180];
+function scan(values,target){
+  const index=new Index();
+  index.track(pixels(target),100);
+  values.forEach((n,i)=>index.add(100+i*.5,pixels(n)));
+  return index;
+}
+
+test("a subtle fill reaches the final color without a raw stable event",()=>{
+  const index=scan([0,0,0,10,22,22,22],22);
+  assert.deepEqual(index.find(detail),[]);
+  const [change]=index.picks(detail);
+  assert.equal(change.start,100);
+  assert.ok(change.end>=102);
+  assert.deepEqual(index.picks([.5,.5,.05,.05]),[]);
+});
+test("short pointer passes do not outweigh an earlier permanent edit",()=>{
+  const index=scan([0,0,0,200,200,200,200,200,200,200,200,200,0,200,200,200,200],200);
+  const hits=index.picks(detail);
+  assert.equal(hits.length,1);
+  assert.ok(hits[0].end<106);
+});
+test("target comparisons cannot bridge a sampling interruption",()=>{
+  const index=scan([0,0,0],20);
+  index.gap();
+  for(const t of [102,102.5,103]) index.add(t,pixels(20));
+  assert.deepEqual(index.picks(detail),[]);
+});
+
+test("a fill in the final sample is corroborated only by a nearby saved frame",()=>{
+  const index=scan([0,0,0,0,200],200);
+  assert.deepEqual(index.picks(detail,110),[]);
+  assert.equal(index.picks(detail,102.4)[0].end,102.4);
+});
+
+test("a finishing highlight keeps the nearby handwriting in the replay",()=>{
+  const index=scan([0,0,0,50,50,50,50,50,50,50,50,50,50,50,220],220);
+  const [clip]=index.picks(detail,107.3);
+  assert.ok(clip.start<=101.5 && clip.end>=107);
+});

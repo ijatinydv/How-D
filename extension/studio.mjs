@@ -94,7 +94,7 @@ function closeSession(){
   session++;
   stopReplay();
   release();
-  index.events.length=0;
+  index=new Index();
   view.width=view.width;
   $("downloads").hidden=$("work").hidden=$("results").hidden=$("intro").hidden=true;
   $("cancelExport").click();
@@ -161,6 +161,8 @@ async function runScan(token,state,quick){
   const [x,y,w,h]=state.rect;
   view.height=Math.round(800*h*video.videoHeight/(w*video.videoWidth));
   ctx.drawImage(video,x*video.videoWidth,y*video.videoHeight,w*video.videoWidth,h*video.videoHeight,0,0,800,view.height);
+  small.drawImage(video,x*video.videoWidth,y*video.videoHeight,w*video.videoWidth,h*video.videoHeight,0,0,320,180);
+  index.track(small.getImageData(0,0,320,180).data,from);
   let reason;
   try{
     reason=await scanEarlier({cutoff,start:from,rate:state.rate,index,signal:controller.signal,
@@ -211,8 +213,9 @@ async function runScan(token,state,quick){
   if(token!==session) return;
   reopening=false;
   scan=null;
+  index.target=null;
   const warning=restored?.paused ? "" : " Return to the saved time manually.";
-  if(reason==="Cancelled." || !index.events.length){
+  if(reason==="Cancelled." || (!index.events.length && index.history.length<5)){
     samples.clear();
     index=new Index();
     cutoff=Infinity;
@@ -315,8 +318,18 @@ function select(box){
   boxes=adding ? [...boxes,box] : [box];
   adding=false;
   $("add").disabled=boxes.length>=5;
+  renderMatches(false);
+}
+function renderMatches(all){
+  stopReplay();
   clips=[];
-  for(const hit of boxes.flatMap(b=>index.find(b)).sort((a,b)=>a.start-b.start)){
+  const raw=boxes.flatMap(b=>index.find(b));
+  const hits=all || !index.history ? raw : boxes.flatMap(b=>index.picks(b,cutoff));
+  $("matches").hidden=!index.history || !raw.length;
+  $("matches").textContent=all ? "Back to suggested clips" : "Review all detected changes";
+  $("matches").onclick=()=>renderMatches(!all);
+  for(const hit of hits.sort((a,b)=>a.start-b.start)){
+    hit.start=Math.max(hit.start,index.start || 0);
     hit.end=Math.min(hit.end,cutoff,duration);
     const last=clips.at(-1);
     if(last && last.end>=hit.start) last.end=Math.max(last.end,hit.end);
@@ -452,11 +465,30 @@ async function next(token){
     }
     if(token!==session) return;
     message("Playing from "+clock(clip.start)+($("viewer").open?" in the original footage.":" in the video tab."));
+    let waitingSince;
     const poll=async()=>{
       if(token!==session) return;
       try{
         const state=await source("progress",clip.end);
         if(token!==session) return;
+        if(!state.wait) waitingSince=undefined;
+        else waitingSince??=Date.now();
+        if(state.wait && Date.now()-waitingSince>4500 && !clip.retried){
+          const tab=await chrome.tabs.get(tabId);
+          if(token!==session) return;
+          const url=new URL(tab.url);
+          if(url.hostname.endsWith(".youtube.com") && url.searchParams.get("v")===id){
+            reopening=true;
+            message("Playback stalled. Restarting this clip once...");
+            url.searchParams.set("t",Math.floor(clip.start)+"s");
+            url.searchParams.delete("start");
+            await chrome.tabs.update(tabId,{url:url.href});
+            await new Promise(resolve=>setTimeout(resolve,2200));
+            if(token!==session) return;
+            queue.unshift({...clip,retried:true});
+            return next(token);
+          }
+        }
         if(state.wait && Date.now()<deadline){ timer=setTimeout(poll,150);return; }
         if(state.ad || state.wait){stopReplay();message("Playback interrupted. Retry when ready.");return;}
         if(state.ended) return next(token);
