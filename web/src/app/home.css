@@ -31,6 +31,7 @@
 .landing footer a{text-decoration:underline;text-underline-offset:3px}
 @media(max-width:900px){
   .lookup,.guide,.filmstrip{grid-template-columns:1fr}
+  .section-head{flex-direction:column;align-items:flex-start}
   .hero{padding-top:32px}
   .guide{padding:56px 0 28px}
   .lookup{padding:20px}

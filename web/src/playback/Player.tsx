@@ -121,8 +121,8 @@ export default function Player({lesson, title, youtubeId, compact}: {lesson: Les
     <section className="pb-10">
       <div className="my-5 flex flex-wrap items-end justify-between gap-2 lg:my-6">
         <div>
-          <p className="mb-2 text-xs font-bold tracking-[.16em] text-accent uppercase">
-            {lesson.id in presets ? "Synthetic demo" : "Recording"} · {clock(media.durationMs)}
+          <p className="mb-2 text-sm text-muted">
+            {lesson.id in presets ? "Interactive lesson" : "Recording"} · {clock(media.durationMs)}
           </p>
           {compact
             ? <h2 className="font-serif text-2xl tracking-[-.03em] sm:text-3xl">{title}</h2>
@@ -199,7 +199,7 @@ export default function Player({lesson, title, youtubeId, compact}: {lesson: Les
         </div>
         <aside className="rounded-2xl border border-line bg-panel p-5 shadow-sm">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="text-2xl font-semibold tracking-[-.04em]">{box ? "Your lesson" : "How’d they do that?"}</h2>
+            <h2 className="font-serif text-2xl tracking-[-.03em]">{box ? "Your lesson" : "How’d they do that?"}</h2>
             {box && !posterMissing && <Detail media={media} box={box}/>}
           </div>
           <p aria-live="polite" className="mt-2 text-sm leading-relaxed text-muted">
@@ -254,10 +254,10 @@ export default function Player({lesson, title, youtubeId, compact}: {lesson: Les
                      edits.every(edit => edit.origin === "author") ? "Author" : "Mixed") + " · reviewed"
                   : "Detected";
                 const enabled = !excluded.has(clip.startMs);
-                return <div key={clip.startMs} className="flex items-center gap-3 py-3 has-[button[aria-current=true]]:bg-accent/5">
-                  <input type="checkbox" className="size-5 shrink-0 accent-accent" aria-label={"Include clip "+(i+1)}
+                return <div key={clip.startMs} className="flex items-start gap-3 py-3 has-[button[aria-current=true]]:bg-accent/5">
+                  <input type="checkbox" className="mt-1 size-5 shrink-0 accent-accent" aria-label={"Include clip "+(i+1)}
                     checked={enabled} onChange={() => toggle(clip)} />
-                  <button className="min-w-0 flex-1 text-left text-sm font-semibold hover:text-accent aria-current:text-accent"
+                  <button className="min-w-0 flex-1 text-left text-sm font-semibold leading-snug hover:text-accent aria-current:text-accent"
                     aria-current={activeClip === clip} disabled={!enabled || broken} onClick={() => play(false,included.indexOf(clip))}>
                     {prerequisite && <span className="mb-1 block text-xs font-bold text-accent">
                       {prerequisite.kind === "control" ? "Panel setting" :
@@ -266,11 +266,11 @@ export default function Player({lesson, title, youtubeId, compact}: {lesson: Les
                     {edits.map(edit => edit.thumbnail && <img key={edit.id} alt="Original board notation"
                       className="my-1 max-h-11 max-w-full rounded object-contain" src={edit.thumbnail} />)}
                     {label === "Visible canvas change" ? "Edit "+String(i+1).padStart(2,"0") : label}
-                    <span className="block text-xs font-normal text-muted">{((clip.endMs-clip.startMs)/1000).toFixed(1)}s · {credit}</span>
+                    <span className="mt-1 block text-xs font-normal text-muted">{((clip.endMs-clip.startMs)/1000).toFixed(1)}s · {credit}</span>
                   </button>
                   <button disabled={broken} title="Watch from here in source" aria-label={"Source at "+clock(clip.startMs)}
-                    className="rounded-md bg-stage px-2 py-1 font-mono text-xs text-accent hover:bg-raised"
-                    onClick={() => play(true,0,clip.startMs)}>{clock(clip.startMs)} ↗</button>
+                    className="shrink-0 rounded-md px-1 py-1 font-mono text-xs text-accent hover:underline"
+                    onClick={() => play(true,0,clip.startMs)}>{clock(clip.startMs)}</button>
                 </div>;
               })}
             </div>
