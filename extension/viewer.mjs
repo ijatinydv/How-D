@@ -1,7 +1,7 @@
 import {capture} from "./source.mjs";
-import {lesson,library,timeline} from "./library.mjs";
+import {lesson,library,timeline,saveRecord,playbackTime,sourceTime} from "./library.mjs";
 import {noteAt,sourceAt} from "./tutor.mjs";
-import {holdAfter,replayStart} from "./checkpoint.mjs";
+import {holdAfter,replayStart,heldPart} from "./checkpoint.mjs";
 
 const $=id=>document.getElementById(id);
 const clock=n=>Math.floor(n/60)+":"+String(Math.floor(n%60)).padStart(2,"0");
@@ -28,6 +28,20 @@ export function setupViewer({id,tabId,source,start,stop,draft,teaching}){
     if(!track?.parts.length) return null;
     if(time>=track.length) return track.parts.at(-1);
     return track.parts.findLast(clip=>clip.offset<=time) || track.parts[0];
+  }
+  function viewPart(){
+    return hold ? heldPart(hold,track) : partAt(at);
+  }
+  function displayTime(time){
+    return playbackTime(data,time);
+  }
+  function markPart(part){
+    if(!part) return;
+    const button=$("chapters").children[(part.number-1)*part.repeat+part.pass-1];
+    if(!button || button===current) return;
+    current?.removeAttribute("aria-current");
+    current=button;
+    current.setAttribute("aria-current","true");
   }
   function clearHold(){
     hold=null;
@@ -60,8 +74,9 @@ export function setupViewer({id,tabId,source,start,stop,draft,teaching}){
       position(hold.continueAt);
       $("toggle").textContent="Resume";
     }
-    renderPersonalHud(final ? track.parts.at(-1) : part,final);
-    if(notes) renderTeach(sourceAt(track,at),final);
+    renderPersonalHud(viewPart(),final);
+    markPart(viewPart());
+    if(notes) renderTeach(sourceAt(track, hold?.final ? track.length : (viewPart()?.offset ?? at)),final);
     note(final?"Lesson complete. Try the last practice, then play again.":"Practice this step, then continue.");
   }
   function clearPersonal(){
@@ -90,7 +105,7 @@ export function setupViewer({id,tabId,source,start,stop,draft,teaching}){
     $("teachPanel").hidden=hiddenNotes;
     $("hideTeach").textContent=hiddenNotes?"Show notes":"Hide notes";
     if(hiddenNotes) return;
-    const part=data?.personalized ? partAt(complete ? track.length : at) : null;
+    const part=data?.personalized ? (complete && !hold ? track.parts.at(-1) : viewPart()) : null;
     const currentNote=data?.personalized
       ? notes.steps[complete ? notes.steps.length-1 : (part?.chapter ?? 0)]
       : (complete ? notes.steps.at(-1) : noteAt(notes.steps,time));
@@ -117,8 +132,8 @@ export function setupViewer({id,tabId,source,start,stop,draft,teaching}){
   }
   function position(t){
     at=Math.min(track.length,Math.max(0,t));
-    if(!dragging) bar.value=String(at);
-    $("elapsed").textContent=clock(at)+" / "+clock(track.length);
+    if(!dragging) bar.value=String(displayTime(at));
+    $("elapsed").textContent=clock(displayTime(at))+" / "+clock(displayTime(track.length));
   }
   function release(){
     epoch++;
@@ -244,7 +259,7 @@ export function setupViewer({id,tabId,source,start,stop,draft,teaching}){
     $("chapters").replaceChildren();
     screen.height=450;
     position(0);
-    bar.max=String(track.length);
+    bar.max=String(displayTime(track.length));
     bar.value="0";
     track.parts.forEach((clip,i)=>{
       const button=document.createElement("button");
@@ -260,7 +275,7 @@ export function setupViewer({id,tabId,source,start,stop,draft,teaching}){
   }
   $("store").onclick=()=>{
     try{
-      save(lesson({...data,title:$("viewerTitle").value}));
+      save(saveRecord({...data,title:$("viewerTitle").value},!data.personalized || $("personalCaptions").checked));
       $("store").textContent="Saved ✓";
       $("store").disabled=true;
     }catch{note("Enter a title and make sure local storage has space.");}
@@ -271,20 +286,25 @@ export function setupViewer({id,tabId,source,start,stop,draft,teaching}){
   $("replayStep").onclick=()=>{if(hold) run(hold.replayAt);};
   bar.oninput=()=>{
     dragging=true;
-    $("elapsed").textContent=clock(Number(bar.value))+" / "+clock(track.length);
+    $("elapsed").textContent=clock(Number(bar.value))+" / "+clock(displayTime(track.length));
   };
   bar.onchange=()=>{
     dragging=false;
-    if(data?.personalized) renderPersonalHud(partAt(Number(bar.value)), Number(bar.value)>=track.length);
-    if(notes) renderTeach(sourceAt(track,Number(bar.value)), Number(bar.value)>=track.length);
-    run(Number(bar.value));
+    const next=sourceTime(data,Number(bar.value));
+    if(data?.personalized) renderPersonalHud(partAt(next), next>=track.length);
+    if(notes) renderTeach(sourceAt(track,next), next>=track.length);
+    run(next);
   };
   $("personalCaptions").onchange=()=>{
-    if(data?.personalized) renderPersonalHud(partAt(at), at>=track.length);
+    if(!data?.personalized) return;
+    personalOn=true;
+    renderPersonalHud(viewPart(), !!hold?.final || at>=track.length);
+    $("store").disabled=false;
+    $("store").textContent=data ? "Save a copy" : "Save tutorial";
   };
   $("hideTeach").onclick=()=>{
     hiddenNotes=!hiddenNotes;
-    if(notes) renderTeach(sourceAt(track,at), at>=track.length);
+    if(notes) renderTeach(sourceAt(track, viewPart()?.offset ?? at), !!hold?.final || at>=track.length);
   };
   dialog.onclose=()=>{
     pause();
@@ -310,7 +330,7 @@ export function setupViewer({id,tabId,source,start,stop,draft,teaching}){
       if(record){
         const track=timeline(record);
         const info=document.createElement("p");
-        info.textContent=clock(track.length)+" · "+track.parts.length+" segments · "+record.zoom+"× zoom";
+        info.textContent=clock(playbackTime(record,track.length))+" · "+track.parts.length+" segments · "+record.zoom+"× zoom";
         const link=document.createElement("a");
         link.href=url(record);
         link.target="_blank";

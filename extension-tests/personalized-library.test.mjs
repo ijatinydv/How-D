@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {lesson,timeline,library} from "../extension/library.mjs";
+import {lesson,timeline,library,saveRecord,playbackTime,sourceTime} from "../extension/library.mjs";
 import {buildPersonalizedLesson} from "../extension/personalized.mjs";
 
 const box=[.12,.18,.16,.14];
@@ -122,6 +122,36 @@ test("malformed personalized payloads are rejected",()=>{
   ]) assert.throws(()=>lesson({...valid,personalized}));
   assert.throws(()=>lesson({...valid,clips:[{start:4,end:6}]}));
   assert.throws(()=>lesson({...valid,captions:[{start:438,end:443,text:"only one"}]}));
+});
+
+test("saving with personalized captions off keeps them off on reopen",()=>{
+  const plan=buildPersonalizedLesson({steps:overlap,level:"beginner",videoId:"ZUzMB2T0yC4",duration:500,box});
+  const on=saveRecord(savedFrom(plan),true);
+  assert.equal(on.captions.length,2);
+  const off=saveRecord(savedFrom(plan),false);
+  assert.deepEqual(off.captions,[]);
+  assert.deepEqual(off.personalized.captionSteps,[]);
+  assert.deepEqual(off.personalized.pauseAfter,[0]);
+  assert.ok(timeline(off).parts.every(part=>part.cues.length===0));
+  const legacy=saveRecord({version:1,title:"Old",videoId:"1234567890a",duration:60,
+    clips:[{start:4,end:6}],box,zoom:2,rate:.5,repeat:1,captions:[{start:4,end:6,text:"Watch"}]},false);
+  assert.equal(legacy.captions[0].text,"Watch");
+});
+
+test("personalized playback time accounts for speed while source chapter times stay original",()=>{
+  const plan=buildPersonalizedLesson({steps:overlap,level:"beginner",videoId:"ZUzMB2T0yC4",duration:500,box});
+  const record=lesson(savedFrom(plan));
+  const track=timeline(record);
+  assert.equal(track.length,16);
+  assert.equal(playbackTime(record,track.length),32);
+  assert.equal(playbackTime(record,10),20);
+  assert.equal(sourceTime(record,20),10);
+  assert.equal(record.clips[0].start,438);
+  const advanced=lesson(savedFrom(buildPersonalizedLesson({steps:overlap,level:"advanced",videoId:"ZUzMB2T0yC4",duration:500,box})));
+  assert.equal(playbackTime(advanced,timeline(advanced).length),8);
+  const legacy=lesson({version:1,title:"Old",videoId:"1234567890a",duration:60,
+    clips:[{start:4,end:6}],box,zoom:2,rate:.5,repeat:2,captions:[]});
+  assert.equal(playbackTime(legacy,timeline(legacy).length),4);
 });
 
 test("paused save, listing, unavailable storage and remove stay compatible",()=>{

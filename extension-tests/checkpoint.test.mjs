@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {holdAfter,replayStart} from "../extension/checkpoint.mjs";
+import {holdAfter,replayStart,heldPart} from "../extension/checkpoint.mjs";
 import {timeline,lesson} from "../extension/library.mjs";
 
 const record=lesson({
@@ -23,6 +23,18 @@ test("beginner holds only after the last pass of a nonfinal chapter",()=>{
 test("replay this step starts at pass 1 of the completed chapter",()=>{
   assert.equal(replayStart(track,0),0);
   assert.equal(replayStart(track,1),10);
+});
+
+test("checkpoint display stays on the completed overlapping chapter",()=>{
+  const hold=holdAfter(track.parts[1],track);
+  const shown=heldPart(hold,track);
+  assert.equal(shown.chapter,0);
+  assert.equal(shown.pass,2);
+  assert.equal(shown.cues[0].text,"A");
+  assert.equal(track.parts.findLast(part=>part.offset<=hold.continueAt).chapter,1);
+  const done=heldPart({final:true,chapter:1},track);
+  assert.equal(done.chapter,1);
+  assert.equal(done.cues[0].text,"B");
 });
 
 test("final completion is not treated as a mid-lesson hold",()=>{

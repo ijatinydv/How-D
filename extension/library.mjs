@@ -50,6 +50,22 @@ export function lesson(data){
   return record;
 }
 
+export function saveRecord(data,captionsOn=true){
+  const record=lesson(data);
+  if(!record.personalized || captionsOn) return record;
+  return lesson({...record,captions:[],personalized:{...record.personalized,captionSteps:[]}});
+}
+
+export function playbackTime(record,sourceSeconds){
+  const rate=record?.personalized && record.rate>0 ? record.rate : 1;
+  return sourceSeconds/rate;
+}
+
+export function sourceTime(record,shownSeconds){
+  const rate=record?.personalized && record.rate>0 ? record.rate : 1;
+  return shownSeconds*rate;
+}
+
 function partsFrom(data){
   if(!data.personalized) return planLesson(data.clips,data.repeat,data.captions);
   const {captionSteps,pauseAfter}=data.personalized;
