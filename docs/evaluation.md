@@ -150,3 +150,16 @@ The design control run using the original stable detector on the last minute pro
 The demo page includes a silent, cropped and captioned recording from that design test. It omits waiting and the playback retry. Source [heathenX episode 017 via Peppertop Comics](https://www.youtube.com/watch?v=0hfrKdCZ4eU), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 The subsequent full design retest on e93309a took 331.839 s, observed 378 of 435 seconds and suggested 5:13 to 5:19 and 7:10 to 7:15. The latter passed the unchanged design target and replay stopped at 435.09 s. The earlier full run had 46 matches and missed the target. Coverage varies with buffering and system load. The large time saving applies to narrowing the window.
+
+## Phase 6.16 | Optional teaching
+
+This is mock evidence only. No OpenAI call was made.
+
+On the unindexed [inking guide](https://www.youtube.com/watch?v=ZUzMB2T0yC4&t=450s), `HOWD_FIELD=art`, `HOWD_QUICK=1` and `HOWD_COMPARE_LEVELS=mock` paused at 450 seconds, scanned the last minute in 49.238 seconds and observed 55 of 60 seconds (82 change samples). The selection at (0.20, 0.30) produced one match, 7:13–7:23, and one comparison row. The local mock returned the same row for both levels.
+
+| Level | Source interval | Rank | Notice | Why | Practice | Calls |
+| --- | --- | --- | --- | --- | --- | ---: |
+| Beginner | 7:13–7:19 | 1 | A dark mark appears beside the line. | The edge looks fuller. | Pause and compare the gap. | 1 |
+| Advanced | 7:13–7:19 | 1 | The edge gains a closer dark mark. | Spacing changes the visual weight. | Compare the gap at both ends. | 1 |
+
+These sentences come from the fixture, not a model. They prove the panel, level label and session-only wording. They do not show that a model can teach the upper lashes. A live two-call comparison remains pending. Empty grounded output would pass safety and still would not demonstrate teaching.

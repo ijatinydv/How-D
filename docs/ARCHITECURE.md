@@ -343,6 +343,8 @@ See [production validation](production-validation.md) for the executable release
 
 ### OpenAI provider migration
 
+Optional teaching adds `teach: bool = false` to the existing sheet. Standard clients omit the key. The provider user JSON never includes it. When the flag is true, the server appends a beginner or advanced instruction to the unchanged grounding prompt and still makes one call. The response shape, storage schema and guide API version stay the same. Teaching notes live only in the open guided viewer. An older server that rejects the flag returns the learner to standard mode without a retry.
+
 The extension 0.7.0 disclosure, hosted and loopback POST /v2/tutor endpoint and health contract guideApi 3 ship together. Older clients cannot invoke OpenAI with prior-provider consent. The backend uses OpenAI Chat Completions with store disabled and one JPEG comparison sheet per tutor call. It requests a strict JSON schema, rejects incomplete or refused answers and checks evidence row bounds and uniqueness before mapping to local clips. No automatic tutor retry. The offline guide and replay remain available. Authoring and the separate study CLI use the same transport and OPENAI_MODEL, default gpt-6-luna. Only trusted server or local authoring processes read OPENAI_API_KEY. See [deployment](RENDER.md).
 
 ### Homepage walkthrough
