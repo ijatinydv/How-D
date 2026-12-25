@@ -72,4 +72,10 @@ npm.cmd --prefix web run build
 npm.cmd --prefix web run preview
 ```
 
-Open the preview URL, then `/demo/`. More detail: [architecture notes](docs/ARCHITECURE.md), [AI policy](docs/ai.md), [extension](docs/extension.md), [evaluation](docs/evaluation.md).
+The preview serves the static export at `http://127.0.0.1:4173` with video range requests. No API key is required.
+
+- `/demo/` plays the real art, design, and math recordings.
+- `/demo/?lesson=portrait`, `/demo/?lesson=button`, and `/demo/?lesson=equation` open the three reviewed interactive packages.
+- Reload keeps the selected lesson.
+
+More detail: [architecture notes](docs/ARCHITECURE.md), [AI policy](docs/ai.md), [extension](docs/extension.md), [evaluation](docs/evaluation.md).
