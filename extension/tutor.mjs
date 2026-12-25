@@ -17,6 +17,22 @@ export function requestGuide(hostedOrigin,token,signal,body){
     body:JSON.stringify(body)});
 }
 
+export function noteAt(steps,time){
+  const active=(steps||[]).filter(item=>time>=item.clip.start && time<item.clip.end);
+  if(!active.length) return null;
+  return active.sort((a,b)=>b.clip.start-a.clip.start || a.rank-b.rank)[0];
+}
+
+export function sourceAt(track,at){
+  if(!track?.parts?.length) return null;
+  if(at>=track.length){
+    const last=track.parts.at(-1);
+    return last.end;
+  }
+  const part=track.parts.findLast(clip=>clip.offset<=at) || track.parts[0];
+  return part.start+Math.max(0,at-part.offset);
+}
+
 export function resolveSteps(result,rows){
   if(!Array.isArray(result?.steps) || result.steps.length>3) throw Error("Invalid guide");
   const seen=new Set();
@@ -177,7 +193,7 @@ export function setupTutor(play,clock,onGuide){
       display(steps,play,clock,preview);
       submitted={teach,level,goal};
       generated=true;
-      onGuide(steps);
+      onGuide(steps,submitted);
       offer();
       notify(steps.length ? "AI picks in playback order · Use Play guided lesson above for all steps. Check each suggestion against the original." :
         "No clear match for that goal. Try a more specific region.");

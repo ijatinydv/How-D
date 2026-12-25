@@ -24,7 +24,7 @@ let active=false,finished=false,session=0,timer,stream,rect,drag,adding=false;
 let boxes=[],clips=[],moments=[],queue=[],replaying=false;
 
 const samples=new Samples();
-let guide=[],options,duration;
+let guide=[],teaching=null,options,duration;
 function activeCaptions(){
   return $("captions").checked ? guide.map(({clip,step})=>({
     start:clip.start,end:clip.end,text:step.caption??step.change
@@ -34,15 +34,17 @@ function preferences(){
   return {rate:Number($("rate").value),zoom:Number($("zoom").value),box:rect};
 }
 const viewer=setupViewer({id,tabId,source,stop:stopReplay,start:startQueue,
+  teaching:()=>teaching,
   draft(guided){
     const selected=guided ? guide.map(item=>item.clip) : clips.filter(c=>c.enabled);
     return {version:1,videoId:id,duration,title:"My tutorial · "+clock(selected[0].start),
       clips:selected,captions:activeCaptions(),repeat:Number($("repeat").value),...preferences()};
   }
 });
-const refreshTutor=setupTutor(play,clock,steps=>{
+const refreshTutor=setupTutor(play,clock,(steps,meta)=>{
   if(guide.length) stopReplay();
   guide=steps;
+  teaching=meta?.teach && steps.length ? {level:meta.level,steps} : null;
   $("guideOption").hidden=$("captionOption").hidden=!steps.length;
   $("captions").checked=false;
   $("guided").textContent="▶ Play guided lesson · "+steps.length+(steps.length===1?" step":" steps");

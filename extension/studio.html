@@ -115,6 +115,16 @@
 <canvas id="picture" width="800" height="450" aria-label="Original video"></canvas>
 <input type="range" id="scrub" min="0" step="0.01" value="0" aria-label="Combined tutorial time">
 <div class="line"><button class="primary" id="toggle">Play</button><output id="elapsed"></output><button id="store">Save tutorial</button></div>
+<div id="teachChrome" hidden>
+<button type="button" id="hideTeach">Hide notes</button>
+<section id="teachPanel">
+<div class="line"><small id="teachLevel"></small><span id="teachCount" aria-live="polite"></span><span id="teachRange"></span></div>
+<p id="teachNotice"></p>
+<p id="teachWhy"></p>
+<details id="teachTry"><summary>Try</summary><p id="teachPractice"></p></details>
+<small>Session only · not saved with the tutorial</small>
+</section>
+</div>
 <p id="watchStatus" role="status"></p>
 <p>Keep the <a id="original" target="_blank" rel="noreferrer">YouTube source ↗</a> visible. Sound plays there. Saves keep timings, settings and enabled captions on this device.</p>
 <small>CHAPTERS / SOURCE TIMES</small><div id="chapters"></div>

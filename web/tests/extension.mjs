@@ -196,6 +196,7 @@ try {
         await page.selectOption("#repeat","1");
         await click("watchGuide");
         await expect(page.locator("#watchStatus")).toContainText("Playing from",{timeout:9000});
+        await expect(page.locator("#teachChrome")).toBeHidden();
         await expect(caption).toBeVisible();
         await click("exitViewer");
         await expect(caption).toHaveCount(0);

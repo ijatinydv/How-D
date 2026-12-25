@@ -163,6 +163,13 @@ dialog .line:first-child{margin-top:0}
 #chapters [aria-current=true]{border-color:var(--accent);color:var(--accent);background:#f8e8e6}
 dialog p{font-size:13px}
 #watchStatus{color:var(--accent);margin-bottom:4px}
+#teachChrome{margin:10px 0}
+#teachPanel{margin:8px 0 0;padding:10px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+#teachPanel .line{gap:8px;justify-content:flex-start}
+#teachLevel,#teachCount,#teachRange{font:500 12px var(--mono);color:var(--muted)}
+#teachNotice,#teachWhy,#teachPractice{color:var(--ink);margin:6px 0}
+#hideTeach{margin-left:auto;padding:6px 10px;font-size:13px}
+#teachTry summary{cursor:pointer;color:var(--accent);font-size:13px}
 #saved article{padding:14px;background:var(--raised);border-radius:14px;margin-bottom:12px}
 #saved h3{margin:0;overflow-wrap:anywhere;font-family:var(--serif);font-weight:560}
 #saved button{margin-left:10px}
@@ -188,6 +195,8 @@ dialog p{font-size:13px}
   #welcome{padding:18px}
   #welcome h2{font-size:24px}
   #settings{grid-template-columns:1fr}
+  #teachPanel .line{align-items:flex-start}
+  #hideTeach{margin-left:0}
 }
 @media (prefers-reduced-motion:reduce){
   *{transition:none!important;animation:none!important}
