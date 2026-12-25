@@ -113,6 +113,22 @@ a{color:var(--accent);text-underline-offset:3px}
 #guided{width:100%;margin:12px 0 3px;color:var(--accent);border-color:#e2b4b0}
 #practice .line{margin:10px 0 0}
 #practice p{margin:6px 0}
+#teachOffer{margin:8px 0 0}
+#teachMe.quiet{
+  display:inline;
+  padding:0;
+  border:0;
+  background:none;
+  color:var(--muted);
+  font:500 13px var(--sans);
+  text-align:left;
+  text-decoration:underline;
+  text-underline-offset:3px;
+  white-space:normal;
+}
+#teachMe.quiet:hover{color:var(--accent);border:0}
+#teachOption{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:13px;color:var(--muted)}
+#teachHint{margin:0 0 12px;font-size:13px}
 #captions{accent-color:var(--accent)}
 #lesson article>button{display:block;margin:8px 0}
 dialog{

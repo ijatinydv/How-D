@@ -66,6 +66,7 @@
 <div id="guideOption" hidden><button class="primary" id="watchGuide">Watch guided lesson here</button><button id="guided">▶ Play guided lesson</button>
 <p>Review or edit captions under AI notes below.</p></div>
 <div class="line"><button class="primary" id="watch">▶ Watch here</button><button id="play">Replay on YouTube</button><button id="clear">Clear selection</button></div>
+<p id="teachOffer" hidden><button type="button" id="teachMe" class="quiet">Still unclear? Teach me this step</button></p>
 <output id="position" aria-live="polite"></output>
 </section>
 <div id="history" hidden>
@@ -79,6 +80,8 @@
 <input id="goal" maxlength="160" placeholder="e.g. How did they shade the iris?">
 <label for="level">Practice level</label>
 <select id="level"><option value="beginner">Beginner</option><option value="advanced">Advanced</option></select>
+<label id="teachOption"><input type="checkbox" id="teach"> Explain while I watch</label>
+<p id="teachHint" hidden></p>
 <details><summary>Preview what you’ll send · Before / After</summary>
 <div id="comparison"></div></details>
 <p>Optional AI guide · Send up to six cropped pairs, your goal and level through the guide service to OpenAI. One paid request. Only share images you have permission to use.</p>

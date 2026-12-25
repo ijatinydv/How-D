@@ -3,6 +3,12 @@ import {comparisons,sheet,rgb} from "./evidence.mjs";
 const $=id=>document.getElementById(id);
 const endpoint="http://127.0.0.1:4175/v2/tutor";
 
+export function guideBody(goal,level,rows,image,teach){
+  const body={goal,level,rows,rgb:image};
+  if(teach) body.teach=true;
+  return body;
+}
+
 export function requestGuide(hostedOrigin,token,signal,body){
   return fetch(hostedOrigin ? new URL("/v2/tutor",hostedOrigin) : endpoint,{method:"POST",credentials:"omit",redirect:"error",
     cache:"no-store",referrerPolicy:"no-referrer",headers:{"Content-Type":"application/json",
@@ -66,36 +72,73 @@ function display(steps,play,clock,preview){
   });
 }
 
+const HELPERS={
+  beginner:"One visible change and one thing to try.",
+  advanced:"Compare details and check your technique."
+};
+
 export function setupTutor(play,clock,onGuide){
   $("pairCommand").textContent="python -m howd.service --guide-extension "+chrome.runtime.id+" --guide-calls 3";
   const hostedOrigin=chrome.runtime.getManifest().optional_host_permissions?.find(origin=>origin.startsWith("https://"));
   const access=$("guideToken");
   $("hostedAccess").hidden=!hostedOrigin;
   $("pairCommand").closest("details").hidden=!!hostedOrigin;
-  let controller,version=0,rows=[],preview;
+  let controller,version=0,rows=[],preview,generated=false,submitted=null;
   const notify=text=>$("guideStatus").textContent=text;
   const send=$("sendGuide");
-  function invalidate(){
-    onGuide([]);
+  function offer(){
+    $("teachOffer").hidden=!preview || generated;
+  }
+  function helper(){
+    const on=$("teach").checked;
+    $("teachHint").hidden=!on;
+    $("teachHint").textContent=on ? HELPERS[$("level").value]+" Uses one request. Changing level requires a new explicit send." : "";
+  }
+  function stopWaiting(){
     version++;
     controller?.abort();
     controller=null;
-    $("lesson").replaceChildren();
     send.disabled=!preview;
     $("cancelGuide").hidden=true;
-    notify("");
   }
-  $("goal").oninput=$("level").onchange=()=>{if(preview) invalidate();};
+  function invalidate(){
+    onGuide([]);
+    generated=false;
+    submitted=null;
+    stopWaiting();
+    $("lesson").replaceChildren();
+    notify("");
+    offer();
+  }
+  function settingsChanged(){
+    helper();
+    if(!preview) return;
+    if($("lesson").childElementCount && (submitted?.teach || $("teach").checked)){
+      stopWaiting();
+      notify("Showing the previous guide. Send again to replace it.");
+      return;
+    }
+    invalidate();
+  }
+  $("goal").oninput=$("level").onchange=settingsChanged;
+  $("teach").onchange=()=>{helper(); if(preview) settingsChanged();};
+  $("teachMe").onclick=()=>{
+    $("tutor").scrollIntoView({block:"nearest"});
+    $("teach").focus();
+  };
   $("cancelGuide").onclick=()=>{
     invalidate();
     notify("Stopped waiting. A request already sent may still incur a charge.");
   };
+  helper();
+  offer();
   send.onclick=async()=>{
     const goal=$("goal").value.trim();
     if(!goal){$("goal").focus();notify("Describe what you want to learn first.");return;}
     if(!preview || controller) return;
     const token=access.value.trim();
     if(hostedOrigin && !token){access.focus();notify("Enter the guide access code.");return;}
+    const teach=$("teach").checked, level=$("level").value;
     invalidate();
     const current=version;
     const task=controller=new AbortController();
@@ -107,11 +150,13 @@ export function setupTutor(play,clock,onGuide){
       if(current!==version) return;
       if(!granted){notify("Service access declined. Your clips are still available.");return;}
       notify(hostedOrigin ? "Preparing your guide. The first request may take a minute while the server wakes up." : "Asking OpenAI to compare the visible changes…");
-      const response=await requestGuide(hostedOrigin,token,task.signal,{
-        goal,level:$("level").value,rows:rows.length,rgb:rgb(preview)
-      });
+      const response=await requestGuide(hostedOrigin,token,task.signal,guideBody(goal,level,rows.length,rgb(preview),teach));
       if(current!==version) return;
       if(!response.ok){
+        if(teach && (response.status===400 || response.status===422)){
+          notify("This guide service does not support teaching yet. Uncheck Explain while I watch and send again for the standard guide. Replay still works.");
+          return;
+        }
         if(response.status===502){
           const detail=await response.json().catch(()=>null);
           if(current!==version) return;
@@ -130,7 +175,10 @@ export function setupTutor(play,clock,onGuide){
       if(current!==version) return;
       const steps=resolveSteps(result,rows);
       display(steps,play,clock,preview);
+      submitted={teach,level,goal};
+      generated=true;
       onGuide(steps);
+      offer();
       notify(steps.length ? "AI picks in playback order · Use Play guided lesson above for all steps. Check each suggestion against the original." :
         "No clear match for that goal. Try a more specific region.");
     }catch(error){
@@ -147,6 +195,7 @@ export function setupTutor(play,clock,onGuide){
     send.disabled=true;
     $("comparison").replaceChildren();
     $("tutor").hidden=!samples?.frames.length || !clips?.some(c=>c.enabled) || !box;
+    offer();
     if($("tutor").hidden) return;
     const selection=version;
     rows=comparisons(samples.frames,events,clips,box);
@@ -157,6 +206,7 @@ export function setupTutor(play,clock,onGuide){
       preview=canvas;
       $("comparison").append(canvas);
       send.disabled=false;
+      offer();
     }catch{
       if(selection===version) notify("Could not prepare this comparison.");
     }

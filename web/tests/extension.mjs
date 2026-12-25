@@ -131,6 +131,24 @@ try {
       if(tutor){
         await page.locator("#goal").fill("Draw the mark");
         await page.locator("#level").selectOption("advanced");
+        await expect(page.locator("#teach")).not.toBeChecked();
+        await expect(page.locator("#teachMe")).toBeVisible();
+        await expect(page.locator("#teachHint")).toBeHidden();
+        await page.locator("#teachMe").click();
+        await expect(page.locator("#teach")).toBeFocused();
+        await expect(page.locator("#teach")).not.toBeChecked();
+        let tutorCalls=0;
+        const countTutor=route=>{tutorCalls++; return route.continue();};
+        await page.route("**/v2/tutor",countTutor);
+        await page.locator("#teach").check();
+        await expect(page.locator("#teachHint")).toContainText("Compare details and check your technique");
+        await page.locator("#level").selectOption("beginner");
+        await expect(page.locator("#teachHint")).toContainText("One visible change and one thing to try");
+        await page.locator("#level").selectOption("advanced");
+        await page.locator("#teach").uncheck();
+        await expect(page.locator("#teachHint")).toBeHidden();
+        expect(tutorCalls).toBe(0);
+        await page.unroute("**/v2/tutor",countTutor);
         await page.route("**/v2/tutor",route=>route.fulfill({
           status:502,json:{error:"invalid_guide"}
         }),{times:1});
@@ -139,6 +157,7 @@ try {
         await expect(page.locator("#play")).toBeEnabled();
         await click("sendGuide");
         await expect(page.locator("#guideStatus")).toContainText("AI picks",{timeout:12000});
+        await expect(page.locator("#teachMe")).toBeHidden();
         await expect(page.locator("#lesson article")).toHaveCount(1);
         await expect(page.locator("#lesson h3")).toBeHidden();
         await expect(page.locator("#lesson .primary")).toContainText("Replay original");
