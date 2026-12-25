@@ -6,14 +6,14 @@ from unittest.mock import Mock
 import pytest
 
 from howd.service import Server, Store
-from howd.tutor import PROMPT, Tutor
+from howd.tutor import PROMPT, Tutor, teaching_prompt
 from howd.explain.provider import RejectedRequest, Settings
 from howd.register import request
 
 
-def body(rows=1):
+def body(rows=1, **extra):
     return json.dumps(dict(goal="Window bars", level="beginner", rows=rows,
-                           rgb=base64.b64encode(bytes(384*144*3*rows)).decode())).encode()
+                           rgb=base64.b64encode(bytes(384*144*3*rows)).decode(), **extra)).encode()
 
 
 def answer(*rows):
@@ -106,6 +106,80 @@ def test_standard_provider_payload_stays_exact():
     with pytest.raises(ValueError):
         Tutor(Settings(True, "key"), "a"*32, 1, send).ask(json.dumps(extra).encode())
     assert len(captured) == 1
+    captured.clear()
+    assert Tutor(Settings(True, "key"), "a"*32, 1, send).ask(body(teach=False))[0] == 200
+    request = json.loads(captured[0])
+    assert json.loads(request["messages"][1]["content"][0]["text"]) == {
+        "goal": "Window bars", "level": "beginner", "rows": 1}
+    assert request["messages"][0]["content"] == PROMPT
+
+
+def image_bytes(payload):
+    return json.loads(payload)["messages"][1]["content"][1]["image_url"]["url"]
+
+
+def test_teaching_instructions_differ_and_keep_the_same_image():
+    beginner = teaching_prompt("beginner", True)
+    advanced = teaching_prompt("advanced", True)
+    assert teaching_prompt("beginner", False) == teaching_prompt("advanced", False) == PROMPT
+    assert beginner != advanced
+    assert "landmark" in beginner.lower() or "plain" in beginner.lower()
+    assert "spacing" in advanced.lower() or "alignment" in advanced.lower()
+    captured = []
+    def send(settings, data):
+        captured.append(data)
+        return answer(1)
+    tutor = Tutor(Settings(True, "key"), "a"*32, 2, send)
+    goal = "Window bars"
+    rgb = json.loads(body())["rgb"]
+    for level in ("beginner", "advanced"):
+        raw = json.dumps(dict(goal=goal, level=level, rows=1, rgb=rgb, teach=True)).encode()
+        assert tutor.ask(raw)[0] == 200
+    first, second = map(json.loads, captured)
+    assert image_bytes(captured[0]) == image_bytes(captured[1])
+    assert first["messages"][0]["content"] == beginner
+    assert second["messages"][0]["content"] == advanced
+    for request, level in ((first, "beginner"), (second, "advanced")):
+        user = json.loads(request["messages"][1]["content"][0]["text"])
+        assert user == {"goal": goal, "level": level, "rows": 1}
+        assert "teach" not in request["messages"][1]["content"][0]["text"]
+
+
+@pytest.mark.parametrize("patch", [
+    {"level": "expert"},
+    {"teach": "true"},
+    {"teach": 1},
+    {"teach": None},
+])
+def test_reject_invalid_level_or_teach_flag(patch):
+    calls = []
+    raw = json.loads(body())
+    raw.update(patch)
+    with pytest.raises(ValueError):
+        Tutor(Settings(True, "key"), "a"*32, 1, lambda *args: calls.append(args) or answer(1)).ask(
+            json.dumps(raw).encode())
+    assert calls == []
+
+
+@pytest.mark.parametrize("raw", ["invalid", answer(1, 1), answer(2), answer(0),
+                                 json.dumps({"steps": [dict(row=1, change="A line appears",
+                                                            why="Divide the window",
+                                                            practice="Check the center")] * 4})])
+def test_reject_untrusted_teaching_steps(raw):
+    assert Tutor(Settings(True, "key"), "a"*32, 1, lambda *_: raw).ask(body(teach=True)) == (
+        502, {"error": "invalid_guide"})
+
+
+def test_teaching_empty_disabled_budget_and_rejection():
+    assert Tutor(Settings(), "a"*32, 1).ask(body(teach=True))[0] == 503
+    tutor = Tutor(Settings(True, "key"), "a"*32, 1, lambda *_: answer())
+    assert tutor.ask(body(teach=True)) == (200, {"steps": []})
+    assert tutor.ask(body(teach=True))[0] == 429
+    def send(*args):
+        raise RejectedRequest(401)
+    rejected = Tutor(Settings(True, "key"), "", 1, send)
+    assert rejected.ask(body(teach=True)) == (502, {"error": "provider_rejected", "status": 401})
+    assert rejected.ask(body(teach=True))[0] == 429
 
 
 @pytest.mark.parametrize("finish,refusal,status", [

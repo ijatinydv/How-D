@@ -30,6 +30,28 @@ tool settings and timestamps. If one row suffices return only one.
 Return only JSON: {"steps":[{"row":1,"change":"...","why":"...","practice":"..."}]}.
 Use one short English sentence per field."""
 
+BEGINNER = """
+Teach a beginner after ranking. Keep the same grounding rules.
+Name one visible landmark in plain words, explain the effect of that change, and
+give one easy pause-and-compare action. Explain any necessary term.
+Keep change to at most 16 words. Keep why and practice to one short sentence each.
+Avoid generic praise, repeating the goal, or inventing detail to force a different level."""
+
+ADVANCED = """
+Teach an advanced learner after ranking. Keep the same grounding rules.
+Identify a grounded relationship such as spacing, alignment, continuity or contrast.
+Explain a visible consequence and offer a specific self-check.
+Never substitute jargon for instruction. Keep change to at most 16 words.
+Keep why and practice to one short sentence each. Avoid generic praise, repeating
+the goal, or inventing detail to force a different level."""
+
+
+def teaching_prompt(level, teach=False):
+    if not teach:
+        return PROMPT
+    extra = BEGINNER if level == "beginner" else ADVANCED
+    return PROMPT + extra
+
 
 class Strict(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
@@ -40,6 +62,7 @@ class Sheet(Strict):
     level: Literal["beginner", "advanced"]
     rows: int = Field(ge=1, le=6)
     rgb: str = Field(max_length=1327104, repr=False)
+    teach: bool = False
 
     @field_validator("goal")
     @classmethod
@@ -67,7 +90,7 @@ def payload(sheet, model):
     if not ok:
         raise ValueError("Bad sheet")
     uri = "data:image/jpeg;base64," + base64.b64encode(jpeg).decode()
-    content = [{"type":"text","text":sheet.model_dump_json(exclude={"rgb"})},
+    content = [{"type":"text","text":sheet.model_dump_json(exclude={"rgb","teach"})},
                {"type":"image_url","image_url":{"url":uri}}]
     response_format = {"type": "json_schema", "json_schema": {
         "name": "visual_guide", "strict": True, "schema": Answer.model_json_schema(),
@@ -75,7 +98,7 @@ def payload(sheet, model):
     return json.dumps(dict(model=model, store=False, max_completion_tokens=1200,
                            **({"reasoning_effort": "none"} if model == "gpt-6-luna" else {}),
                            response_format=response_format,
-                           messages=[dict(role="system",content=PROMPT),
+                           messages=[dict(role="system",content=teaching_prompt(sheet.level, sheet.teach)),
                                      dict(role="user",content=content)])).encode()
 
 
