@@ -36,9 +36,9 @@ def main():
     print("Render OpenAI guide configured for", health["model"])
     home = get(SITE + "/")
     demo = get(SITE + "/demo/")
-    if b"howd-chrome.zip" not in home or b"gradient.webp" not in demo:
+    if b"howd-chrome.zip" not in home or not all(name in demo for name in (b"gradient.webp", b"inking.webp", b"howd-in-action.webp")):
         raise ValueError("Missing download or demo page")
-    for name in ("howd-in-action.mp4", "howd-in-action.webp", "gradient.mp4", "gradient.webp"):
+    for name in ("howd-in-action.mp4", "howd-in-action.webp", "gradient.mp4", "gradient.webp", "inking.mp4", "inking.webp"):
         if name.startswith("howd") and name.encode() not in home:
             raise ValueError(f"Missing walkthrough reference: {name}")
         expected = (ROOT / "web/public" / name).read_bytes()

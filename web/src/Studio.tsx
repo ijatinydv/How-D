@@ -6,13 +6,31 @@ import type { Lesson } from "./lesson/types";
 import {resolveYoutube} from "./lesson/youtube";
 import Player from "./playback/Player";
 
+const recordings = [
+  {
+    category:"Art", file:"inking", title:"How did they ink the lashes?",
+    description:"At 7:30 we selected the upper lashes. Watch Quick scan find the strokes in the preceding minute.",
+    source:"ZUzMB2T0yC4", time:437, credit:"FSI, Inking a Drawing", license:"", label:"Creative Commons",
+  },
+  {
+    category:"Design", file:"gradient", title:"Where did that shine come from?",
+    description:"At 7:15 we selected the pink insert. Quick scan took 38 seconds and found one clip. We cut one playback retry.",
+    source:"0hfrKdCZ4eU", time:430, credit:"heathenX via Peppertop Comics", license:"by/4.0", label:"CC BY 4.0",
+  },
+  {
+    category:"Math", file:"howd-in-action", title:"Where did the −9 come from?",
+    description:"At 3:35 we selected the answer, chose the first of two matches and replayed the teacher’s work at half speed.",
+    source:"OnPZAq1hAj8", time:207, credit:"James Sousa, Mathispower4u", license:"by-sa/3.0", label:"CC BY-SA 3.0",
+  },
+];
+
 export default function Studio() {
   const [catalog, setCatalog] = useState<CatalogEntry[]>([]);
   const [selected, setSelected] = useState("");
   const [lesson, setLesson] = useState<Lesson>();
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
-  const [showFilm,setShowFilm] = useState(false);
+  const [playing,setPlaying] = useState<string>();
   const [links, setLinks] = useState(false);
   const [notice,setNotice] = useState("");
   function choose(id:string){
@@ -86,6 +104,7 @@ export default function Studio() {
             <svg width="20" height="16" aria-hidden="true" viewBox="0 0 20 16"><rect x="0" y="1" width="20" height="14" rx="4" fill="currentColor"/><path d="M8 5v6l5-3z" fill="var(--color-paper)"/></svg>
             <span className="hidden lg:block">YouTube</span>
           </button></div>}
+        <a href="#recordings" className="text-sm font-semibold text-accent hover:underline">Watch real tests ↓</a>
       </header>
       {!!catalog.length && <form hidden={!links} id="links" className="mt-4 rounded-xl border border-line bg-panel p-4 text-sm" onSubmit={e=>{
         e.preventDefault();
@@ -112,19 +131,25 @@ export default function Studio() {
       {error ? <div className="py-14" role="alert">{error} <button className="underline" onClick={() => {setError(""); setRetry(n => n+1);}}>Retry</button></div>
         : lesson && entry ? <Player youtubeId={entry.youtubeId} key={entry.manifest} lesson={lesson} title={entry.title} />
         : <p role="status" className="py-14">Loading recording…</p>}
-      <section aria-labelledby="gradient-title" className="my-8 grid items-center gap-6 rounded-2xl border border-line bg-panel p-4 sm:p-6 lg:grid-cols-2">
-        <div className="space-y-3">
-          <p className="text-xs font-bold tracking-widest text-accent">CHROME RECORDING / DESIGN</p>
-          <h2 className="text-2xl font-bold tracking-tight sm:text-3xl" id="gradient-title">Where did that shine come from?</h2>
-          <p className="text-sm leading-relaxed">We paused an unindexed Inkscape tutorial at 7:15 and selected the pink insert. Quick scan suggested one clip. Watch the white shape turn glossy in the original footage.</p>
-          <p className="text-sm text-muted">The last minute took 38 seconds to scan at double speed. This silent edit skips the wait and one automatic playback retry.</p>
-          <p className="text-xs text-muted">Cropped and captioned from <a className="underline" href="https://www.youtube.com/watch?v=0hfrKdCZ4eU&amp;t=430s">heathenX, episode 017 via Peppertop Comics</a> &middot; <a className="underline" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
+      <section id="recordings" aria-labelledby="recordings-title" className="my-10 scroll-mt-6 border-t border-line pt-8">
+        <p className="text-xs font-bold tracking-widest text-accent">CHROME RECORDINGS</p>
+        <h2 className="mt-2 text-3xl font-bold tracking-tight" id="recordings-title">See HOW’D on real tutorials</h2>
+        <p className="mt-2 text-sm text-muted">Three unindexed YouTube videos. We cropped and captioned each recording and shortened the scan wait.</p>
+        <div className="mt-5 grid gap-5 lg:grid-cols-3">
+          {recordings.map(film=><article key={film.file} className="flex flex-col overflow-hidden rounded-2xl border border-line bg-panel">
+            {playing===film.file ?
+              <video autoPlay aria-label={film.title} className="aspect-[43/30] w-full bg-black" controls playsInline muted poster={`/${film.file}.webp`} src={`/${film.file}.mp4`} /> :
+              <button onClick={()=>setPlaying(film.file)} className="group relative aspect-[43/30] overflow-hidden">
+                <img alt="" className="h-full w-full object-contain" src={`/${film.file}.webp`} loading="lazy" />
+                <span className="absolute bottom-4 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-accent px-4 py-2 text-sm font-semibold text-paper group-hover:underline">▶ Watch the {film.category.toLowerCase()} test</span>
+              </button>}
+            <div className="flex flex-1 flex-col gap-3 p-5">
+              <h3 className="text-xl font-bold tracking-tight">{film.title}</h3>
+              <p className="text-sm leading-relaxed">{film.description}</p>
+              <p className="mt-auto text-xs text-muted"><a className="underline" href={`https://www.youtube.com/watch?v=${film.source}&t=${film.time}s`}>{film.credit}</a> &middot; {film.license ? <a className="underline" href={`https://creativecommons.org/licenses/${film.license}/`}>{film.label}</a> : film.label}</p>
+            </div>
+          </article>)}
         </div>
-        {showFilm ? <video autoPlay aria-label="HOW’D finds the gradient edit in Inkscape" className="w-full rounded-xl border border-line" width="860" height="600" controls playsInline muted preload="none" poster="/gradient.webp" src="/gradient.mp4" /> :
-          <button onClick={()=>setShowFilm(true)} className="relative overflow-hidden rounded-xl border border-line hover:border-accent">
-            <img alt="" width="860" height="600" className="w-full" src="/gradient.webp" loading="lazy" />
-            <span className="absolute bottom-4 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-accent px-5 py-3 font-semibold text-paper">▶ Watch the design test</span>
-          </button>}
       </section>
     </main>
   );

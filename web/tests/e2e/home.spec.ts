@@ -58,10 +58,19 @@ test("reduced motion keeps the walkthrough paused and a missing film has a demo 
   await expect(page.getByRole("link",{name:"Open the interactive demo"})).toHaveAttribute("href","/demo/");
 });
 
-test("design recording plays on demand alongside the interactive demo",async({page})=>{
+test("all three field recordings play on demand, one at a time",async({page})=>{
+  await page.setViewportSize({width:375,height:780});
   await page.goto("/demo/");
-  await page.getByRole("button",{name:/Watch the design test/}).click();
-  const film=page.locator('video[src="/gradient.mp4"]');
-  await expect.poll(()=>film.evaluate((v:HTMLVideoElement)=>v.currentTime)).toBeGreaterThan(0);
-  await expect(film).toHaveJSProperty("controls",true);
+  await page.getByRole("link",{name:/Watch real tests/}).click();
+  const gallery=page.locator("#recordings");
+  await expect(gallery.locator("video")).toHaveCount(0);
+  for(const [category,file] of [["art","inking"],["design","gradient"],["math","howd-in-action"]]){
+    await gallery.getByRole("button",{name:new RegExp("Watch the "+category+" test")}).click();
+    const film=gallery.locator("video");
+    await expect(film).toHaveCount(1);
+    await expect(film).toHaveAttribute("src","/"+file+".mp4");
+    await expect.poll(()=>film.evaluate((v:HTMLVideoElement)=>v.currentTime)).toBeGreaterThan(0);
+    await expect(film).toHaveJSProperty("controls",true);
+  }
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
