@@ -28,6 +28,8 @@ $env:HOWD_TEST_COMMONS = ""
 $env:HOWD_FLOWER_TUTOR = "0"
 Push-Location web
 try { node tests/extension.mjs } finally { Pop-Location }
+Push-Location web
+try { node tests/hosted-extension.mjs } finally { Pop-Location }
 ```
 
 Run Chromium suites sequentially. Verify cancelled scans restore position, failed AI keeps replay enabled, valid guides map to actual clips, and speed, zoom, repeat, captions, saved playback and deletion work. The automation uses temporary capture privileges. Separately load the public ZIP in a fresh Chrome profile with normal permissions. Try the welcome link, deny guide access and verify replay remains available. Do not grant permanent access to all sites.
@@ -36,7 +38,7 @@ Run Chromium suites sequentially. Verify cancelled scans restore position, faile
 
 Run `python scripts/check_release.py` after Vercel and Render finish. It reads the public pages, ZIP, guide health, all four lesson manifests, referenced media and MP4 byte ranges. It compares ZIP members with source while ignoring text line endings and archive timestamps. It spends no inference credits. Resolve mismatches before claiming a deployed fix. A healthy API alone cannot verify inference.
 
-For a permitted hosted test, use a private guide code and an authorized sample. Expect correct row selection, a visually supported caption and relevant practice advice. Record time and status without logging credentials or cropped data. No automatic retry. A 403 means wrong invite, 429 means process budget exhausted, 502 means inspect the sanitized error category, and 503 means disabled. Check Render settings and provider access before any separately approved retry. Allow an idle service to wake and time the first request separately from warm requests.
+For a permitted hosted test, use an authorized sample and the public ZIP. Expect no guide-code field, one request per explicit send, correct row selection, a visually supported caption and relevant practice advice. Record time and status without logging cropped data. No automatic retry. A 429 means a temporary process limit, 502 means inspect the sanitized error category, and 503 means paused or busy. Check Render settings and provider access before any separately approved retry. Allow an idle service to wake and time the first request separately from warm requests. The read-only checker asserts `guidesEnabled` true and `accessMode` public, and never POSTs to `/v2/tutor`.
 
 ## 4. Reproduce the field checks
 

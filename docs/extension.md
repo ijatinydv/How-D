@@ -52,7 +52,7 @@ Select a detail and check the moments you want. **Replay on YouTube** plays thos
 
 ## Cloud tutor for unindexed videos
 
-For the hosted ZIP, enter your invite and review the crop preview before sending to OpenAI. No Python setup is needed. See [Render deployment](RENDER.md) for the host. The steps below describe the optional local service.
+For the hosted ZIP, review the crop preview and choose Send to OpenAI. No invitation, login or Python setup is needed. Shared Wi-Fi can share a temporary process limit. See [Render deployment](RENDER.md) for the host. The steps below describe the optional local service.
 
 Use **Scan from start** on an authorized video and select one detail on the saved frame. Scanning locally samples the player. No ML model runs in Chrome. The guide only appears after a scan with usable comparisons. Normal manual tracing and **Use current frame** on existing indexes do not collect the required image pairs.
 

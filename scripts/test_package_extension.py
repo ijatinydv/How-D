@@ -1,10 +1,13 @@
 """Verify the data boundary between full local lessons and the distributable ZIP."""
 import json
+import os
+import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from zipfile import ZipFile
 
-from package_extension import check_demos, guide_permission, index_catalog
+from package_extension import FILES, ROOT, check_demos, guide_permission, index_catalog, main as package_main
 
 
 class Packaging(unittest.TestCase):
@@ -55,6 +58,33 @@ class Packaging(unittest.TestCase):
             catalog.write_text(json.dumps([mapped, mapped]))
             with self.assertRaises(ValueError):
                 index_catalog(folder)
+
+    def test_hosted_zip_has_current_tutor_and_no_guide_code(self):
+        previous = os.environ.get("HOWD_TUTOR_URL")
+        argv = sys.argv
+        os.environ["HOWD_TUTOR_URL"] = "https://howd.onrender.com"
+        sys.argv = ["package_extension.py"]
+        try:
+            package_main()
+        finally:
+            sys.argv = argv
+            if previous is None:
+                os.environ.pop("HOWD_TUTOR_URL", None)
+            else:
+                os.environ["HOWD_TUTOR_URL"] = previous
+        with ZipFile(ROOT / "dist/howd-chrome.zip") as archive:
+            tutor = archive.read("tutor.mjs").decode()
+            studio = archive.read("studio.html").decode()
+            manifest = json.loads(archive.read("manifest.json"))
+            self.assertNotIn("Authorization", tutor)
+            self.assertNotIn("guideToken", studio)
+            self.assertNotIn("hostedAccess", studio)
+            self.assertEqual(manifest["optional_host_permissions"],
+                             ["http://127.0.0.1/*", "https://howd.onrender.com/*"])
+            self.assertFalse(manifest.get("host_permissions"))
+            self.assertEqual(archive.read("tutor.mjs").replace(b"\r\n", b"\n"),
+                             (ROOT / "extension/tutor.mjs").read_bytes().replace(b"\r\n", b"\n"))
+            self.assertEqual(set(archive.namelist()), set(FILES) | {"catalog.json"})
 
 
 if __name__ == "__main__":

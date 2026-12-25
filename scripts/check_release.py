@@ -33,6 +33,8 @@ def main():
     same(health.get("guideApi"), 3, "guide API")
     same(health.get("provider"), "openai", "provider")
     same(health.get("model"), "gpt-6-luna", "configured guide model")
+    same(health.get("guidesEnabled"), True, "public guides enabled")
+    same(health.get("accessMode"), "public", "public guide access")
     print("Render OpenAI guide configured for", health["model"])
     home = get(SITE + "/")
     demo = get(SITE + "/demo/")
@@ -59,6 +61,15 @@ def main():
         catalog = json.loads((ROOT / "extension/catalog.json").read_bytes())
         catalog.update(index_catalog(lessons))
         same(json.loads(archive.read("catalog.json")), catalog, "Chrome indexes")
+        tutor = archive.read("tutor.mjs").decode()
+        studio = archive.read("studio.html").decode()
+        hosted = json.loads(archive.read("manifest.json"))
+        if "Authorization" in tutor or "guideToken" in studio or "hostedAccess" in studio:
+            raise ValueError("Hosted ZIP still contains a guide credential field")
+        if hosted.get("optional_host_permissions") != ["http://127.0.0.1/*", guide_permission(GUIDE)]:
+            raise ValueError("Hosted ZIP origin mismatch")
+        if hosted.get("host_permissions"):
+            raise ValueError("Hosted ZIP must not ship test origins")
     print("Website and Chrome package match")
     base = SITE + "/lessons/"
     items = json.loads((lessons / "catalog.json").read_bytes())
