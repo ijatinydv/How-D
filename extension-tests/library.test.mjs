@@ -31,3 +31,11 @@ test("reject invalid sources, times and practice controls",()=>{
     {repeat:100},{zoom:5},{rate:-1},{captions:[{start:0,end:2,text:"x".repeat(321)}]}])
     assert.throws(()=>lesson({...data,...patch}));
 });
+test("old saved lessons reopen without teaching metadata or caption edits",()=>{
+  const record=lesson({...data,goal:"private",level:"advanced",teach:true});
+  assert.deepEqual(Object.keys(record).sort(),
+    ["box","captions","clips","duration","rate","repeat","title","version","videoId","zoom"]);
+  assert.deepEqual(record.captions,[{start:4,end:6,text:"Watch here"}]);
+  assert.equal(JSON.stringify(record).includes("private"),false);
+  assert.equal(JSON.stringify(record).includes("advanced"),false);
+});

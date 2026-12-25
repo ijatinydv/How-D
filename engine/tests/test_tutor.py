@@ -6,7 +6,7 @@ from unittest.mock import Mock
 import pytest
 
 from howd.service import Server, Store
-from howd.tutor import Tutor
+from howd.tutor import PROMPT, Tutor
 from howd.explain.provider import RejectedRequest, Settings
 from howd.register import request
 
@@ -88,6 +88,24 @@ def test_only_known_denial_codes_leave_server(monkeypatch, raw, code):
 def test_abstain_and_disabled():
     assert Tutor(Settings(),"a"*32,1).ask(body())[0] == 503
     assert Tutor(Settings(True,"key"),"a"*32,1,lambda *_: answer()).ask(body()) == (200,{"steps":[]})
+
+
+def test_standard_provider_payload_stays_exact():
+    captured = []
+    def send(settings, data):
+        captured.append(data)
+        return answer(1)
+    assert Tutor(Settings(True, "key"), "a"*32, 1, send).ask(body())[0] == 200
+    request = json.loads(captured[0])
+    user = json.loads(request["messages"][1]["content"][0]["text"])
+    assert user == {"goal": "Window bars", "level": "beginner", "rows": 1}
+    assert "teach" not in request["messages"][1]["content"][0]["text"]
+    assert request["messages"][0] == {"role": "system", "content": PROMPT}
+    extra = json.loads(body())
+    extra["crop"] = "private"
+    with pytest.raises(ValueError):
+        Tutor(Settings(True, "key"), "a"*32, 1, send).ask(json.dumps(extra).encode())
+    assert len(captured) == 1
 
 
 @pytest.mark.parametrize("finish,refusal,status", [

@@ -5,6 +5,8 @@ import {requestGuide} from "../extension/tutor.mjs";
 test("send the guide code only to the packaged Render host",async t=>{
   const fetch=t.mock.method(globalThis,"fetch",async()=>({ok:true}));
   const body={goal:"shading",rows:1,level:"beginner",rgb:"test"};
+  assert.deepEqual(Object.keys(body).sort(),["goal","level","rgb","rows"]);
+  assert.equal("teach" in body,false);
   const {signal}=new AbortController();
   await requestGuide("https://demo.onrender.com/*","private-code",signal,body);
   await requestGuide(undefined,"private-code",signal,body);
