@@ -30,7 +30,7 @@ test("hosted studio markup has no guide code field",async()=>{
   assert.doesNotMatch(html,/guideToken|hostedAccess|Guide code|access code/i);
   assert.doesNotMatch(css,/guideToken|hostedAccess/);
   assert.doesNotMatch(tutor,/guideToken|Authorization|Bearer /);
-  assert.equal(manifest.version,"0.8.1");
+  assert.equal(manifest.version,"0.8.2");
   assert.deepEqual(manifest.optional_host_permissions,["http://127.0.0.1/*"]);
   assert.equal(manifest.host_permissions,undefined);
 });

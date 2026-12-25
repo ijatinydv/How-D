@@ -319,6 +319,8 @@ An opt-in endpoint checks the configured extension origin, body size and shape a
 
 The extension builds a session playlist from checked matches or the cloud tutor's recommended intervals. Sort by source time, merge overlaps, preserve each caption's original bounds and repeat each merged segment one to three times. The source player supplies the original picture and audio. No new video, media fetch, permission, hosted request or file export is required for practice.
 
+A successful Explain while I watch guide can also open a personalized lesson. A local planner keeps one chapter per validated evidence row, even when source intervals overlap, and applies the submitted level's pace, zoom, repeats, captions and practice holds. Playback still seeks the original tab. It is not a newly rendered video file. Ordinary Watch here and guided replay keep the merged playlist.
+
 The controller seeks, waits for readiness and applies temporary speed and region magnification to the source video. The source tab uses its media clock for cue visibility. Normal playback keeps the viewer's rate. Cleanup must restore presentation on completion, Stop, interruption, navigation and popup exit. The selected region is the zoom target. Multiple selections use the most recent region.
 
 AI captions are optional, off by default and available only with a generated guide. Label captions as AI suggestions, render as plain text and allow corrections before playback. Do not derive timing from the model. Native captions and original footage remain authoritative. Keep full matches available for review when recommendations miss a step.
@@ -329,7 +331,7 @@ Watch here mirrors the visible source player into a dialog in the extension usin
 
 Build a chronological playlist from checked or guided intervals with the practice planner. A virtual clock maps combined offsets to the corresponding source clip and pass. Seek and play through the same source controller. Mirror only the player rectangle. Release preview tracks on close, source loss and popup exit.
 
-Store versioned, validated records under separate extension-local keys on explicit Save. Include only title, source ID, duration, selected intervals, optional caption text, focus box and practice preferences. Never persist screenshots, media, API keys, learner prompts or model explanations. A saved session can reopen on the matching authorized watch tab without a new scan. On any other page offer the original link and instructions to reopen HOW’D. Reject incompatible source durations. Allow explicit deletion.
+Store versioned, validated records under separate extension-local keys on explicit Save. Include only title, source ID, duration, selected intervals, optional caption text, focus box and practice preferences. A personalized record may also store a strictly validated `{kind, pauseAfter, captionSteps}` field. Never persist screenshots, media, API keys, learner prompts or model explanations. A saved session can reopen on the matching authorized watch tab without a new scan. On any other page offer the original link and instructions to reopen HOW’D. Reject incompatible source durations. Allow explicit deletion. Records without the personalized field keep the previous merged playback path.
 
 ### Phase 6.15 | Production validation
 

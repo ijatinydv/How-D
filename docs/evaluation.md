@@ -182,3 +182,11 @@ The beginner guide points out separate lines and asks the learner to compare gap
 To reproduce only with new paid authorization, run scripts/check_release.py first and extract the matching public ZIP into .cache/published72. From web run node tests/youtube-live.mjs with HOWD_FIELD=art, HOWD_QUICK=1, HOWD_RECORD_HOSTED=1, no HOWD_COMPARE_LEVELS and the flower fixture off. Inspect the unique .cache/guides-* review.png and timestamps before writing SEND TWO to that run's approval.txt. Without approval it times out. No retries are budgeted. Keep raw outputs private.
 
 This tests one late edit, not general accuracy or measured learning outcomes. No independent learner study or manual-scrubbing speedup is claimed.
+
+## Phase 7.25 | Personalized video lessons
+
+The 0.8.2 candidate assembles a playable lesson from the original clips and the already returned teaching guide. No second model call, download, new permission or backend change is required. Beginner playback uses 0.5×, up to 2× zoom, two passes and a practice hold after each nonfinal step. Advanced playback uses 1× even if the scan ran at 2×, up to 1.5× zoom, one pass, and a hold only after a nonfinal top pick. Captions use the edited or generated change text, stay off the source overlay on this path, and can be cleared. Saves keep timings, presets, pause indexes and enabled captions only.
+
+Free coverage includes planner and library unit tests, hosted mock playback for one and two steps, and a packaged-ZIP Chromium run with a mock two-row guide on the calibration recording. That mock labels teaching text as fixture copy. The calibration clips used there do not overlap; overlapping chapter identity is covered by library tests. Screenshots are local under `.cache/phase-725`.
+
+A same-art mock field check on the FSI inking video can exercise the new action when YouTube is reachable. It is not paid verification. Live personalized playback on that art selection, including whether a fresh model returns one or more rows, still needs owner approval before any hosted retake. The previous 7.2 recording proves teaching notes, not these automatic presets. The public ZIP is unchanged until that approval.

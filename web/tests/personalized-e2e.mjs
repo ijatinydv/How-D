@@ -34,7 +34,7 @@ let context;
 try{
   const manifest=JSON.parse(await readFile(join(folder,"manifest.json"),"utf8"));
   expect(manifest.host_permissions).toBeUndefined();
-  expect(manifest.version).toBe("0.8.1");
+  expect(manifest.version).toBe("0.8.2");
   expect(await readFile(join(folder,"personalized.mjs"),"utf8")).toContain("buildPersonalizedLesson");
   expect(await readFile(join(folder,"checkpoint.mjs"),"utf8")).toContain("holdAfter");
   manifest.optional_host_permissions=[...new Set([...(manifest.optional_host_permissions||[]),GUIDE+"/*"])];
