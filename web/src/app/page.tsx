@@ -1,5 +1,6 @@
 import FindLesson from "./FindLesson";
 import HeroLesson from "./HeroLesson";
+import HeroStill from "./HeroStill";
 import SiteHeader from "./SiteHeader";
 import "./home.css";
 
@@ -24,6 +25,7 @@ export default function Home() {
           </div>
           <p className="hero-note">No account. The public lessons run in the browser. Arbitrary YouTube tutorials use the Chrome extension.</p>
         </div>
+        <HeroStill />
       </section>
       <div id="try">
         <HeroLesson />

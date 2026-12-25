@@ -4,6 +4,7 @@ import {readFile} from "node:fs/promises";
 test("interactive homepage downloads the release ZIP and opens demos",async({page})=>{
   await page.goto("/");
   await expect(page.getByRole("heading",{level:1,name:/How’d they/})).toBeVisible();
+  await expect(page.getByRole("img",{name:"Finished portrait with the eye selected"})).toBeVisible();
   await page.getByRole("button",{name:"Eye",exact:true}).click();
   await expect(page.getByRole("button",{name:"Play lesson"})).toBeVisible();
   const pending=page.waitForEvent("download");
