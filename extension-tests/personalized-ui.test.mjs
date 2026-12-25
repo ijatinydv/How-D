@@ -39,3 +39,16 @@ test("studio and viewer keep a distinct personalized open path",async()=>{
   assert.match(html,/id="viewerTransport"/);
   assert.match(html,/id="practiceHold"/);
 });
+
+test("closed viewer dialog keeps native hidden display until opened",async()=>{
+  const css=await readFile(new URL("../extension/studio.css",import.meta.url),"utf8");
+  assert.match(css,/#viewer\[open\]\s*\{[^}]*display:\s*flex/);
+  assert.doesNotMatch(css,/#viewer\s*\{[^}]*display:\s*flex/);
+});
+
+test("personalized chapter offsets use playback time and keep source timestamps",async()=>{
+  const viewer=await readFile(new URL("../extension/viewer.mjs",import.meta.url),"utf8");
+  assert.match(viewer,/clock\(displayTime\(clip\.offset\)\)/);
+  assert.match(viewer,/clock\(clip\.start\).*clock\(clip\.end\)/);
+  assert.doesNotMatch(viewer,/clock\(clip\.offset\)/);
+});

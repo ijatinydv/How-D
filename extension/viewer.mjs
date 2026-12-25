@@ -263,7 +263,7 @@ export function setupViewer({id,tabId,source,start,stop,draft,teaching}){
     bar.value="0";
     track.parts.forEach((clip,i)=>{
       const button=document.createElement("button");
-      button.textContent=clock(clip.offset)+"   ·   Clip "+clip.number+(clip.repeat>1?" / Pass "+clip.pass:"")+"   ·   "+clock(clip.start)+" – "+clock(clip.end);
+      button.textContent=clock(displayTime(clip.offset))+"   ·   Clip "+clip.number+(clip.repeat>1?" / Pass "+clip.pass:"")+"   ·   "+clock(clip.start)+" – "+clock(clip.end);
       button.onclick=()=>run(track.parts[i].offset);
       $("chapters").append(button);
     });

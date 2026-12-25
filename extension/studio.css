@@ -156,7 +156,7 @@ dialog .line:first-child{margin-top:0}
   margin:0 0 12px;
 }
 #picture{cursor:default;border-radius:12px;background:var(--stage);max-height:46vh;object-fit:contain}
-#viewer{
+#viewer[open]{
   display:flex;
   flex-direction:column;
   overflow:auto;

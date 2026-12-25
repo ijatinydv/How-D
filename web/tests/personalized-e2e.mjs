@@ -107,6 +107,7 @@ try{
   await page.locator("#personalLesson").screenshot({path:join(shots,"action-narrow.png")});
   await page.setViewportSize({width:1080,height:800});
   await page.locator("#personalLesson").screenshot({path:join(shots,"action-wide.png")});
+  await expect(page.locator("#viewer")).toBeHidden();
 
   await page.locator("#watchPersonal").click();
   await expect(page.locator("#personalPlayLevel")).toHaveText("BEGINNER");
@@ -118,6 +119,7 @@ try{
   const chapterLabels=await page.locator("#chapters button").allTextContents();
   expect(chapterLabels.length).toBeGreaterThan(0);
   for(const label of chapterLabels) expect(label).toMatch(/\d+:\d+ – \d+:\d+/);
+  expect(chapterLabels[0].startsWith("0:00")).toBe(true);
   await expect.poll(()=>movie.evaluate(v=>v.playbackRate)).toBe(0.5);
   await expect.poll(()=>movie.evaluate(v=>v.currentTime)).toBeGreaterThan(1);
   const pixels=await page.locator("#picture").evaluate(c=>{
@@ -174,7 +176,18 @@ try{
   expect(savedRecord.personalized.kind).toBe("personalized");
   const savedSource=savedRecord.clips.reduce((sum,clip)=>sum+(clip.end-clip.start),0)*savedRecord.repeat;
   expect(beginnerMax).toBeCloseTo(savedSource/savedRecord.rate,5);
+  const clock=n=>Math.floor(n/60)+":"+String(Math.floor(n%60)).padStart(2,"0");
+  let sourceOffset=0;
+  savedRecord.clips.forEach((clip,chapter)=>{
+    for(let pass=1;pass<=savedRecord.repeat;pass++){
+      const label=chapterLabels[chapter*savedRecord.repeat+pass-1];
+      expect(label.startsWith(clock(sourceOffset/savedRecord.rate))).toBe(true);
+      expect(label).toContain(clock(clip.start)+" – "+clock(clip.end));
+      sourceOffset+=clip.end-clip.start;
+    }
+  });
   await page.locator("#exitViewer").click();
+  await expect(page.locator("#viewer")).toBeHidden();
   await expect.poll(()=>movie.evaluate(v=>({paused:v.paused,rate:v.playbackRate,scale:v.style.scale}))).toMatchObject({paused:true,rate:originalRate});
   expect(calls).toHaveLength(1);
 
