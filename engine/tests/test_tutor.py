@@ -123,6 +123,13 @@ def test_teaching_instructions_differ_and_keep_the_same_image():
     advanced = teaching_prompt("advanced", True)
     assert teaching_prompt("beginner", False) == teaching_prompt("advanced", False) == PROMPT
     assert beginner != advanced
+    for prompt in (beginner, advanced):
+        assert "crop" in prompt
+        assert "left/right" in prompt
+        assert "selection handles" in prompt
+        assert "distinct teaching point" in prompt
+    assert "one simple visual check" in beginner
+    assert "tradeoff" in advanced
     assert "landmark" in beginner.lower() or "plain" in beginner.lower()
     assert "spacing" in advanced.lower() or "alignment" in advanced.lower()
     captured = []

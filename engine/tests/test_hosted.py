@@ -190,7 +190,7 @@ def test_health_exposes_only_known_model_ids():
         app = make_app(tutor)
         health = call(app, "/health", "GET", data=b"", size=0)
         assert health["body"] == {
-            "status": "ok", "guideApi": 3, "provider": "openai", "model": expected,
+            "status": "ok", "guideApi": 3, "teachingRevision": 2, "provider": "openai", "model": expected,
             "guidesEnabled": True, "accessMode": "public",
         }
         assert tutor.remaining == 1

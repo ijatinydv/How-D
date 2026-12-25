@@ -30,17 +30,29 @@ tool settings and timestamps. If one row suffices return only one.
 Return only JSON: {"steps":[{"row":1,"change":"...","why":"...","practice":"..."}]}.
 Use one short English sentence per field."""
 
+TEACHING_CONTEXT = """
+Each panel is a small crop, not the whole subject. The left/right layout only
+encodes time. Never use left, right, corner, or screen positions in the lesson.
+Refer to visible features instead. Do not count selection handles, cursors or
+box outlines as marks. Check whether each feature already exists before the
+change. Omit rows where only a selection or pointer changes. Keep a second row
+only for a distinct teaching point. Prefer a single clear example over repetition.
+The learner sees the original clip, not the comparison sheet, during practice.
+"""
+
 BEGINNER = """
 Teach a beginner after ranking. Keep the same grounding rules.
 Name one visible landmark in plain words, explain the effect of that change, and
-give one easy pause-and-compare action. Explain any necessary term.
+give one simple visual check the learner can do on pause. Use everyday words.
+Point out what to look for between two visible features. Avoid technical terms.
 Keep change to at most 16 words. Keep why and practice to one short sentence each.
 Avoid generic praise, repeating the goal, or inventing detail to force a different level."""
 
 ADVANCED = """
 Teach an advanced learner after ranking. Keep the same grounding rules.
 Identify a grounded relationship such as spacing, alignment, continuity or contrast.
-Explain a visible consequence and offer a specific self-check.
+Explain a visible tradeoff and offer a specific self-check with a criterion:
+compare two visible features and state how to judge the result.
 Never substitute jargon for instruction. Keep change to at most 16 words.
 Keep why and practice to one short sentence each. Avoid generic praise, repeating
 the goal, or inventing detail to force a different level."""
@@ -50,7 +62,7 @@ def teaching_prompt(level, teach=False):
     if not teach:
         return PROMPT
     extra = BEGINNER if level == "beginner" else ADVANCED
-    return PROMPT + extra
+    return PROMPT + TEACHING_CONTEXT + extra
 
 
 class Strict(BaseModel):

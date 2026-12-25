@@ -36,7 +36,7 @@ def guide_app(tutor, limits, enabled, hops=0):
         if route == ("GET", "/health"):
             model = tutor.settings.model
             return 200, {
-                "status": "ok", "guideApi": 3, "provider": "openai",
+                "status": "ok", "guideApi": 3, "teachingRevision": 2, "provider": "openai",
                 "model": model if model in (MODEL, "gpt-5.4-mini") else "custom",
                 "guidesEnabled": bool(enabled),
                 "accessMode": "public" if enabled else "disabled",
