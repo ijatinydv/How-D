@@ -110,15 +110,11 @@ class Tutor:
         self.lock = Lock()
         self.send = send
 
-    def ask(self, body):
-        if not self.settings.enabled or not self.settings.key:
-            return 503, {"error":"disabled"}
+    def prepare(self, body):
         sheet = Sheet.model_validate_json(body)
-        request = payload(sheet, self.settings.model)
-        with self.lock:
-            if self.remaining <= 0:
-                return 429, {"error":"budget"}
-            self.remaining -= 1
+        return sheet, payload(sheet, self.settings.model)
+
+    def infer(self, sheet, request):
         try:
             raw = self.send(self.settings, request).strip()
             answer = Answer.model_validate_json(raw.removeprefix("```json").removesuffix("```").strip())
@@ -136,3 +132,13 @@ class Tutor:
         except (ProviderError, ValueError, KeyError,
                 TypeError, IndexError, RecursionError, AttributeError):
             return 502, {"error": "invalid_guide"}
+
+    def ask(self, body):
+        if not self.settings.enabled or not self.settings.key:
+            return 503, {"error":"disabled"}
+        sheet, request = self.prepare(body)
+        with self.lock:
+            if self.remaining <= 0:
+                return 429, {"error":"budget"}
+            self.remaining -= 1
+        return self.infer(sheet, request)
