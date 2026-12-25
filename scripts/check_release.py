@@ -41,7 +41,7 @@ def main():
     if b"howd-chrome.zip" not in home or b"inking.mp4" not in demo:
         raise ValueError("Missing download or demo page")
     for name in ("howd-in-action.mp4", "howd-in-action.webp", "gradient.mp4", "gradient.webp", "inking.mp4", "inking.webp"):
-        if name.startswith("howd") and name.encode() not in home:
+        if name.endswith(".webp") and name.encode() not in home:
             raise ValueError(f"Missing walkthrough reference: {name}")
         expected = (ROOT / "web/public" / name).read_bytes()
         same(get(SITE + "/" + name), expected, name)
