@@ -3,24 +3,15 @@ import {readFile} from "node:fs/promises";
 
 test("interactive homepage downloads the release ZIP and opens demos",async({page})=>{
   await page.goto("/");
-  const film=page.locator("video");
-  await expect(film).toHaveJSProperty("muted",true);
-  await expect.poll(()=>film.evaluate((v:HTMLVideoElement)=>v.currentTime)).toBeGreaterThan(0);
-  await page.getByRole("button",{name:"Pause walkthrough"}).click();
-  await expect(film).toHaveJSProperty("paused",true);
-  const scrub=page.getByRole("slider",{name:"Walkthrough position"});
-  await expect.poll(()=>scrub.evaluate((input:HTMLInputElement)=>Number(input.max))).toBeGreaterThan(20);
-  await scrub.press("End");
-  await page.getByRole("slider",{name:"Walkthrough position"}).press("Home");
-  await expect.poll(()=>film.evaluate((v:HTMLVideoElement)=>v.currentTime)).toBeLessThan(1);
-  await page.getByRole("button",{name:"Play walkthrough"}).click();
-  await expect(film).toHaveJSProperty("paused",false);
+  await expect(page.getByRole("heading",{level:1,name:/How’d they/})).toBeVisible();
+  await page.getByRole("button",{name:"Eye",exact:true}).click();
+  await expect(page.getByRole("button",{name:"Play lesson"})).toBeVisible();
   const pending=page.waitForEvent("download");
-  await page.getByRole("link",{name:"Download extension"}).click();
+  await page.getByRole("link",{name:"Download extension"}).first().click();
   const file=await pending;
   expect(file.suggestedFilename()).toBe("howd-chrome.zip");
   expect((await readFile(await file.path())).equals(await readFile("../dist/howd-chrome.zip"))).toBe(true);
-  await page.getByRole("link",{name:"Show demo"}).click();
+  await page.getByRole("link",{name:"Watch the recordings"}).click();
   await expect(page.locator('video[src="/inking.mp4"]')).toBeVisible();
   await page.getByRole("link",{name:"HOW’D home"}).click();
   await expect(page.getByRole("heading",{level:1})).toBeVisible();
@@ -49,13 +40,16 @@ test("mobile link lookup handles unknown, invalid and indexed tutorials",async({
   await expect(page.getByRole("button",{name:"Solve x"})).toBeVisible();
 });
 
-test("reduced motion keeps the walkthrough paused and a missing film has a demo link",async({page})=>{
+test("reduced motion still offers the live lesson and a missing catalog can retry",async({page})=>{
   await page.emulateMedia({reducedMotion:"reduce"});
   await page.goto("/");
-  await expect(page.locator("video")).toHaveJSProperty("paused",true);
-  await page.route("**/howd-in-action.mp4",route=>route.fulfill({status:404}));
+  await expect(page.getByRole("button",{name:"Eye",exact:true})).toBeVisible();
+  await page.route("**/lessons/catalog.json",route=>route.fulfill({status:404}));
   await page.reload();
-  await expect(page.getByRole("link",{name:"Open the demos"})).toHaveAttribute("href","/demo/");
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("could not be loaded");
+  await page.unroute("**/lessons/catalog.json");
+  await page.getByRole("button",{name:"Retry"}).click();
+  await expect(page.getByRole("button",{name:"Eye",exact:true})).toBeVisible();
 });
 
 test("demo categories directly play real footage without loading fixtures",async({page})=>{
