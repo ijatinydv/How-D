@@ -27,6 +27,9 @@ if(field){
     throw Error("Select one field case without paid inference or ID filters");
   newVideos.splice(0,newVideos.length,fieldCases[field]);
 }
+const published=process.env.HOWD_RECORD_HOSTED==="1";
+if(published && (field!=="art" || process.env.HOWD_COMPARE_LEVELS || process.env.HOWD_QUICK!=="1"))
+  throw Error("Hosted recording requires only the quick art case");
 const compare=process.env.HOWD_COMPARE_LEVELS || "";
 if(compare){
   if(!["mock","live"].includes(compare) || field!=="art" || process.env.HOWD_FLOWER_TUTOR==="1")
@@ -42,7 +45,7 @@ const fresh=!!field || tutorRun || process.env.HOWD_NEW==="1" || newVideos.some(
 const scan=fresh || process.env.HOWD_TEST_SCAN==="1";
 let context,tutor;
 try{
-  await cp(resolve("../extension"),folder,{recursive:true});
+  await cp(resolve(published ? "../.cache/published72" : "../extension"),folder,{recursive:true});
   if(fresh){
     const catalog=JSON.parse(await readFile(join(folder,"catalog.json"),"utf8"));
     for(const [id] of newVideos) expect(catalog[id]).toBeUndefined();
@@ -51,6 +54,10 @@ try{
   const file=join(folder,"manifest.json");
   const manifest=JSON.parse(await readFile(file,"utf8"));
   manifest.host_permissions=["https://www.youtube.com/*"];
+  if(published){
+    expect(manifest.optional_host_permissions).toContain("https://howd.onrender.com/*");
+    manifest.host_permissions.push("https://howd.onrender.com/*");
+  }
   if(tutorRun || compare){
     manifest.host_permissions.push("http://127.0.0.1/*");
     delete manifest.optional_host_permissions;
@@ -148,6 +155,11 @@ try{
       const rows=panel.locator("#list .row");
       const target=fresh ? label : videoId==="93lMLEuxSLk"?99.6:145;
       const ranges=await rows.locator("button:first-of-type").allTextContents();
+      if(published){
+        const {recordGuides}=await import("./record-guides.mjs");
+        await recordGuides(panel,video,ranges);
+        continue;
+      }
       if(compare){
         console.log(compare==="mock" ? "MOCK comparison · not a live AI result" : "LIVE comparison · authorized OpenAI calls");
         console.log("Raw matches",ranges);
