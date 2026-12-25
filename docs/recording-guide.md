@@ -57,4 +57,4 @@ npm.cmd --prefix web run build
 npm.cmd --prefix web run preview
 ~~~
 
-Check **Find lesson** with a watch link and a short link. Confirm no external requests before **Load YouTube**. Select two distant clips, compare their actual start and end times with the local timeline and record the largest observed drift. Test a blocked embed, switching lessons and local playback. Remove the mapping and rebuild if the cuts diverge. The player never downloads the YouTube recording. The local package still contains the original video and requires permission to distribute.
+Open the mapped interactive lesson and select a detail. Confirm no external requests before **Load YouTube**. Select two distant clips, compare their actual start and end times with the local timeline and record the largest observed drift. Test a blocked embed, switching lessons and local playback. Remove the mapping and rebuild if the cuts diverge. The player never downloads the YouTube recording. The local package still contains the original video and requires permission to distribute.

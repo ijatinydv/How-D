@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import SiteHeader from "./app/SiteHeader";
 import { getCatalog, loadLesson, type CatalogEntry } from "./lesson/load";
 import type { Lesson } from "./lesson/types";
-import {resolveYoutube} from "./lesson/youtube";
 import Player from "./playback/Player";
 
 const recordings = [
@@ -64,17 +63,14 @@ export default function Studio() {
   );
 }
 
-// Preserve explicit lesson links used by the indexed YouTube lookup and fixtures.
+// Preserve explicit lesson links used by fixtures and the interactive demo.
 function LessonStudio() {
   const [catalog, setCatalog] = useState<CatalogEntry[]>([]);
   const [selected, setSelected] = useState("");
   const [lesson, setLesson] = useState<Lesson>();
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
-  const [links, setLinks] = useState(false);
-  const [notice,setNotice] = useState("");
   function choose(id:string){
-    setNotice("");
     if(id!==selected){
       setError("");
       setLesson(undefined);
@@ -126,41 +122,14 @@ function LessonStudio() {
                 {label}
               </button>)}
           </nav>}
-          {catalog.length > 0 && <div className="flex items-center gap-2"><label className="flex items-center gap-3 text-sm">
+          {catalog.length > 0 && <label className="flex items-center gap-3 text-sm">
             <select value={selected} aria-label="Recording" className="max-w-[40vw] sm:max-w-44 rounded-lg border border-line bg-panel px-1.5 py-2 text-xs font-semibold sm:px-3 sm:text-sm"
               onChange={e=>choose(e.target.value)}>
               {listed.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
             </select>
-          </label>
-            <button aria-expanded={links} aria-controls="links" aria-label="YouTube" onClick={()=>setLinks(!links)}
-              className="flex h-10 items-center gap-2 rounded-lg border border-line px-3 text-sm font-medium hover:bg-raised aria-expanded:text-accent">
-              <svg width="20" height="16" aria-hidden="true" viewBox="0 0 20 16"><rect x="0" y="1" width="20" height="14" rx="4" fill="currentColor"/><path d="M8 5v6l5-3z" fill="var(--color-paper)"/></svg>
-              <span className="hidden lg:block">YouTube</span>
-            </button></div>}
+          </label>}
         </>
       } />
-      {!!catalog.length && <form hidden={!links} id="links" className="mt-4 rounded-xl border border-line bg-panel p-4 text-sm" onSubmit={e=>{
-        e.preventDefault();
-        const match=resolveYoutube(String(new FormData(e.currentTarget).get("link")),catalog);
-        if(!match){
-          setNotice("No indexed match. Use a YouTube watch or youtu.be link for a listed recording, or choose a local recording above.");
-          return;
-        }
-        choose(match.id);
-        setNotice("Matched "+match.title+". Select a detail, then choose Load YouTube.");
-        e.currentTarget.reset();
-      }}>
-        <div className="flex flex-wrap items-center gap-2">
-          <label htmlFor="youtube-link" className="font-semibold">YouTube link</label>
-          <input id="youtube-link" name="link" inputMode="url" autoComplete="off" required
-            className="min-w-32 flex-1 rounded-lg border border-line bg-paper px-3 py-2"
-            placeholder="Paste an indexed video link" />
-          <button className="rounded-lg bg-accent px-3 py-2 font-semibold text-on-accent">Find lesson</button>
-        </div>
-        <p aria-live="polite" className="mt-1 text-xs text-muted">{notice ||
-          (catalog.some(item=>item.youtubeId) ? "Only indexed videos are supported. Links are checked locally." :
-          "No YouTube videos linked in this catalog. Explore a local recording above.")}</p>
-      </form>}
       {error ? <div className="mt-8 rounded-2xl border border-line bg-panel px-5 py-12" role="alert">{error} <button className="underline" onClick={() => {setError(""); setRetry(n => n+1);}}>Retry</button></div>
         : lesson && entry ? <Player youtubeId={entry.youtubeId} key={entry.manifest} lesson={lesson} title={entry.title} />
         : <p role="status" className="mt-8 rounded-2xl border border-line bg-panel px-5 py-16 text-muted">Loading the finished frame…</p>}

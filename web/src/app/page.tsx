@@ -1,4 +1,3 @@
-import FindLesson from "./FindLesson";
 import HeroLesson from "./HeroLesson";
 import HeroStill from "./HeroStill";
 import SiteHeader from "./SiteHeader";
@@ -20,7 +19,8 @@ export default function Home() {
           <h1>How’d they<br />make that?</h1>
           <p className="hero-lead">Pause on the finished detail, select it, and replay the original moments that built it.</p>
           <div className="actions">
-            <a className="download" href="#try">Try a detail</a>
+            <a className="download" href="/howd-chrome.zip" download>Download extension</a>
+            <a href="#try">Try a detail</a>
             <a href="/demo/">Watch the recordings</a>
           </div>
           <p className="hero-note">No account. The public lessons run in the browser. Arbitrary YouTube tutorials use the Chrome extension.</p>
@@ -45,7 +45,6 @@ export default function Home() {
           ))}
         </div>
       </section>
-      <FindLesson />
       <section id="install" className="guide">
         <div>
           <p className="section-kicker">Chrome extension</p>

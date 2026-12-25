@@ -259,9 +259,9 @@ For hosted processing, jobs move through queued → analyzing → labeling → v
 The Next.js app uses a local catalog and an optional embedded player. No extension is required. See [mapping and verification](recording-guide.md#link-an-indexed-youtube-video).
 
 1. Index a creator-supplied original offline. Verify matching edits, geometry, duration and timestamps against the published cut before associating an optional unique youtubeId with a catalog version. Recheck on replacement. Follow [YouTube developer policies](https://developers.google.com/youtube/terms/developer-policies). Never download streams or derive history from the embed.
-2. Resolve HTTPS youtube.com/watch?v= and youtu.be links locally using exact hosts and an 11-character video ID. Ignore tracking and time parameters. Reject ambiguous or unknown links with an indexed lesson picker. Load external resources only after explicit opt-in.
+2. Open a mapped interactive lesson from the catalog. Load external YouTube resources only after explicit opt-in. Arbitrary watch pages use the Chrome extension.
 3. Keep selection and history on the local poster beside the unobstructed player per [embedded player requirements](https://developers.google.com/youtube/terms/required-minimum-functionality). Pass ordered clips to a separate [IFrame API](https://developers.google.com/youtube/iframe_api_reference) adapter. Convert milliseconds to seconds. On consent, cue the first interval. On play, check the clock every 75 ms and advance on the end event or clock boundary. A duration discrepancy over one second or six consecutive samples more than one second early triggers fallback. The 12-second loading timeout also offers retry. Seeks can land on nearby keyframes and invalidate endSeconds. Cancel stale callbacks and timers on navigation or selection changes.
-4. Offer local playback on embedding errors, mismatched duration or offline use. Provide a manual play action for autoplay blocks. Test URL parsing and a fake clock offline, then measure drift with an authorized live embed separately.
+4. Offer local playback on embedding errors, mismatched duration or offline use. Provide a manual play action for autoplay blocks. Test catalog IDs and a fake clock offline, then measure drift with an authorized live embed separately.
 
 ## Phase 6.7 and 6.8 · Field validation and live Chrome sessions
 
@@ -271,7 +271,7 @@ A toolbar action opens a dedicated extension window bound to the selected watch 
 
 ## Homepage and on-demand retrieval
 
-The static root page offers an interactive illustration, a download generated during prebuild, a catalog lookup and a link to /demo/. A matching URL passes only the local lesson ID to the studio. Unknown IDs open the canonical YouTube watch URL only after a separate click.
+The static root page offers an interactive lesson, a download generated during prebuild, and a link to /demo/. Arbitrary YouTube tutorials use the Chrome extension.
 
 The Chrome ZIP includes a snapshot of mapped indexes. At toolbar invocation it checks the active video ID locally. On request, a duration-matched index needs a single current frame for region selection. The extension translates canvas-relative cells to full-frame coordinates and can replay earlier work. Without an index, tracing starts only on user request and covers watched footage. The four bundled demos have no public YouTube IDs.
 

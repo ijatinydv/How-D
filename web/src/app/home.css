@@ -22,14 +22,13 @@
 .hero-lesson{padding:8px 0 56px}
 .recordings{padding:12px 0 56px}
 .section-head{display:flex;align-items:end;justify-content:space-between;gap:16px;margin-bottom:20px}
-.section-head h2,.guide h2,.lookup h2{margin:0;font-family:var(--font-serif);font-size:clamp(30px,4vw,44px);font-weight:560;letter-spacing:-.035em;line-height:1.05}
+.section-head h2,.guide h2{margin:0;font-family:var(--font-serif);font-size:clamp(30px,4vw,44px);font-weight:560;letter-spacing:-.035em;line-height:1.05}
 .filmstrip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .film-card{display:grid;gap:8px;color:inherit}
 .film-card:hover{color:inherit}
 .film-card img{display:block;width:100%;aspect-ratio:43/30;object-fit:cover;border-radius:14px;background:var(--color-stage);border:1px solid var(--color-line)}
 .film-card span{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--color-muted)}
 .film-card strong{font-size:18px;letter-spacing:-.03em}
-.lookup{display:grid;grid-template-columns:1fr 1.2fr;gap:24px;align-items:center;padding:28px 30px;border:1px solid var(--color-line);border-radius:18px;background:var(--color-panel)}
 .guide{display:grid;grid-template-columns:.9fr 1.1fr;gap:40px;padding:88px 0 40px}
 .guide ol{margin:0;padding:0;list-style:none}
 .guide li{padding:0 0 22px;color:var(--color-muted);line-height:1.65}
@@ -39,9 +38,8 @@
 .landing footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;padding-top:28px;border-top:1px solid var(--color-line);font-size:14px;color:var(--color-muted)}
 .landing footer a{text-decoration:underline;text-underline-offset:3px}
 @media(max-width:900px){
-  .lookup,.guide,.filmstrip,.hero{grid-template-columns:1fr}
+  .guide,.filmstrip,.hero{grid-template-columns:1fr}
   .section-head{flex-direction:column;align-items:flex-start}
   .hero{padding-top:32px}
   .guide{padding:56px 0 28px}
-  .lookup{padding:20px}
 }

@@ -4,7 +4,9 @@ test("explore a crop without selecting, then trace it across recordings",async({
   await page.goto("/demo/?lesson=portrait");
   const button=(name:string)=>page.getByRole("button",{name,exact:true});
   const frame=page.getByRole("button",{name:/Select an area/});
-  await expect(page.getByLabel("YouTube link")).toBeHidden();
+  await expect(button("Eye")).toBeVisible();
+  await expect(page.getByLabel("YouTube link")).toHaveCount(0);
+  await expect(page.getByRole("button",{name:"YouTube",exact:true})).toHaveCount(0);
   await button("Eye").focus();
   await expect(frame.locator('[aria-hidden="true"]')).toBeVisible();
   await expect(page.getByRole("checkbox")).toHaveCount(0);
