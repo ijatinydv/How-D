@@ -27,6 +27,15 @@ if(field){
     throw Error("Select one field case without paid inference or ID filters");
   newVideos.splice(0,newVideos.length,fieldCases[field]);
 }
+const compare=process.env.HOWD_COMPARE_LEVELS || "";
+if(compare){
+  if(!["mock","live"].includes(compare) || field!=="art" || process.env.HOWD_FLOWER_TUTOR==="1")
+    throw Error("Compare levels only on the art field case");
+  if(compare==="mock" && process.env.HOWD_ALLOW_INFERENCE==="1")
+    throw Error("Mock comparison must not enable paid inference");
+  if(compare==="live" && process.env.HOWD_ALLOW_INFERENCE!=="1")
+    throw Error("Live comparison requires HOWD_ALLOW_INFERENCE=1");
+}
 const tutorRun=process.env.HOWD_FLOWER_TUTOR==="1";
 if(tutorRun) newVideos.splice(0,newVideos.length,["yGoHPHs-TA0",113,.48,.516,26]);
 const fresh=!!field || tutorRun || process.env.HOWD_NEW==="1" || newVideos.some(([id])=>id===process.env.HOWD_ONLY);
@@ -42,7 +51,7 @@ try{
   const file=join(folder,"manifest.json");
   const manifest=JSON.parse(await readFile(file,"utf8"));
   manifest.host_permissions=["https://www.youtube.com/*"];
-  if(tutorRun){
+  if(tutorRun || compare){
     manifest.host_permissions.push("http://127.0.0.1/*");
     delete manifest.optional_host_permissions;
   }
@@ -51,10 +60,10 @@ try{
   const worker=()=>context.serviceWorkers()[0] || context.waitForEvent("serviceworker",{timeout:10000});
   const id=new URL((await worker()).url()).hostname;
   await context.close();
-  if(tutorRun){
+  if(tutorRun || compare){
     const {spawn}=await import("node:child_process");
     const {createInterface}=await import("node:readline");
-    tutor=spawn(process.env.HOWD_PYTHON || "python",["../scripts/tutor_fixture.py",id,"flower"],
+    tutor=spawn(process.env.HOWD_PYTHON || "python",["../scripts/tutor_fixture.py",id,compare?"compare":"flower"],
       {stdio:["pipe","pipe","inherit"],windowsHide:true});
     const lines=createInterface({input:tutor.stdout});
     const {value}=await lines[Symbol.asyncIterator]().next();
@@ -139,6 +148,39 @@ try{
       const rows=panel.locator("#list .row");
       const target=fresh ? label : videoId==="93lMLEuxSLk"?99.6:145;
       const ranges=await rows.locator("button:first-of-type").allTextContents();
+      if(compare){
+        console.log(compare==="mock" ? "MOCK comparison · not a live AI result" : "LIVE comparison · authorized OpenAI calls");
+        console.log("Raw matches",ranges);
+        await panel.locator("#goal").fill("How can I make the upper lashes look fuller while keeping the lines separate?");
+        await panel.locator("#tutor summary").filter({hasText:"Preview"}).click();
+        if(!await panel.locator("#comparison canvas").count()){
+          console.log("COMPARE failure · preview missing valid pairs");
+          throw Error("No complete comparison pair");
+        }
+        await panel.locator("#teach").check();
+        const evidence={goal:await panel.locator("#goal").inputValue(),rows:await panel.locator("#comparison canvas").count()};
+        for(const level of ["beginner","advanced"]){
+          await panel.locator("#level").selectOption(level);
+          if(level==="advanced"){
+            await expect(panel.locator("#guideStatus")).toContainText(/previous guide|AI picks|Send again/);
+          }
+          await panel.locator("#sendGuide").click();
+          await expect(panel.locator("#guideStatus")).toContainText(/AI picks|No clear match/,{timeout:50000});
+          const guide=await panel.locator("#lesson").innerText();
+          console.log(level,guide);
+          await writeFile("../.cache/compare-"+compare+"-"+level+".txt",level+"\n"+guide);
+          if(await panel.locator("#watchGuide").isVisible()){
+            await panel.locator("#watchGuide").click();
+            await expect(panel.locator("#teachChrome")).toBeVisible({timeout:15000});
+            await expect(panel.locator("#teachLevel")).toHaveText(level.toUpperCase());
+            console.log(level,"panel",await panel.locator("#teachPanel").innerText());
+            await panel.locator("#viewer").screenshot({path:"../.cache/compare-"+compare+"-"+level+".png"});
+            await panel.locator("#exitViewer").click();
+          }
+        }
+        console.log("COMPARE evidence lock",evidence);
+        continue;
+      }
       if(tutorRun){
         console.log("Raw matches",ranges);
         await panel.locator("#goal").fill("How can I draw the texture in the center of this flower?");

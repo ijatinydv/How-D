@@ -38,10 +38,12 @@ try {
   const getWorker=()=>context.serviceWorkers()[0] || context.waitForEvent("serviceworker",{timeout:8000});
   const id=new URL((await getWorker()).url()).hostname;
   await context.close();
-  if(verifyTutor || process.env.HOWD_MOCK_TUTOR==="1"){
+  const compare=process.env.HOWD_COMPARE_LEVELS==="mock";
+  if(compare) expect(process.env.HOWD_ALLOW_INFERENCE).not.toBe("1");
+  if(verifyTutor || process.env.HOWD_MOCK_TUTOR==="1" || compare){
     const {spawn}=await import("node:child_process");
     const {createInterface}=await import("node:readline");
-    tutor=spawn(process.env.HOWD_PYTHON || "python",["../scripts/tutor_fixture.py",id],
+    tutor=spawn(process.env.HOWD_PYTHON || "python",["../scripts/tutor_fixture.py",id,...(compare?["compare"]:[])],
       {stdio:["pipe","pipe","inherit"],windowsHide:true});
     const lines=createInterface({input:tutor.stdout});
     const {value}=await lines[Symbol.asyncIterator]().next();
@@ -111,6 +113,72 @@ try {
       if(!await page.locator("#lookup").isVisible()) await page.locator("#traceOptions summary").click();
       await click("lookup");
       await expect(page.locator("#start")).toHaveText("Use current frame",{timeout:45000});
+    }
+    if(compare && lesson==="calibration" && mode!=="manual"){
+      const movie=source.locator("video");
+      await movie.evaluate(v=>{v.currentTime=7;});
+      await expect.poll(()=>movie.evaluate(v=>v.readyState)).toBeGreaterThanOrEqual(2);
+      await click("scan");
+      await expect(page.locator("#status")).toContainText("Scan complete",{timeout:18000});
+      const canvas=page.locator("#view"),rect=await canvas.boundingBox();
+      await canvas.click({position:{x:rect.width*x,y:rect.height*y}});
+      await expect(page.locator("#teachMe")).toBeVisible();
+      await page.locator("#goal").fill("Draw the mark");
+      let tutorCalls=0;
+      page.on("request",req=>{if(req.url().includes("/v2/tutor")) tutorCalls++;});
+      await page.locator("#teach").check();
+      await page.locator("#level").selectOption("beginner");
+      expect(tutorCalls).toBe(0);
+      await page.route("**/v2/tutor",route=>route.fulfill({status:400,json:{error:"Invalid comparison"}}),{times:1});
+      await click("sendGuide");
+      await expect(page.locator("#guideStatus")).toContainText("does not support teaching");
+      await expect(page.locator("#play")).toBeEnabled();
+      await click("sendGuide");
+      await expect(page.locator("#guideStatus")).toContainText("AI picks",{timeout:12000});
+      await expect(page.locator("#teachChrome")).toBeHidden();
+      await click("watchGuide");
+      await expect(page.locator("#teachChrome")).toBeVisible();
+      await expect(page.locator("#teachLevel")).toHaveText("BEGINNER");
+      await expect(page.locator("#teachNotice")).toContainText("A dark mark appears beside the line.");
+      await expect(page.locator("#watchStatus")).toContainText("Playing from",{timeout:9000});
+      await click("toggle");
+      await expect(page.locator("#watchStatus")).toHaveText("Paused");
+      await expect(page.locator("#teachNotice")).toContainText("A dark mark appears beside the line.");
+      await page.locator("#scrub").evaluate(el=>{
+        el.value="0";
+        el.dispatchEvent(new Event("change"));
+      });
+      await expect(page.locator("#teachLevel")).toHaveText("BEGINNER");
+      await page.screenshot({path:"../.cache/teach-beginner-desktop.png"});
+      await page.setViewportSize({width:360,height:800});
+      await page.screenshot({path:"../.cache/teach-beginner-narrow.png"});
+      await page.setViewportSize({width:800,height:800});
+      await page.screenshot({path:"../.cache/teach-beginner-800.png"});
+      await click("exitViewer");
+      await page.locator("#level").selectOption("advanced");
+      await expect(page.locator("#guideStatus")).toContainText("previous guide");
+      expect(tutorCalls).toBe(2);
+      await click("sendGuide");
+      await expect(page.locator("#guideStatus")).toContainText("AI picks",{timeout:12000});
+      await click("watchGuide");
+      await expect(page.locator("#teachLevel")).toHaveText("ADVANCED");
+      await expect(page.locator("#teachNotice")).toContainText("The edge gains a closer dark mark.");
+      await expect(page.locator("#watchStatus")).toContainText("Playing from",{timeout:9000});
+      await page.screenshot({path:"../.cache/teach-advanced-desktop.png"});
+      await click("store");
+      await expect(page.locator("#store")).toHaveText("Saved ✓");
+      await click("exitViewer");
+      await page.locator("#library").click();
+      await page.locator("#saved .primary").click();
+      await expect(page.locator("#watchStatus")).toContainText("Playing from",{timeout:12000});
+      await expect(page.locator("#teachChrome")).toBeHidden();
+      await click("exitViewer");
+      await page.locator("#list input").uncheck();
+      await expect(page.locator("#teachMe")).toBeHidden();
+      console.log("MOCK comparison only · beginner and advanced teaching panels checked");
+      await page.close();
+      await source.close();
+      break;
     }
     if(lesson==="calibration" && mode!=="manual"){
       const movie=source.locator("video");
