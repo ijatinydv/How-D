@@ -87,7 +87,7 @@ a{color:var(--accent);text-underline-offset:3px}
 #tutor{margin:12px 0}
 #tutor h2{margin:5px 0 12px}
 #tutor p,#tutor label{font-size:13px}
-#goal,#guideToken,#level,#settings select,#lesson textarea{
+#goal,#level,#settings select,#lesson textarea{
   background:var(--paper);
   color:var(--ink);
   border:1px solid var(--line);
@@ -187,7 +187,6 @@ dialog p{font-size:13px}
 }
 #welcome a:hover{background:#a52c24;color:var(--on-accent)}
 #welcome p:last-child{margin-bottom:0;font-size:14px}
-#hostedAccess[hidden]{display:none}
 ::selection{background:var(--accent);color:var(--on-accent)}
 @media (max-width:620px){
   body{padding:16px 16px 24px}

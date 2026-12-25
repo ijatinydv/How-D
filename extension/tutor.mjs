@@ -9,12 +9,21 @@ export function guideBody(goal,level,rows,image,teach){
   return body;
 }
 
-export function requestGuide(hostedOrigin,token,signal,body){
+export function requestGuide(hostedOrigin,signal,body){
   return fetch(hostedOrigin ? new URL("/v2/tutor",hostedOrigin) : endpoint,{method:"POST",credentials:"omit",redirect:"error",
-    cache:"no-store",referrerPolicy:"no-referrer",headers:{"Content-Type":"application/json",
-      ...(hostedOrigin ? {Authorization:"Bearer "+token} : {})},
+    cache:"no-store",referrerPolicy:"no-referrer",headers:{"Content-Type":"application/json"},
     signal:AbortSignal.any([signal,AbortSignal.timeout(hostedOrigin ? 120000 : 40000)]),
     body:JSON.stringify(body)});
+}
+
+export function retryWait(response){
+  const seconds=Number(response.headers?.get?.("Retry-After"));
+  if(!Number.isInteger(seconds) || seconds<1) return "a little while";
+  if(seconds<60) return seconds+(seconds===1?" second":" seconds");
+  const minutes=Math.ceil(seconds/60);
+  if(minutes<60) return minutes+(minutes===1?" minute":" minutes");
+  const hours=Math.ceil(minutes/60);
+  return hours+(hours===1?" hour":" hours");
 }
 
 export function noteAt(steps,time){
@@ -96,8 +105,6 @@ const HELPERS={
 export function setupTutor(play,clock,onGuide){
   $("pairCommand").textContent="python -m howd.service --guide-extension "+chrome.runtime.id+" --guide-calls 3";
   const hostedOrigin=chrome.runtime.getManifest().optional_host_permissions?.find(origin=>origin.startsWith("https://"));
-  const access=$("guideToken");
-  $("hostedAccess").hidden=!hostedOrigin;
   $("pairCommand").closest("details").hidden=!!hostedOrigin;
   let controller,version=0,rows=[],preview,generated=false,submitted=null;
   const notify=text=>$("guideStatus").textContent=text;
@@ -152,8 +159,6 @@ export function setupTutor(play,clock,onGuide){
     const goal=$("goal").value.trim();
     if(!goal){$("goal").focus();notify("Describe what you want to learn first.");return;}
     if(!preview || controller) return;
-    const token=access.value.trim();
-    if(hostedOrigin && !token){access.focus();notify("Enter the guide access code.");return;}
     const teach=$("teach").checked, level=$("level").value;
     invalidate();
     const current=version;
@@ -166,7 +171,7 @@ export function setupTutor(play,clock,onGuide){
       if(current!==version) return;
       if(!granted){notify("Service access declined. Your clips are still available.");return;}
       notify(hostedOrigin ? "Preparing your guide. The first request may take a minute while the server wakes up." : "Asking OpenAI to compare the visible changes…");
-      const response=await requestGuide(hostedOrigin,token,task.signal,guideBody(goal,level,rows.length,rgb(preview),teach));
+      const response=await requestGuide(hostedOrigin,task.signal,guideBody(goal,level,rows.length,rgb(preview),teach));
       if(current!==version) return;
       if(!response.ok){
         if(teach && (response.status===400 || response.status===422)){
@@ -182,9 +187,31 @@ export function setupTutor(play,clock,onGuide){
           notify(reason+" Replay and save still work.");
           return;
         }
+        if(response.status===429){
+          const detail=await response.json().catch(()=>null);
+          if(current!==version) return;
+          const wait=retryWait(response);
+          if(detail?.error==="ip_limit"){
+            notify("This network has reached its hourly guide limit. Try again in "+wait+". People on the same Wi-Fi share this limit.");
+            return;
+          }
+          if(detail?.error==="global_limit"){
+            notify("Today’s demo guide limit has been reached. Try again in "+wait+".");
+            return;
+          }
+          notify("The tutor call budget is used up.");
+          return;
+        }
+        if(response.status===503){
+          const detail=await response.json().catch(()=>null);
+          if(current!==version) return;
+          notify(detail?.error==="busy" ? "The guide service is busy. Try again in a few seconds." :
+            "AI guides are paused. Replay and save still work.");
+          return;
+        }
         notify(({404:"Update HOW’D and check that the OpenAI guide service is deployed.",
-          403:hostedOrigin ? "Check the guide access code." : "Pair this extension ID with the tutor service.",429:"The tutor call budget is used up.",
-          503:"Cloud guides are disabled on the service."})[response.status] || "No valid guide returned. Review the matches below.");
+          403:hostedOrigin ? "This guide service needs an update. Replay still works." : "Pair this extension ID with the tutor service."
+          })[response.status] || "No valid guide returned. Review the matches below.");
         return;
       }
       const result=await response.json();
