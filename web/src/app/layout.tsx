@@ -1,12 +1,26 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import localFont from "next/font/local";
+import { IBM_Plex_Mono, IBM_Plex_Sans, Newsreader } from "next/font/google";
 import "./globals.css";
 
-const geist = localFont({
-  src: "../../node_modules/next/dist/next-devtools/server/font/geist-latin.woff2",
-  weight: "100 900",
-  variable: "--geist",
+const newsreader = Newsreader({
+  subsets: ["latin"],
+  variable: "--font-newsreader",
+  display: "swap",
+});
+
+const plex = IBM_Plex_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-plex",
+  display: "swap",
+});
+
+const plexMono = IBM_Plex_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  variable: "--font-plex-mono",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -15,5 +29,9 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
-  return <html lang="en" className={geist.variable}><body>{children}</body></html>;
+  return (
+    <html lang="en" className={`${newsreader.variable} ${plex.variable} ${plexMono.variable}`}>
+      <body>{children}</body>
+    </html>
+  );
 }

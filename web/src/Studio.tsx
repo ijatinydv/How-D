@@ -35,11 +35,7 @@ export default function Studio() {
     <main className="mx-auto max-w-[1280px] px-4 sm:px-8">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line py-4">
         <a href="/" aria-label="HOW’D home" className="flex items-center gap-2 text-[23px] sm:text-[28px] font-black tracking-[-.075em]">
-          <svg aria-hidden="true" width="34" height="34" viewBox="0 0 40 40" fill="none">
-            <rect width="40" height="40" rx="12" fill="var(--color-accent)"/>
-            <path stroke="var(--color-paper)" strokeWidth="2.2" d="M8 15V9h6m12 0h6v6M8 25v6h6m12 0h6v-6"/>
-            <path fill="var(--color-paper)" d="M16 13v14l11-7z"/>
-          </svg>HOW’D
+          <img src="/icon.svg" alt="" width="34" height="34"/>HOW’D
         </a>
         <nav aria-label="Demo categories" className="order-last flex w-full gap-1 rounded-xl border border-line bg-panel p-1 sm:order-none sm:w-auto">
           {recordings.map(item=><button key={item.file} aria-pressed={film===item} onClick={()=>setFilm(item)}
@@ -47,7 +43,7 @@ export default function Studio() {
             {item.category}
           </button>)}
         </nav>
-        <a href="/howd-chrome.zip" download className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-paper">Download extension</a>
+        <a href="/howd-chrome.zip" download className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-on-accent">Download extension</a>
       </header>
       <section id="recordings" className="grid items-center gap-6 py-6 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)] lg:gap-10 lg:py-12">
         <video key={film.file} ref={node=>{
@@ -118,11 +114,7 @@ function LessonStudio() {
     <main className="mx-auto max-w-[1440px] px-3 sm:px-7 lg:px-12">
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line py-3 sm:py-4">
         <a href="/" aria-label="HOW’D home" className="flex items-center gap-2 text-[23px] sm:text-[28px] font-black tracking-[-.075em]">
-          <svg aria-hidden="true" width="34" height="34" viewBox="0 0 40 40" fill="none">
-            <rect width="40" height="40" rx="12" fill="var(--color-accent)"/>
-            <path stroke="var(--color-paper)" strokeWidth="2.2" d="M8 15V9h6m12 0h6v6M8 25v6h6m12 0h6v-6"/>
-            <path fill="var(--color-paper)" d="M16 13v14l11-7z"/>
-          </svg>HOW’D
+          <img src="/icon.svg" alt="" width="34" height="34"/>HOW’D
         </a>
         {catalog.some(item=>["portrait","button","equation"].includes(item.id)) && <nav aria-label="Demo categories" className="order-last flex w-full justify-center gap-1 rounded-xl border border-line bg-panel p-1 sm:order-none sm:w-auto">
           {([["portrait","Art","M4 20l4-1L21 6l-3-3L5 16zM14 7l3 3"],
@@ -164,7 +156,7 @@ function LessonStudio() {
           <input id="youtube-link" name="link" inputMode="url" autoComplete="off" required
             className="min-w-32 flex-1 rounded-lg border border-line bg-paper px-3 py-2"
             placeholder="Paste an indexed video link" />
-          <button className="rounded-lg bg-accent px-3 py-2 font-semibold text-paper">Find lesson</button>
+          <button className="rounded-lg bg-accent px-3 py-2 font-semibold text-on-accent">Find lesson</button>
         </div>
         <p aria-live="polite" className="mt-1 text-xs text-muted">{notice ||
           (catalog.some(item=>item.youtubeId) ? "Only indexed videos are supported. Links are checked locally." :

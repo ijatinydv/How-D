@@ -36,7 +36,7 @@ export default function FindLesson(){
         <svg className="ml-2 shrink-0" aria-hidden="true" width="22" height="17" viewBox="0 0 22 17"><rect width="22" height="17" rx="5" fill="#ff4d55"/><path fill="white" d="M9 5v7l6-3.5z"/></svg>
         <input required name="link" inputMode="url" autoComplete="off" readOnly={busy} onChange={()=>setResult("")}
           aria-label="YouTube link" placeholder="Paste a YouTube link" className="min-w-0 flex-1 bg-transparent py-2 text-sm focus-visible:outline-none"/>
-        <button disabled={busy} className="rounded-lg bg-ink px-3 py-3 text-sm font-semibold text-paper hover:bg-accent">{busy?"Checking…":"Find lesson"}</button>
+        <button disabled={busy} className="rounded-lg bg-ink px-3 py-3 text-sm font-semibold text-panel hover:bg-accent hover:text-on-accent">{busy?"Checking…":"Find lesson"}</button>
       </div>
       <div aria-live="polite" className="text-sm leading-relaxed text-muted">
         {result && <p className="mt-3">{result==="invalid" ? "Use an https://www.youtube.com/watch?v= or https://youtu.be/ link." :
