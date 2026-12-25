@@ -196,6 +196,8 @@ dialog p{font-size:13px}
 #personalChrome .line{justify-content:flex-start;gap:10px}
 #personalPlayLevel,#personalStep,#personalPass{font:500 12px var(--mono);color:var(--muted)}
 #personalCaptionToggle{display:flex;align-items:center;gap:8px;margin:6px 0 0;font-size:13px;color:var(--muted)}
+#practiceHold{margin:10px 0;padding:10px 0;border-top:1px solid var(--line)}
+#practiceHoldText{color:var(--ink);overflow-wrap:anywhere}
 #personalCaption{
   margin:8px 0 0;
   padding:8px 12px;

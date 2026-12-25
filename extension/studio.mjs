@@ -427,7 +427,20 @@ function startQueue(parts,settings){
 async function next(token){
   if(token!==session) return;
   const clip=queue.shift();
-  if(!clip){stopReplay(true);message("Replay complete.");return;}
+  if(!clip){
+    if(options?.personal){
+      replaying=false;
+      session++;
+      clearTimeout(timer);
+      queue=[];
+      $("settings").disabled=$("captions").disabled=false;
+      $("play").textContent="Replay on YouTube";
+      viewer.finishLesson();
+      message("Replay complete.");
+      return;
+    }
+    stopReplay(true);message("Replay complete.");return;
+  }
   try{
     $("position").textContent="Clip "+clip.number+" of "+clip.total+" · Pass "+clip.pass+" of "+clip.repeat+
       " · "+clock(clip.start)+" – "+clock(clip.end);
@@ -522,7 +535,20 @@ async function next(token){
         }
         if(state.wait && Date.now()<deadline){ timer=setTimeout(poll,150);return; }
         if(state.ad || state.wait){stopReplay();message("Playback interrupted. Retry when ready.");return;}
-        if(state.ended) return next(token);
+        if(state.ended){
+          if(options?.personal && clip.pauseAfter){
+            replaying=false;
+            session++;
+            clearTimeout(timer);
+            queue=[];
+            $("settings").disabled=$("captions").disabled=false;
+            $("play").textContent="Replay on YouTube";
+            viewer.checkpoint(clip);
+            message("Practice this step, then continue.");
+            return;
+          }
+          return next(token);
+        }
         viewer.sync(clip,state.time);
         if(state.paused){stopReplay();message("Replay paused in the original tab.");return;}
         timer=setTimeout(poll,80);

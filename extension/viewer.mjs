@@ -1,6 +1,7 @@
 import {capture} from "./source.mjs";
 import {lesson,library,timeline} from "./library.mjs";
 import {noteAt,sourceAt} from "./tutor.mjs";
+import {holdAfter,replayStart} from "./checkpoint.mjs";
 
 const $=id=>document.getElementById(id);
 const clock=n=>Math.floor(n/60)+":"+String(Math.floor(n%60)).padStart(2,"0");
@@ -11,7 +12,7 @@ export function setupViewer({id,tabId,source,start,stop,draft,teaching}){
   const ctx=screen.getContext("2d");
   const video=document.createElement("video");
   video.muted=true;
-  let data,track,epoch=0,at=0,playing=false,dragging=false,area,current,notes=null,shown=null,hiddenNotes=false,personalOn=false;
+  let data,track,epoch=0,at=0,playing=false,dragging=false,area,current,notes=null,shown=null,hiddenNotes=false,personalOn=false,hold=null;
   function note(text){$("watchStatus").textContent=text;}
   function clearTeach(){
     notes=shown=null;
@@ -27,8 +28,44 @@ export function setupViewer({id,tabId,source,start,stop,draft,teaching}){
     if(time>=track.length) return track.parts.at(-1);
     return track.parts.findLast(clip=>clip.offset<=time) || track.parts[0];
   }
+  function clearHold(){
+    hold=null;
+    $("practiceHold").hidden=true;
+    $("practiceHoldText").textContent="";
+    $("continueLesson").hidden=false;
+    $("replayStep").hidden=false;
+    $("toggle").hidden=false;
+  }
+  function practiceText(chapter,final=false){
+    const live=notes?.steps?.[chapter]?.step?.practice;
+    if(live) return live;
+    return "Ready for the next step?";
+  }
+  function showHold(part,final=false){
+    const chapter=final ? data.clips.length-1 : part.chapter;
+    hold=final ? {final:true,chapter,replayAt:replayStart(track,chapter),continueAt:track.length}
+      : holdAfter(part,track);
+    playing=false;
+    release();
+    $("practiceHold").hidden=false;
+    $("practiceHoldText").textContent=practiceText(chapter,final);
+    $("replayStep").hidden=false;
+    $("continueLesson").hidden=final;
+    $("toggle").hidden=!final;
+    if(final){
+      position(track.length);
+      $("toggle").textContent="Play again";
+    }else{
+      position(hold.continueAt);
+      $("toggle").textContent="Resume";
+    }
+    renderPersonalHud(final ? track.parts.at(-1) : part,final);
+    if(notes) renderTeach(sourceAt(track,at),final);
+    note(final?"Lesson complete. Try the last practice, then play again.":"Practice this step, then continue.");
+  }
   function clearPersonal(){
     personalOn=false;
+    clearHold();
     $("personalChrome").hidden=true;
     $("personalCaption").hidden=true;
     $("personalCaption").textContent="";
@@ -86,9 +123,19 @@ export function setupViewer({id,tabId,source,start,stop,draft,teaching}){
     video.srcObject=null;
     area=null;
   }
+  function checkpoint(clip){
+    if(!dialog.open || !data?.personalized) return;
+    showHold(clip,false);
+  }
+  function finishLesson(){
+    if(!dialog.open) return;
+    if(data?.personalized){showHold(track.parts.at(-1),true);return;}
+    stopped(true);
+  }
   function stopped(done){
     if(!dialog.open) return;
     playing=false;
+    clearHold();
     $("toggle").textContent=done?"Play again":"Resume";
     if(done){
       position(track.length);
@@ -119,6 +166,7 @@ export function setupViewer({id,tabId,source,start,stop,draft,teaching}){
     }
   }
   async function run(time){
+    clearHold();
     pause();
     const parts=track.from(time>=track.length ? 0 : time);
     position(parts[0].offset);
@@ -182,6 +230,7 @@ export function setupViewer({id,tabId,source,start,stop,draft,teaching}){
     at=0;
     if(record.personalized) renderPersonalHud(timeline(record).parts[0]);
     else clearPersonal();
+    clearHold();
     if(notes) renderTeach(notes.steps[0].clip.start);
     else clearTeach();
     $("viewerTitle").value=data.title;
@@ -215,6 +264,8 @@ export function setupViewer({id,tabId,source,start,stop,draft,teaching}){
   };
   $("viewerTitle").oninput=()=>{$("store").disabled=false;$("store").textContent="Save a copy";};
   $("toggle").onclick=()=>playing?pause():run(at);
+  $("continueLesson").onclick=()=>{if(hold && !hold.final) run(hold.continueAt);};
+  $("replayStep").onclick=()=>{if(hold) run(hold.replayAt);};
   bar.oninput=()=>{
     dragging=true;
     $("elapsed").textContent=clock(Number(bar.value))+" / "+clock(track.length);
@@ -302,5 +353,6 @@ export function setupViewer({id,tabId,source,start,stop,draft,teaching}){
   window.addEventListener("pagehide",release);
   return {sync,stopped,note:text=>{if(dialog.open) note(text);},
     openPersonalized,
+    checkpoint,finishLesson,
     close:()=>{release();if(dialog.open) dialog.close();}};
 }

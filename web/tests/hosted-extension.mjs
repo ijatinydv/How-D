@@ -21,6 +21,12 @@ function json(status,body,headers={}){
 function steps(change){
   return {steps:[{row:1,change,why:"It defines the area.",practice:"Compare the edges."}]};
 }
+function pair(){
+  return {steps:[
+    {row:2,change:"Later mark settles.",why:"The second change holds.",practice:"Check the later edge."},
+    {row:1,change:"First mark appears.",why:"The opening stroke lands.",practice:"Trace the first edge."}
+  ]};
+}
 
 let context;
 try{
@@ -67,10 +73,10 @@ try{
   const click=id=>page.locator("#"+id).click({timeout:5000});
   await expect(page.locator("#scan")).toBeVisible();
   const movie=source.locator("video");
-  await movie.evaluate(v=>{v.currentTime=7;});
+  await movie.evaluate(v=>{v.currentTime=18;});
   await expect.poll(()=>movie.evaluate(v=>v.readyState)).toBeGreaterThanOrEqual(2);
   await click("scan");
-  await expect(page.locator("#status")).toContainText("Scan complete",{timeout:18000});
+  await expect(page.locator("#status")).toContainText("Scan complete",{timeout:30000});
   const canvas=page.locator("#view"),rect=await canvas.boundingBox();
   await canvas.click({position:{x:rect.width*0.16,y:rect.height*0.33}});
   await expect(page.locator("#tutor")).toBeVisible();
@@ -117,6 +123,7 @@ try{
     if(mode==="global") return route.fulfill(json(429,{error:"global_limit"},{"Retry-After":"120"}));
     if(mode==="invalid") return route.fulfill(json(502,{error:"invalid_guide"}));
     if(mode==="forbid") return route.fulfill(json(403,{error:"Invalid access code"}));
+    if(mode==="pair" && body.teach) return route.fulfill(json(200,pair()));
     if(body.teach && body.level==="advanced") return route.fulfill(json(200,steps("The edge gains a closer dark mark.")));
     if(body.teach) return route.fulfill(json(200,steps("A dark mark appears beside the line.")));
     return route.fulfill(json(200,steps("A mark appears")));
@@ -156,7 +163,12 @@ try{
   await expect(page.locator("#watchStatus")).toContainText("Playing from",{timeout:9000});
   await expect.poll(()=>movie.evaluate(v=>v.playbackRate)).toBe(0.5);
   expect(calls.length).toBe(personalCalls);
+  await expect(page.locator("#practiceHold")).toBeVisible({timeout:20000});
+  await expect(page.locator("#toggle")).toHaveText("Play again");
+  await expect(page.locator("#continueLesson")).toBeHidden();
+  await expect(page.locator("#practiceHoldText")).not.toHaveText("");
   await click("exitViewer");
+  await expect.poll(()=>movie.evaluate(v=>v.paused)).toBe(true);
   await expect(page.locator("#rate")).toHaveValue("0");
   await expect(page.locator("#captions")).toBeChecked();
 
@@ -189,6 +201,33 @@ try{
   await page.locator("#lesson .primary").click();
   await expect(page.locator("#status")).toHaveText("Replay complete.",{timeout:8000});
 
+  await page.locator("#teach").check();
+  await page.locator("#level").selectOption("beginner");
+  const box=await page.locator("#view").boundingBox();
+  await page.locator("#view").hover({position:{x:box.width*0.04,y:box.height*0.04}});
+  await page.mouse.down();
+  await page.locator("#view").hover({position:{x:box.width*0.96,y:box.height*0.96}});
+  await page.mouse.up();
+  await expect(page.locator("#tutor")).toBeVisible();
+  mode="pair";
+  const pairCalls=calls.length;
+  await click("sendGuide");
+  await expect(page.locator("#guideStatus")).toContainText("AI picks",{timeout:12000});
+  await expect(page.locator("#lesson article")).toHaveCount(2);
+  await click("watchPersonal");
+  await expect(page.locator("#practiceHold")).toBeVisible({timeout:30000});
+  await expect(page.locator("#continueLesson")).toBeVisible();
+  await expect(page.locator("#toggle")).toBeHidden();
+  await click("replayStep");
+  await expect(page.locator("#practiceHold")).toBeVisible({timeout:30000});
+  await click("continueLesson");
+  await expect(page.locator("#practiceHold")).toBeVisible({timeout:30000});
+  await expect(page.locator("#toggle")).toHaveText("Play again");
+  await expect(page.locator("#continueLesson")).toBeHidden();
+  expect(calls.length).toBe(pairCalls+1);
+  await click("exitViewer");
+  mode="standard";
+
   for(const [nextMode,text] of [
     ["ip","hourly guide limit"],
     ["global","demo guide limit"],
@@ -208,7 +247,7 @@ try{
   mode="hang";
   const pending=click("sendGuide");
   await expect(page.locator("#cancelGuide")).toBeVisible();
-  await expect.poll(()=>calls.length).toBeGreaterThan(before+3);
+  await expect.poll(()=>calls.length).toBeGreaterThan(before+4);
   await click("cancelGuide");
   release?.();
   await pending;
