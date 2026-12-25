@@ -38,7 +38,7 @@ export default function Walkthrough() {
       <span><i aria-hidden="true"/>Chrome recording</span>
       <a href="https://www.youtube.com/watch?v=OnPZAq1hAj8&t=215s" target="_blank" rel="noopener noreferrer">Try this video ↗</a>
     </div>
-    {failed ? <a className="film-fallback" href="/demo/">Open the interactive demo ↗</a> : <>
+    {failed ? <a className="film-fallback" href="/demo/">Open the demos ↗</a> : <>
       <video ref={ref} src="/howd-in-action.mp4" poster="/howd-in-action.webp"
         muted playsInline loop preload="metadata" aria-label="HOW’D on a YouTube math tutorial"
         aria-describedby="film-description" onClick={toggle}

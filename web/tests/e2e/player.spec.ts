@@ -51,13 +51,13 @@ test("plays both calibration marks, interrupts and edits a lesson", async ({page
 });
 
 test("hides the calibration fixture from the public recording list", async ({page}) => {
-  await page.goto("/demo/");
+  await page.goto("/demo/?lesson=portrait");
   await expect(page.getByRole("heading",{name:"Portrait in layers"})).toBeVisible();
   await expect(page.getByLabel("Recording",{exact:true}).locator("option")).toHaveText(["Portrait in layers","Travel card","Linear equations"]);
 });
 
 test("portrait eye retrieves repeated edits and skips hair", async ({page}) => {
-  await page.goto("/demo/");
+  await page.goto("/demo/?lesson=portrait");
   await page.getByLabel("Recording",{exact:true}).selectOption("portrait");
   await page.getByRole("button",{name:"Eye",exact:true}).click();
   await expect(page.getByRole("checkbox")).toHaveCount(4);
@@ -89,7 +89,7 @@ test("mobile touch selects at double pixel density", async ({browser, baseURL}) 
 });
 
 test("button replays the full properties panel and omits unrelated settings", async ({page}) => {
-  await page.goto("/demo/");
+  await page.goto("/demo/?lesson=portrait");
   await page.getByLabel("Recording", {exact:true}).selectOption("button");
   const frame = page.getByRole("button",{name:/Select an area/});
   const bounds = (await frame.boundingBox())!;
@@ -113,7 +113,7 @@ test("button replays the full properties panel and omits unrelated settings", as
 });
 
 test("equation prerequisites respect columns, show ink and switch off", async ({page}) => {
-  await page.goto("/demo/");
+  await page.goto("/demo/?lesson=portrait");
   await page.getByLabel("Recording", {exact:true}).selectOption("equation");
   const frame = page.getByRole("button",{name:/Select an area/});
   const bounds = (await frame.boundingBox())!;

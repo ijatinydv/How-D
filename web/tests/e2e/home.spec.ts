@@ -21,7 +21,7 @@ test("interactive homepage downloads the release ZIP and opens demos",async({pag
   expect(file.suggestedFilename()).toBe("howd-chrome.zip");
   expect((await readFile(await file.path())).equals(await readFile("../dist/howd-chrome.zip"))).toBe(true);
   await page.getByRole("link",{name:"Show demo"}).click();
-  await expect(page.getByRole("button",{name:"Eye",exact:true})).toBeVisible();
+  await expect(page.locator('video[src="/inking.mp4"]')).toBeVisible();
   await page.getByRole("link",{name:"HOW’D home"}).click();
   await expect(page.getByRole("heading",{level:1})).toBeVisible();
 });
@@ -55,22 +55,24 @@ test("reduced motion keeps the walkthrough paused and a missing film has a demo 
   await expect(page.locator("video")).toHaveJSProperty("paused",true);
   await page.route("**/howd-in-action.mp4",route=>route.fulfill({status:404}));
   await page.reload();
-  await expect(page.getByRole("link",{name:"Open the interactive demo"})).toHaveAttribute("href","/demo/");
+  await expect(page.getByRole("link",{name:"Open the demos"})).toHaveAttribute("href","/demo/");
 });
 
-test("all three field recordings play on demand, one at a time",async({page})=>{
+test("demo categories directly play real footage without loading fixtures",async({page})=>{
   await page.setViewportSize({width:375,height:780});
+  const fixtures:string[]=[];
+  page.on("request",r=>{if(r.url().includes("/lessons/")) fixtures.push(r.url());});
   await page.goto("/demo/");
-  await page.getByRole("link",{name:/Watch real tests/}).click();
-  const gallery=page.locator("#recordings");
-  await expect(gallery.locator("video")).toHaveCount(0);
-  for(const [category,file] of [["art","inking"],["design","gradient"],["math","howd-in-action"]]){
-    await gallery.getByRole("button",{name:new RegExp("Watch the "+category+" test")}).click();
-    const film=gallery.locator("video");
+  for(const [category,file] of [["Art","inking"],["Design","gradient"],["Math","howd-in-action"]]){
+    const tab=page.getByRole("button",{name:category,exact:true});
+    if(category!=="Art") await tab.click();
+    await expect(tab).toHaveAttribute("aria-pressed","true");
+    const film=page.locator("video");
     await expect(film).toHaveCount(1);
     await expect(film).toHaveAttribute("src","/"+file+".mp4");
     await expect.poll(()=>film.evaluate((v:HTMLVideoElement)=>v.currentTime)).toBeGreaterThan(0);
     await expect(film).toHaveJSProperty("controls",true);
   }
+  expect(fixtures).toEqual([]);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });

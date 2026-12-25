@@ -3,7 +3,7 @@ import {expect, test} from "@playwright/test";
 test("retry restores missing lesson and source", async ({page})=>{
   await page.route("**/lesson.json",route=>route.fulfill({status:404}),{times:1});
   await page.route("**/source.mp4",route=>route.fulfill({status:404}));
-  await page.goto("/demo/");
+  await page.goto("/demo/?lesson=portrait");
   await expect(page.getByRole("main").getByRole("alert")).toContainText("could not be loaded");
   await page.getByRole("button",{name:"Retry"}).click();
   await expect(page.getByRole("main").getByRole("alert")).toContainText("Video unavailable");
@@ -17,7 +17,7 @@ test("retry restores missing lesson and source", async ({page})=>{
 for (const [id,preset] of [["portrait","Eye"],["button","Button"],["equation","Solve x"]]) {
   test(id+" mobile history and repeated source jumps",async ({page})=>{
     await page.setViewportSize({width:360,height:740});
-    await page.goto("/demo/");
+    await page.goto("/demo/?lesson=portrait");
     await page.getByLabel("Recording",{exact:true}).selectOption(id);
     await page.getByRole("button",{name:preset,exact:true}).click();
     await page.getByRole("button",{name:"Region history"}).click();
@@ -35,7 +35,7 @@ for (const [id,preset] of [["portrait","Eye"],["button","Button"],["equation","S
 }
 
 test("warm selection and playback timings", async ({page,browser})=>{
-  await page.goto("/demo/");
+  await page.goto("/demo/?lesson=portrait");
   await page.getByLabel("Recording",{exact:true}).selectOption("portrait");
   await page.getByRole("button",{name:"Eye",exact:true}).click();
   await expect.poll(()=>page.locator("video").evaluate((v:HTMLVideoElement)=>v.readyState)).toBeGreaterThan(0);

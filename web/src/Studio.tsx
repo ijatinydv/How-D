@@ -25,12 +25,53 @@ const recordings = [
 ];
 
 export default function Studio() {
+  const [lessonLink,setLessonLink]=useState<boolean>();
+  const [film,setFilm]=useState(recordings[0]);
+  useEffect(()=>{
+    setLessonLink(new URLSearchParams(window.location.search).has("lesson"));
+  },[]);
+  if(lessonLink) return <LessonStudio />;
+  return (
+    <main className="mx-auto max-w-[1280px] px-4 sm:px-8">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line py-4">
+        <a href="/" aria-label="HOW’D home" className="flex items-center gap-2 text-[23px] sm:text-[28px] font-black tracking-[-.075em]">
+          <svg aria-hidden="true" width="34" height="34" viewBox="0 0 40 40" fill="none">
+            <rect width="40" height="40" rx="12" fill="var(--color-accent)"/>
+            <path stroke="var(--color-paper)" strokeWidth="2.2" d="M8 15V9h6m12 0h6v6M8 25v6h6m12 0h6v-6"/>
+            <path fill="var(--color-paper)" d="M16 13v14l11-7z"/>
+          </svg>HOW’D
+        </a>
+        <nav aria-label="Demo categories" className="order-last flex w-full gap-1 rounded-xl border border-line bg-panel p-1 sm:order-none sm:w-auto">
+          {recordings.map(item=><button key={item.file} aria-pressed={film===item} onClick={()=>setFilm(item)}
+            className="flex-1 rounded-lg px-4 py-2 text-sm font-semibold text-muted hover:text-ink aria-pressed:bg-raised aria-pressed:text-accent sm:px-6">
+            {item.category}
+          </button>)}
+        </nav>
+        <a href="/howd-chrome.zip" download className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-paper">Download extension</a>
+      </header>
+      <section id="recordings" className="grid items-center gap-6 py-6 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)] lg:gap-10 lg:py-12">
+        <video key={film.file} ref={node=>{
+          if(node && lessonLink===false && !matchMedia("(prefers-reduced-motion: reduce)").matches) node.play().catch(()=>{});
+        }} aria-label={film.title} className="aspect-[43/30] w-full rounded-2xl border border-line bg-black" controls playsInline muted preload="none" poster={`/${film.file}.webp`} src={`/${film.file}.mp4`} />
+        <div aria-live="polite" className="space-y-5">
+          <p className="text-xs font-bold uppercase tracking-widest text-accent">Chrome extension / {film.category}</p>
+          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{film.title}</h1>
+          <p className="leading-relaxed">{film.description}</p>
+          <a className="inline-block font-semibold text-accent hover:underline" href={`https://www.youtube.com/watch?v=${film.source}&t=${film.time}s`} target="_blank" rel="noopener noreferrer">Open the original tutorial ↗</a>
+          <p className="border-t border-line pt-4 text-xs leading-relaxed text-muted">Screen recording of HOW’D on an unindexed YouTube video. Cropped and captioned with scan time condensed.<br/>{film.credit} &middot; {film.license ? <a className="underline" href={`https://creativecommons.org/licenses/${film.license}/`}>{film.label}</a> : film.label}</p>
+        </div>
+      </section>
+    </main>
+  );
+}
+
+// Preserve explicit lesson links used by the indexed YouTube lookup and fixtures.
+function LessonStudio() {
   const [catalog, setCatalog] = useState<CatalogEntry[]>([]);
   const [selected, setSelected] = useState("");
   const [lesson, setLesson] = useState<Lesson>();
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
-  const [playing,setPlaying] = useState<string>();
   const [links, setLinks] = useState(false);
   const [notice,setNotice] = useState("");
   function choose(id:string){
@@ -104,7 +145,6 @@ export default function Studio() {
             <svg width="20" height="16" aria-hidden="true" viewBox="0 0 20 16"><rect x="0" y="1" width="20" height="14" rx="4" fill="currentColor"/><path d="M8 5v6l5-3z" fill="var(--color-paper)"/></svg>
             <span className="hidden lg:block">YouTube</span>
           </button></div>}
-        <a href="#recordings" className="text-sm font-semibold text-accent hover:underline">Watch real tests ↓</a>
       </header>
       {!!catalog.length && <form hidden={!links} id="links" className="mt-4 rounded-xl border border-line bg-panel p-4 text-sm" onSubmit={e=>{
         e.preventDefault();
@@ -131,26 +171,6 @@ export default function Studio() {
       {error ? <div className="py-14" role="alert">{error} <button className="underline" onClick={() => {setError(""); setRetry(n => n+1);}}>Retry</button></div>
         : lesson && entry ? <Player youtubeId={entry.youtubeId} key={entry.manifest} lesson={lesson} title={entry.title} />
         : <p role="status" className="py-14">Loading recording…</p>}
-      <section id="recordings" aria-labelledby="recordings-title" className="my-10 scroll-mt-6 border-t border-line pt-8">
-        <p className="text-xs font-bold tracking-widest text-accent">CHROME RECORDINGS</p>
-        <h2 className="mt-2 text-3xl font-bold tracking-tight" id="recordings-title">See HOW’D on real tutorials</h2>
-        <p className="mt-2 text-sm text-muted">Three unindexed YouTube videos. We cropped and captioned each recording and shortened the scan wait.</p>
-        <div className="mt-5 grid gap-5 lg:grid-cols-3">
-          {recordings.map(film=><article key={film.file} className="flex flex-col overflow-hidden rounded-2xl border border-line bg-panel">
-            {playing===film.file ?
-              <video autoPlay aria-label={film.title} className="aspect-[43/30] w-full bg-black" controls playsInline muted poster={`/${film.file}.webp`} src={`/${film.file}.mp4`} /> :
-              <button onClick={()=>setPlaying(film.file)} className="group relative aspect-[43/30] overflow-hidden">
-                <img alt="" className="h-full w-full object-contain" src={`/${film.file}.webp`} loading="lazy" />
-                <span className="absolute bottom-4 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-accent px-4 py-2 text-sm font-semibold text-paper group-hover:underline">▶ Watch the {film.category.toLowerCase()} test</span>
-              </button>}
-            <div className="flex flex-1 flex-col gap-3 p-5">
-              <h3 className="text-xl font-bold tracking-tight">{film.title}</h3>
-              <p className="text-sm leading-relaxed">{film.description}</p>
-              <p className="mt-auto text-xs text-muted"><a className="underline" href={`https://www.youtube.com/watch?v=${film.source}&t=${film.time}s`}>{film.credit}</a> &middot; {film.license ? <a className="underline" href={`https://creativecommons.org/licenses/${film.license}/`}>{film.label}</a> : film.label}</p>
-            </div>
-          </article>)}
-        </div>
-      </section>
     </main>
   );
 }
