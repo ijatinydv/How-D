@@ -75,4 +75,7 @@ test("demo categories directly play real footage without loading fixtures",async
   }
   expect(fixtures).toEqual([]);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await page.getByRole("link",{name:"Try it yourself"}).click();
+  await expect(page).toHaveURL(/\/demo\/\?lesson=portrait/);
+  await expect(page.getByRole("button",{name:"Eye",exact:true})).toBeVisible();
 });

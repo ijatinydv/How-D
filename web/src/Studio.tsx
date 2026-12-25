@@ -58,6 +58,8 @@ export default function Studio() {
           <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{film.title}</h1>
           <p className="leading-relaxed">{film.description}</p>
           <a className="inline-block font-semibold text-accent hover:underline" href={`https://www.youtube.com/watch?v=${film.source}&t=${film.time}s`} target="_blank" rel="noopener noreferrer">Open the original tutorial ↗</a>
+          <a href="/demo/?lesson=portrait" className="inline-flex rounded-lg border border-line px-4 py-2 text-sm font-semibold hover:bg-raised">Try it yourself</a>
+          <p className="text-sm text-muted">Watch the recording, then click a detail on the interactive lesson.</p>
           <p className="border-t border-line pt-4 text-xs leading-relaxed text-muted">Screen recording of HOW’D on an unindexed YouTube video. Cropped and captioned with scan time condensed.<br/>{film.credit} &middot; {film.license ? <a className="underline" href={`https://creativecommons.org/licenses/${film.license}/`}>{film.label}</a> : film.label}</p>
         </div>
       </section>
