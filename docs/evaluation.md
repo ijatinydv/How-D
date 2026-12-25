@@ -183,10 +183,10 @@ To reproduce only with new paid authorization, run scripts/check_release.py firs
 
 This tests one late edit, not general accuracy or measured learning outcomes. No independent learner study or manual-scrubbing speedup is claimed.
 
-## Phase 7.25 | Personalized video lessons
+## Live playback
 
-The 0.8.2 candidate assembles a playable lesson from the original clips and the already returned teaching guide. No second model call, download, new permission or backend change is required. Beginner playback uses 0.5×, up to 2× zoom, two passes and a practice hold after each nonfinal step. Advanced playback uses 1× even if the scan ran at 2×, up to 1.5× zoom, one pass, and a hold only after a nonfinal top pick. Captions use the edited or generated change text, stay off the source overlay on this path, and can be cleared. Personalized timers show playback duration after speed and repeats. Saves keep timings, presets, pause indexes and enabled captions only. Turning personalized captions off before Save keeps them off on reopen.
+The published 0.8.2 extension was tested in isolated Chromium with temporary YouTube and hosted guide permissions. On [FSI’s inking tutorial](https://www.youtube.com/watch?v=ZUzMB2T0yC4&t=450s), a quick scan from 7:30 took about 52 seconds and returned 7:14–7:23 for the upper lashes. One hosted Beginner request selected 7:20–7:23. Playback recovered from a stalled seek and completed both passes at half speed with 2× zoom.
 
-Free coverage includes planner and library unit tests, hosted mock playback for one and two steps, and a packaged-ZIP Chromium run with a mock two-row guide on the calibration recording. That mock labels teaching text as fixture copy. The calibration clips used there do not overlap; overlapping chapter identity is covered by library tests. Screenshots are local under `.cache/phase-725`.
+In a separate comparison, Beginner and Advanced received the same three cropped comparisons and goal. Both selected 7:18–7:23. Beginner played twice at 0.5× with 2× zoom. Advanced played once at 1× with 1.5× zoom. Both reached the final practice prompt. These single-step runs did not exercise intermediate checkpoints.
 
-A same-art mock field check on the FSI inking video can exercise the new action when YouTube is reachable. It is not paid verification. Live personalized playback on that art selection, including whether a fresh model returns one or more rows, still needs owner approval before any hosted retake. The previous 7.2 recording proves teaching notes, not these automatic presets. The public ZIP is unchanged until that approval.
+These are observations from one tutorial. They establish neither general retrieval accuracy nor learning gains. Multi-step playback and save/reopen were tested with fixtures.

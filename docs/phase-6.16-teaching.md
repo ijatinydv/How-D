@@ -1,6 +1,6 @@
 # HOW’D Phase 6.16 | Teach me this step
 
-Implementation handoff for Grok 4.7 High. Work solo, one bounded change at a time. Finish this feature before Phase 7. The coding agent is Grok. The running product still uses the configured OpenAI vision provider through the existing Python service. No provider migration or local model.
+> Archived implementation plan. For current behavior, see the [extension guide](extension.md) and [live verification](evaluation.md#live-playback).
 
 ## User outcome
 

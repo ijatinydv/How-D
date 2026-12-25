@@ -1,4 +1,6 @@
-# HOW’D for Chrome · local preview
+# HOW’D for Chrome · 0.8.2
+
+[Download the published extension](https://how-d.vercel.app/howd-chrome.zip) or [follow the YouTube walkthrough](../README.md#try-the-chrome-extension).
 
 This standalone Manifest V3 extension can start a new session on a standard desktop YouTube watch page without a catalog entry. It analyzes the portion played while tracing. If you skipped ahead, use the on-demand scan to play and analyze the earlier section. See the [server and demo instructions](index-service.md). It does not need a server, OpenAI key or installed Python environment.
 

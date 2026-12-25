@@ -2,7 +2,7 @@
 
 **Goal** — Select a detail in a finished drawing, interface or equation and watch a short, ordered lesson assembled from the original footage. Every explanation links to a visible source moment. The viewer can change selections without another upload or model call.
 
-**Status** — Phase 6 implements local region history and evaluation for the three reviewed demos. See [measurements and limitations](evaluation.md). Phase 6.5 implements opt-in playback for indexed YouTube videos. Live verification is pending. Hosting remains pending.
+**Release 0.8.2** — The [web demo](https://how-d.vercel.app/demo/) uses prepared lessons. The [Chrome extension](extension.md) also scans earlier YouTube playback locally. The optional hosted guide ranks detected intervals and explains changes. See [live results and limitations](evaluation.md#live-playback). Earlier phase notes below describe the development history.
 
 **Architecture** — A local Python command processes each recording once into a portable lesson package. A statically exported Next.js App Router application searches it in the browser and plays excerpts from a single source video. Category-specific rules attach context to visual changes. The same package contract can later connect a hosted upload worker to the player.
 

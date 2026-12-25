@@ -1,6 +1,6 @@
 # HOW’D Phase 7.25 | Personalized video lessons
 
-You are Grok 4.7 High, the implementation engineer in this repository. Implement this feature in the Chrome extension, test it end to end and commit each working chunk. Work solo, one chunk at a time. This is an additive release before submission. Start with the repository as it exists. Do not spend a turn restating this plan.
+> Archived implementation plan. For current behavior, see the [extension guide](extension.md) and [live verification](evaluation.md#live-playback).
 
 ## The 15-second product promise
 

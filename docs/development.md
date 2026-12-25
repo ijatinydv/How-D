@@ -2,6 +2,24 @@
 
 Start with the root README. Run commands from the repository root. Use the virtual environment's interpreter directly. The web lockfile is managed by npm. Review changes to dependencies and avoid global installs.
 
+## Run locally
+
+Need Node 24, Python 3.13, Chrome, FFmpeg, and ffprobe.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -c engine/requirements-dev.lock -e "./engine[dev]"
+npm.cmd --prefix web ci
+npm.cmd --prefix web run build
+npm.cmd --prefix web run preview
+```
+
+The preview serves the static export at `http://127.0.0.1:4173` with video range requests. No API key is required.
+
+- `/demo/` plays the real art, design, and math recordings.
+- `/demo/?lesson=portrait`, `/demo/?lesson=button`, and `/demo/?lesson=equation` open the three reviewed interactive packages.
+- Reload keeps the selected lesson.
+
 ## Ownership
 
 - engine/src/howd owns authoring and the Pydantic contract. contracts/examples/minimal.json represents a small accepted document. Generate the public schema from models when they exist.

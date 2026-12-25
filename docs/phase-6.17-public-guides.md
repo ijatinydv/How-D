@@ -1,6 +1,6 @@
 # HOW’D 6.17 | Public guides for the hackathon
 
-You are Grok 4.7 High, the coding agent in this repository. Implement the changes below in small tested commits. Do the implementation, not another plan. Preserve the OpenAI provider and current model. Work solo. Use Python standard library memory only. No Redis, database, new infrastructure, user accounts, new API keys or local AI. Stop before Phase 7.
+> Archived implementation plan. For current behavior, see the [extension guide](extension.md) and [live verification](evaluation.md#live-playback).
 
 ## Definition of done
 
