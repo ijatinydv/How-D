@@ -21,7 +21,7 @@ const presets: Record<string, [string, Canvas][]> = {
   calibration: [["Left mark",[.14,.3,.065,.065]],["Right mark",[.765,.58,.065,.065]]],
 };
 
-export default function Player({lesson, title, youtubeId}: {lesson: Lesson; title: string; youtubeId?:string}) {
+export default function Player({lesson, title, youtubeId, compact}: {lesson: Lesson; title: string; youtubeId?:string; compact?: boolean}) {
   const {media, events} = lesson;
   const video = useRef<HTMLVideoElement>(null);
   const controller = useRef<ReturnType<typeof createController> | null>(null);
@@ -124,7 +124,9 @@ export default function Player({lesson, title, youtubeId}: {lesson: Lesson; titl
           <p className="mb-2 text-xs font-bold tracking-[.16em] text-accent uppercase">
             {lesson.id in presets ? "Synthetic demo" : "Recording"} · {clock(media.durationMs)}
           </p>
-          <h1 className="text-3xl font-bold tracking-[-.04em] sm:text-4xl">{title}</h1>
+          {compact
+            ? <h2 className="font-serif text-2xl tracking-[-.03em] sm:text-3xl">{title}</h2>
+            : <h1 className="font-serif text-3xl tracking-[-.03em] sm:text-4xl">{title}</h1>}
         </div>
         <p className="text-sm text-muted">Click a detail or drag a box to trace its edits.</p>
       </div>
