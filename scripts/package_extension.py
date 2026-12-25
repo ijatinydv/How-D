@@ -9,7 +9,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = ("manifest.json", "action.js", "index.mjs", "source.mjs", "catalog.mjs",
-         "service.mjs", "practice.mjs", "library.mjs", "viewer.mjs", "tutor.mjs", "evidence.mjs", "scan.mjs", "download.mjs", "webm.mjs", "credits.html", "studio.css", "studio.html", "studio.mjs", "icon.svg",
+         "service.mjs", "practice.mjs", "personalized.mjs", "library.mjs", "viewer.mjs", "tutor.mjs", "evidence.mjs", "scan.mjs", "download.mjs", "webm.mjs", "credits.html", "studio.css", "studio.html", "studio.mjs", "icon.svg",
          "favicon.ico", "icon-16.png", "icon-32.png", "icon-48.png", "icon-128.png",
          "fonts/newsreader.woff2", "fonts/ibm-plex-sans.woff2", "fonts/ibm-plex-mono.woff2", "fonts/OFL.txt")
 
