@@ -19,6 +19,7 @@ export function setupViewer({id,tabId,source,start,stop,draft,teaching}){
     hiddenNotes=false;
     $("teachChrome").hidden=true;
     $("teachPanel").hidden=true;
+    $("teachNotice").hidden=false;
     $("teachNotice").textContent=$("teachWhy").textContent=$("teachPractice").textContent="";
     $("teachLevel").textContent=$("teachCount").textContent=$("teachRange").textContent="";
     $("hideTeach").textContent="Hide notes";
@@ -95,6 +96,7 @@ export function setupViewer({id,tabId,source,start,stop,draft,teaching}){
       : (complete ? notes.steps.at(-1) : noteAt(notes.steps,time));
     if(!currentNote){
       shown=null;
+      $("teachNotice").hidden=false;
       $("teachNotice").textContent=$("teachWhy").textContent=$("teachPractice").textContent="";
       $("teachCount").textContent=$("teachRange").textContent="";
       return;
@@ -108,7 +110,8 @@ export function setupViewer({id,tabId,source,start,stop,draft,teaching}){
     $("teachLevel").textContent=notes.level.toUpperCase();
     $("teachCount").textContent="Step "+(index+1)+" of "+notes.steps.length;
     $("teachRange").textContent=clock(currentNote.clip.start)+" – "+clock(currentNote.clip.end);
-    $("teachNotice").textContent="Notice   "+currentNote.step.change;
+    $("teachNotice").hidden=!!data?.personalized;
+    $("teachNotice").textContent=data?.personalized ? "" : "Notice   "+currentNote.step.change;
     $("teachWhy").textContent="Why      "+currentNote.step.why;
     $("teachPractice").textContent=currentNote.step.practice;
   }

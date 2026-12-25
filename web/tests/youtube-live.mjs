@@ -189,6 +189,14 @@ try{
             await panel.locator("#viewer").screenshot({path:"../.cache/compare-"+compare+"-"+level+".png"});
             await panel.locator("#exitViewer").click();
           }
+          if(compare==="mock" && await panel.locator("#watchPersonal").isVisible()){
+            await panel.locator("#watchPersonal").click();
+            await expect(panel.locator("#personalChrome")).toBeVisible({timeout:15000});
+            await expect(panel.locator("#personalPlayLevel")).toHaveText(level.toUpperCase());
+            console.log(level,"personalized mock playback · mechanics only if the mock row is unrelated");
+            await panel.locator("#viewer").screenshot({path:"../.cache/compare-mock-personal-"+level+".png"});
+            await panel.locator("#exitViewer").click();
+          }
         }
         console.log("COMPARE evidence lock",evidence);
         continue;
