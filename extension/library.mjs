@@ -4,8 +4,18 @@ const prefix="howd.lesson.v1.";
 function check(ok){
   if(!ok) throw Error("Invalid tutorial");
 }
+function indexes(list,max,allowLast){
+  check(Array.isArray(list) && list.length<=3);
+  const seen=new Set();
+  return list.map(n=>{
+    check(Number.isInteger(n) && n>=0 && n<max && (allowLast || n<max-1) && !seen.has(n));
+    seen.add(n);
+    return n;
+  });
+}
+
 export function lesson(data){
-  const {version,title,videoId,duration,clips,box,captions,zoom,rate,repeat}=data;
+  const {version,title,videoId,duration,clips,box,captions,zoom,rate,repeat,personalized}=data;
   check(version===1 && typeof title==="string" && title.trim() && title.length<=100);
   check(typeof videoId==="string" && /^[\w-]{11}$/.test(videoId));
   check(Number.isFinite(duration) && duration>0 && duration<=86400);
@@ -18,16 +28,44 @@ export function lesson(data){
     check(Number.isFinite(start) && Number.isFinite(end) && start>=0 && start<end && end<=duration+.001);
     return {start,end};
   }
-  return {version,title:title.trim(),videoId,duration,box:[...box],zoom,rate,repeat,
+  const record={version,title:title.trim(),videoId,duration,box:[...box],zoom,rate,repeat,
     clips:clips.map(interval),captions:captions.map(c=>{
       check(typeof c.text==="string" && c.text.length<=320);
       return {...interval(c),text:c.text};
     })};
+  if(personalized==null) return record;
+  check(personalized && typeof personalized==="object" && !Array.isArray(personalized));
+  check(Object.keys(personalized).sort().join()==="captionSteps,kind,pauseAfter");
+  check(personalized.kind==="personalized");
+  check(record.clips.length>=1 && record.clips.length<=3);
+  for(let i=1;i<record.clips.length;i++) check(record.clips[i].start>=record.clips[i-1].start);
+  const pauseAfter=indexes(personalized.pauseAfter,record.clips.length,false);
+  const captionSteps=indexes(personalized.captionSteps,record.clips.length,true);
+  check(record.captions.length===captionSteps.length);
+  captionSteps.forEach((chapter,i)=>{
+    const clip=record.clips[chapter],cue=record.captions[i];
+    check(cue.start===clip.start && cue.end===clip.end && cue.text.trim());
+  });
+  record.personalized={kind:"personalized",pauseAfter,captionSteps};
+  return record;
+}
+
+function partsFrom(data){
+  if(!data.personalized) return planLesson(data.clips,data.repeat,data.captions);
+  const {captionSteps,pauseAfter}=data.personalized;
+  const cues=new Map(captionSteps.map((chapter,i)=>[chapter,data.captions[i]]));
+  return data.clips.flatMap((clip,chapter)=>Array.from({length:data.repeat},(_,pass)=>{
+    const cue=cues.get(chapter);
+    return {start:clip.start,end:clip.end,chapter,pass:pass+1,repeat:data.repeat,
+      number:chapter+1,total:data.clips.length,
+      pauseAfter:pass+1===data.repeat && pauseAfter.includes(chapter),
+      cues:cue?[{start:clip.start,end:clip.end,text:cue.text.trim().slice(0,320)}]:[]};
+  }));
 }
 
 export function timeline(data){
   let length=0;
-  const parts=planLesson(data.clips,data.repeat,data.captions).map(clip=>{
+  const parts=partsFrom(data).map(clip=>{
     const offset=length;
     length+=clip.end-clip.start;
     return {...clip,offset};
