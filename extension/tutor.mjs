@@ -115,7 +115,7 @@ export function setupTutor(play,clock,onGuide){
   function helper(){
     const on=$("teach").checked;
     $("teachHint").hidden=!on;
-    $("teachHint").textContent=on ? HELPERS[$("level").value]+" Uses one request. Changing level requires a new explicit send." : "";
+    $("teachHint").textContent=on ? HELPERS[$("level").value]+" Uses one request. Changing level requires a new explicit send. Includes a video lesson at your pace." : "";
   }
   function stopWaiting(){
     version++;

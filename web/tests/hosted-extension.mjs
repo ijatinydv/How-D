@@ -146,8 +146,23 @@ try{
   await expect(page.locator("#teachLevel")).toHaveText("BEGINNER");
   await click("exitViewer");
 
+  await expect(page.locator("#watchPersonal")).toBeVisible();
+  await expect(page.locator("#personalLevel")).toHaveText("Beginner");
+  const personalCalls=calls.length;
+  await click("watchPersonal");
+  await expect(page.locator("#personalChrome")).toBeVisible();
+  await expect(page.locator("#personalPlayLevel")).toHaveText("BEGINNER");
+  await expect(page.locator("#personalCaption")).toHaveText("Watch the mark appear.");
+  await expect(page.locator("#watchStatus")).toContainText("Playing from",{timeout:9000});
+  await expect.poll(()=>movie.evaluate(v=>v.playbackRate)).toBe(0.5);
+  expect(calls.length).toBe(personalCalls);
+  await click("exitViewer");
+  await expect(page.locator("#rate")).toHaveValue("0");
+  await expect(page.locator("#captions")).toBeChecked();
+
   await page.locator("#level").selectOption("advanced");
   await expect(page.locator("#guideStatus")).toContainText("previous guide");
+  await expect(page.locator("#personalLevel")).toHaveText("Beginner");
   expect(calls.length).toBe(before+1);
   await click("sendGuide");
   await expect(page.locator("#guideStatus")).toContainText("AI picks",{timeout:12000});
@@ -159,11 +174,18 @@ try{
   await click("watchGuide");
   await expect(page.locator("#teachLevel")).toHaveText("ADVANCED");
   await click("exitViewer");
+  await expect(page.locator("#personalLevel")).toHaveText("Advanced");
+  await click("watchPersonal");
+  await expect(page.locator("#personalPlayLevel")).toHaveText("ADVANCED");
+  await expect.poll(()=>movie.evaluate(v=>v.playbackRate)).toBe(1);
+  expect(calls.length).toBe(before+2);
+  await click("exitViewer");
 
   await page.locator("#teach").uncheck();
   await click("sendGuide");
   await expect(page.locator("#guideStatus")).toContainText("AI picks",{timeout:12000});
   expect(calls.at(-1).teach).toBe(false);
+  await expect(page.locator("#personalLesson")).toBeHidden();
   await page.locator("#lesson .primary").click();
   await expect(page.locator("#status")).toHaveText("Replay complete.",{timeout:8000});
 

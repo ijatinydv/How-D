@@ -11,7 +11,7 @@ export function setupViewer({id,tabId,source,start,stop,draft,teaching}){
   const ctx=screen.getContext("2d");
   const video=document.createElement("video");
   video.muted=true;
-  let data,track,epoch=0,at=0,playing=false,dragging=false,area,current,notes=null,shown=null,hiddenNotes=false;
+  let data,track,epoch=0,at=0,playing=false,dragging=false,area,current,notes=null,shown=null,hiddenNotes=false,personalOn=false;
   function note(text){$("watchStatus").textContent=text;}
   function clearTeach(){
     notes=shown=null;
@@ -22,23 +22,52 @@ export function setupViewer({id,tabId,source,start,stop,draft,teaching}){
     $("teachLevel").textContent=$("teachCount").textContent=$("teachRange").textContent="";
     $("hideTeach").textContent="Hide notes";
   }
+  function partAt(time){
+    if(!track?.parts.length) return null;
+    if(time>=track.length) return track.parts.at(-1);
+    return track.parts.findLast(clip=>clip.offset<=time) || track.parts[0];
+  }
+  function clearPersonal(){
+    personalOn=false;
+    $("personalChrome").hidden=true;
+    $("personalCaption").hidden=true;
+    $("personalCaption").textContent="";
+    $("personalPlayLevel").textContent=$("personalStep").textContent=$("personalPass").textContent="";
+  }
+  function renderPersonalHud(part,complete=false){
+    if(!data?.personalized){clearPersonal();return;}
+    $("personalChrome").hidden=false;
+    const chapter=complete ? data.clips.length-1 : (part?.chapter ?? 0);
+    const currentPart=complete ? track.parts.at(-1) : part;
+    $("personalPlayLevel").textContent=notes?.level ? notes.level.toUpperCase() : "LESSON";
+    $("personalStep").textContent="Step "+(chapter+1)+" of "+data.clips.length;
+    $("personalPass").textContent=currentPart ? "Pass "+currentPart.pass+" of "+currentPart.repeat : "";
+    const cue=personalOn && $("personalCaptions").checked ? currentPart?.cues?.[0]?.text : "";
+    $("personalCaption").hidden=!cue;
+    $("personalCaption").textContent=cue || "";
+  }
   function renderTeach(time,complete=false){
     if(!notes){clearTeach();return;}
     $("teachChrome").hidden=false;
     $("teachPanel").hidden=hiddenNotes;
     $("hideTeach").textContent=hiddenNotes?"Show notes":"Hide notes";
     if(hiddenNotes) return;
-    const currentNote=complete ? notes.steps.at(-1) : noteAt(notes.steps,time);
+    const part=data?.personalized ? partAt(complete ? track.length : at) : null;
+    const currentNote=data?.personalized
+      ? notes.steps[complete ? notes.steps.length-1 : (part?.chapter ?? 0)]
+      : (complete ? notes.steps.at(-1) : noteAt(notes.steps,time));
     if(!currentNote){
       shown=null;
       $("teachNotice").textContent=$("teachWhy").textContent=$("teachPractice").textContent="";
       $("teachCount").textContent=$("teachRange").textContent="";
       return;
     }
-    const key=currentNote.clip.start+":"+currentNote.step.row;
+    const key=(data?.personalized ? "p"+(part?.chapter ?? 0) : currentNote.clip.start)+":"+currentNote.step.row;
     if(shown?.key===key) return;
     shown={...currentNote,key};
-    const index=notes.steps.findIndex(step=>step.clip.start===currentNote.clip.start && step.step.row===currentNote.step.row);
+    const index=data?.personalized
+      ? (complete ? notes.steps.length-1 : (part?.chapter ?? 0))
+      : notes.steps.findIndex(step=>step.clip.start===currentNote.clip.start && step.step.row===currentNote.step.row);
     $("teachLevel").textContent=notes.level.toUpperCase();
     $("teachCount").textContent="Step "+(index+1)+" of "+notes.steps.length;
     $("teachRange").textContent=clock(currentNote.clip.start)+" – "+clock(currentNote.clip.end);
@@ -63,6 +92,7 @@ export function setupViewer({id,tabId,source,start,stop,draft,teaching}){
     $("toggle").textContent=done?"Play again":"Resume";
     if(done){
       position(track.length);
+      if(data?.personalized) renderPersonalHud(track.parts.at(-1),true);
       if(notes) renderTeach(sourceAt(track,track.length),true);
     }
     release();
@@ -76,6 +106,7 @@ export function setupViewer({id,tabId,source,start,stop,draft,teaching}){
   function sync(clip,time){
     if(!dialog.open || !playing) return;
     position(clip.offset+Math.max(0,Math.min(clip.end,time)-clip.start));
+    if(data?.personalized) renderPersonalHud(clip);
     if(notes) renderTeach(time);
     const button=$("chapters").children[(clip.number-1)*clip.repeat+clip.pass-1];
     if(button!==current){
@@ -91,7 +122,9 @@ export function setupViewer({id,tabId,source,start,stop,draft,teaching}){
     pause();
     const parts=track.from(time>=track.length ? 0 : time);
     position(parts[0].offset);
-    if(notes) renderTeach(sourceAt(track, time>=track.length ? 0 : time));
+    const startAt=time>=track.length ? 0 : time;
+    if(data?.personalized) renderPersonalHud(partAt(startAt));
+    if(notes) renderTeach(sourceAt(track, startAt));
     const token=++epoch;
     playing=true;
     $("toggle").textContent="Pause";
@@ -131,7 +164,7 @@ export function setupViewer({id,tabId,source,start,stop,draft,teaching}){
         video.requestVideoFrameCallback(draw);
       }
       draw();
-      start(parts,{rate:data.rate,zoom:data.zoom,box:data.box});
+      start(parts,{rate:data.rate,zoom:data.zoom,box:data.box,personal:!!data.personalized});
     }catch{
       if(token===epoch){pause();note("Unable to mirror the tab. Reopen HOW’D on the original video or use YouTube replay.");}
     }
@@ -144,6 +177,11 @@ export function setupViewer({id,tabId,source,start,stop,draft,teaching}){
     shown=null;
     hiddenNotes=false;
     $("hideTeach").textContent="Hide notes";
+    personalOn=!!record.personalized;
+    $("personalCaptions").checked=!!record.captions?.length;
+    at=0;
+    if(record.personalized) renderPersonalHud(timeline(record).parts[0]);
+    else clearPersonal();
     if(notes) renderTeach(notes.steps[0].clip.start);
     else clearTeach();
     $("viewerTitle").value=data.title;
@@ -183,8 +221,12 @@ export function setupViewer({id,tabId,source,start,stop,draft,teaching}){
   };
   bar.onchange=()=>{
     dragging=false;
+    if(data?.personalized) renderPersonalHud(partAt(Number(bar.value)), Number(bar.value)>=track.length);
     if(notes) renderTeach(sourceAt(track,Number(bar.value)), Number(bar.value)>=track.length);
     run(Number(bar.value));
+  };
+  $("personalCaptions").onchange=()=>{
+    if(data?.personalized) renderPersonalHud(partAt(at), at>=track.length);
   };
   $("hideTeach").onclick=()=>{
     hiddenNotes=!hiddenNotes;
@@ -198,6 +240,7 @@ export function setupViewer({id,tabId,source,start,stop,draft,teaching}){
     data=track=current=null;
     $("chapters").replaceChildren();
     clearTeach();
+    clearPersonal();
   };
   $("exitViewer").onclick=()=>dialog.close();
   $("original").onclick=pause;
@@ -250,9 +293,14 @@ export function setupViewer({id,tabId,source,start,stop,draft,teaching}){
     try{open(lesson(draft(guided)),false,guided ? teaching?.() : null);}
     catch{$("status").textContent="Choose valid clips from a recorded video to open the player.";}
   }
+  function openPersonalized(record,guideNotes){
+    try{open(lesson(record),false,guideNotes);}
+    catch{$("status").textContent="This personalized lesson could not be opened. Watch guided lesson still works.";}
+  }
   $("watch").onclick=()=>watch(false);
   $("watchGuide").onclick=()=>watch(true);
   window.addEventListener("pagehide",release);
   return {sync,stopped,note:text=>{if(dialog.open) note(text);},
+    openPersonalized,
     close:()=>{release();if(dialog.open) dialog.close();}};
 }

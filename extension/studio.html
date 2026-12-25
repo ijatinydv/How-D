@@ -63,7 +63,14 @@
 </fieldset>
 <p id="practiceHint">Zoom follows your latest selection. Settings apply on replay.</p>
 <label id="captionOption" hidden><input type="checkbox" id="captions"> Show AI captions during matching moments</label>
-<div id="guideOption" hidden><button class="primary" id="watchGuide">Watch guided lesson here</button><button id="guided">▶ Play guided lesson</button>
+<div id="guideOption" hidden>
+<div id="personalLesson" hidden>
+<small>YOUR VIDEO LESSON</small>
+<p id="personalLevel"></p>
+<p id="personalPlan"></p>
+<button class="primary" id="watchPersonal" type="button">▶ Watch my personalized lesson</button>
+</div>
+<button class="primary" id="watchGuide">Watch guided lesson here</button><button id="guided">▶ Play guided lesson</button>
 <p>Review or edit captions under AI notes below.</p></div>
 <div class="line"><button class="primary" id="watch">▶ Watch here</button><button id="play">Replay on YouTube</button><button id="clear">Clear selection</button></div>
 <p id="teachOffer" hidden><button type="button" id="teachMe" class="quiet">Still unclear? Teach me this step</button></p>
@@ -90,6 +97,7 @@
 <code id="pairCommand"></code></details>
 <div class="line"><button id="sendGuide" class="primary" disabled>Send to OpenAI · Build my guide</button><button id="cancelGuide" hidden>Cancel</button></div>
 <p id="guideStatus" role="status"></p>
+<p id="personalJump" hidden><button type="button" id="jumpPersonal" class="quiet">Watch my personalized lesson</button></p>
 <div id="lesson"></div>
 </section>
 
@@ -111,7 +119,12 @@
 <dialog id="viewer" aria-label="Watch tutorial">
 <div class="line"><small>HOW’D / TUTORIAL STUDIO</small><button id="exitViewer">Close</button></div>
 <input id="viewerTitle" aria-label="Tutorial title" maxlength="100">
+<div id="personalChrome" hidden>
+<div class="line"><small id="personalPlayLevel"></small><span id="personalStep" aria-live="polite"></span><span id="personalPass"></span></div>
+<label id="personalCaptionToggle"><input type="checkbox" id="personalCaptions"> Show lesson captions</label>
+</div>
 <canvas id="picture" width="800" height="450" aria-label="Original video"></canvas>
+<p id="personalCaption" hidden></p>
 <input type="range" id="scrub" min="0" step="0.01" value="0" aria-label="Combined tutorial time">
 <div class="line"><button class="primary" id="toggle">Play</button><output id="elapsed"></output><button id="store">Save tutorial</button></div>
 <div id="teachChrome" hidden>

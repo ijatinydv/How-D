@@ -7,6 +7,8 @@ import {lookup} from "./service.mjs";
 import {readyIndex} from "./catalog.mjs";
 import {Index,selection} from "./index.mjs";
 import {planLesson} from "./practice.mjs";
+import {buildPersonalizedLesson,lessonFromPlan,planSummary} from "./personalized.mjs";
+import {lesson} from "./library.mjs";
 import {capture,sourceVideo,presentLesson} from "./source.mjs";
 
 const $=id=>document.getElementById(id);
@@ -48,7 +50,34 @@ const refreshTutor=setupTutor(play,clock,(steps,meta)=>{
   $("guideOption").hidden=$("captionOption").hidden=!steps.length;
   $("captions").checked=false;
   $("guided").textContent="▶ Play guided lesson · "+steps.length+(steps.length===1?" step":" steps");
+  renderPersonal();
 });
+function snapshotGuide(){
+  return guide.map(item=>({rank:item.rank,clip:{start:item.clip.start,end:item.clip.end},step:{...item.step}}));
+}
+function currentPlan(){
+  if(!teaching || !guide.length || !rect || !Number.isFinite(duration)) return null;
+  return buildPersonalizedLesson({steps:snapshotGuide(),level:teaching.level,videoId:id,duration,box:rect});
+}
+function renderPersonal(){
+  const plan=currentPlan();
+  $("personalLesson").hidden=$("personalJump").hidden=!plan;
+  $("watchGuide").classList.toggle("primary",!plan);
+  if(!plan) return;
+  $("personalLevel").textContent=teaching.level==="advanced"?"Advanced":"Beginner";
+  $("personalPlan").textContent=planSummary(plan).join("\n");
+}
+$("lesson").addEventListener("input",()=>renderPersonal());
+$("jumpPersonal").onclick=()=>{
+  $("watchPersonal").scrollIntoView({block:"nearest"});
+  $("watchPersonal").focus();
+};
+$("watchPersonal").onclick=()=>{
+  const plan=currentPlan();
+  if(!plan) return;
+  const notes={level:teaching.level,steps:plan.chapters.map(chapter=>guide.find(item=>item.step.row===chapter.row))};
+  viewer.openPersonalized(lesson(lessonFromPlan(plan,"My video lesson · "+clock(plan.chapters[0].start))),notes);
+};
 const refreshDownloads=setupDownloads(id,()=>clips.filter(c=>c.enabled));
 
 function message(text){ $("status").textContent=text; viewer.note(text); }
@@ -446,9 +475,9 @@ async function next(token){
       }
       if(!state.wait && Math.abs(state.time-clip.start)<.75){
         reopening=false;
-        if(options.rate || options.zoom>1 || clip.cues.length){
+        if(options.personal || options.rate || options.zoom>1 || clip.cues.length){
           const [frame]=await chrome.scripting.executeScript({
-            target:{tabId},func:presentLesson,args:[id,{...options,cues:clip.cues,end:clip.end}]
+            target:{tabId},func:presentLesson,args:[id,{...options,cues:options.personal?[]:clip.cues,end:clip.end}]
           });
           if(token!==session) return;
           if(!frame?.result?.ready){

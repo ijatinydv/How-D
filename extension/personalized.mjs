@@ -66,3 +66,29 @@ export function buildPersonalizedLesson({steps,level,videoId,duration,box}={}){
     sourceLength:offset,playbackLength:offset/profile.rate
   };
 }
+
+export function lessonFromPlan(plan,title){
+  return {
+    version:1,title,videoId:plan.videoId,duration:plan.duration,box:plan.box,
+    zoom:plan.zoom,rate:plan.rate,repeat:plan.repeat,
+    clips:plan.chapters.map(({start,end})=>({start,end})),
+    captions:plan.captionSteps.map(i=>({
+      start:plan.chapters[i].start,end:plan.chapters[i].end,text:plan.chapters[i].caption
+    })),
+    personalized:{kind:"personalized",pauseAfter:[...plan.pauseAfter],captionSteps:[...plan.captionSteps]}
+  };
+}
+
+export function planSummary(plan){
+  const steps=plan.chapters.length;
+  const passes=plan.repeat===1?"1 pass":plan.repeat+" passes";
+  const lines=[
+    steps+(steps===1?" step":" steps")+" · "+plan.rate+"× speed · "+plan.zoom+"× zoom · "+passes,
+  ];
+  const extras=[];
+  if(plan.captionSteps.length) extras.push("Captions on");
+  extras.push(plan.pauseAfter.length?"Practice between steps":"Practice at the end");
+  lines.push(extras.join(" · "));
+  lines.push("About "+plan.playbackLength.toFixed(0)+"s playback excluding pauses");
+  return lines;
+}
