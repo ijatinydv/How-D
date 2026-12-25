@@ -111,6 +111,13 @@ try{
   await page.locator("#watchPersonal").click();
   await expect(page.locator("#personalPlayLevel")).toHaveText("BEGINNER");
   await expect(page.locator("#personalCaption")).toHaveText("First overlap appears.");
+  await expect(page.locator("#elapsed")).toContainText("/");
+  const beginnerMax=Number(await page.locator("#scrub").getAttribute("max"));
+  expect(beginnerMax).toBeGreaterThan(0);
+  await expect(page.locator("#elapsed")).toContainText("/ "+Math.floor(beginnerMax/60)+":"+String(Math.floor(beginnerMax%60)).padStart(2,"0"));
+  const chapterLabels=await page.locator("#chapters button").allTextContents();
+  expect(chapterLabels.length).toBeGreaterThan(0);
+  for(const label of chapterLabels) expect(label).toMatch(/\d+:\d+ – \d+:\d+/);
   await expect.poll(()=>movie.evaluate(v=>v.playbackRate)).toBe(0.5);
   await expect.poll(()=>movie.evaluate(v=>v.currentTime)).toBeGreaterThan(1);
   const pixels=await page.locator("#picture").evaluate(c=>{
@@ -122,20 +129,51 @@ try{
   await expect(page.locator("#practiceHold")).toBeVisible({timeout:40000});
   await expect(page.locator("#continueLesson")).toBeVisible();
   await expect(page.locator("#personalCaption")).toHaveText("First overlap appears.");
+  await expect(page.locator("#personalStep")).toHaveText("Step 1 of 2");
+  await expect(page.locator("#teachCount")).toHaveText("Step 1 of 2");
+  await expect(page.locator("#teachPractice")).toHaveText("Trace the first edge slowly.");
+  await expect(page.locator("#chapters [aria-current=true]")).toContainText("Clip 1 / Pass 2");
+  await page.locator("#personalCaptions").uncheck();
+  await expect(page.locator("#personalCaption")).toBeHidden();
+  await page.locator("#personalCaptions").check();
+  await expect(page.locator("#personalCaption")).toHaveText("First overlap appears.");
+  await page.locator("#hideTeach").click();
+  await expect(page.locator("#teachPanel")).toBeHidden();
+  await page.locator("#hideTeach").click();
+  await expect(page.locator("#teachCount")).toHaveText("Step 1 of 2");
+  await expect(page.locator("#teachPractice")).toHaveText("Trace the first edge slowly.");
+  await page.setViewportSize({width:560,height:520});
+  for(const id of ["#personalCaption","#continueLesson","#replayStep","#store","#scrub"]){
+    const box=await page.locator(id).boundingBox();
+    expect(box).toBeTruthy();
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y+box.height).toBeLessThanOrEqual(520);
+  }
+  await page.setViewportSize({width:1080,height:800});
   await page.locator("#viewer").screenshot({path:join(shots,"checkpoint.png")});
   await page.locator("#continueLesson").click();
   await expect(page.locator("#personalStep")).toContainText("Step 2",{timeout:15000});
   await expect(page.locator("#personalCaption")).toHaveText("Later overlap settles.",{timeout:15000});
   await expect(page.locator("#practiceHold")).toBeVisible({timeout:40000});
   await expect(page.locator("#toggle")).toHaveText("Play again");
-  await page.locator("#toggle").scrollIntoViewIfNeeded();
+  await page.setViewportSize({width:560,height:520});
+  for(const id of ["#personalCaption","#replayStep","#toggle","#store","#scrub"]){
+    const box=await page.locator(id).boundingBox();
+    expect(box).toBeTruthy();
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y+box.height).toBeLessThanOrEqual(520);
+  }
+  await page.setViewportSize({width:1080,height:800});
   await page.locator("#viewer").screenshot({path:join(shots,"beginner-complete.png")});
   await page.locator("#store").click();
   await expect(page.locator("#store")).toHaveText("Saved ✓");
   const saved=await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith("howd.lesson.v1.")).map(k=>localStorage.getItem(k)));
   expect(saved).toHaveLength(1);
   expect(saved[0]).not.toMatch(/Draw the mark|opening mark|Keep the lines|"why"|"practice"|beginner|goal/i);
-  expect(JSON.parse(saved[0]).personalized.kind).toBe("personalized");
+  const savedRecord=JSON.parse(saved[0]);
+  expect(savedRecord.personalized.kind).toBe("personalized");
+  const savedSource=savedRecord.clips.reduce((sum,clip)=>sum+(clip.end-clip.start),0)*savedRecord.repeat;
+  expect(beginnerMax).toBeCloseTo(savedSource/savedRecord.rate,5);
   await page.locator("#exitViewer").click();
   await expect.poll(()=>movie.evaluate(v=>({paused:v.paused,rate:v.playbackRate,scale:v.style.scale}))).toMatchObject({paused:true,rate:originalRate});
   expect(calls).toHaveLength(1);
@@ -164,10 +202,21 @@ try{
   expect(calls).toHaveLength(2);
 
   await page.locator("#library").click();
+  await expect(page.locator("#saved article p")).toContainText(Math.floor(beginnerMax/60)+":"+String(Math.floor(beginnerMax%60)).padStart(2,"0"));
   await page.locator("#saved .primary").click();
   await expect(page.locator("#personalChrome")).toBeVisible();
+  await expect(page.locator("#personalCaptions")).toBeChecked();
   await expect(page.locator("#teachChrome")).toBeHidden();
   await expect(page.locator("#watchStatus")).toContainText(/Playing from|Practice|Lesson complete/,{timeout:15000});
+  await page.locator("#personalCaptions").uncheck();
+  await page.locator("#viewerTitle").fill("Saved without captions");
+  await page.locator("#store").click();
+  await expect(page.locator("#store")).toHaveText("Saved ✓");
+  await page.locator("#exitViewer").click();
+  await page.locator("#library").click();
+  await page.locator("#saved article").filter({hasText:"Saved without captions"}).locator(".primary").click();
+  await expect(page.locator("#personalCaptions")).not.toBeChecked();
+  await expect(page.locator("#personalCaption")).toBeHidden();
   await page.locator("#exitViewer").click();
   expect(calls).toHaveLength(2);
 

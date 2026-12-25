@@ -125,12 +125,14 @@
 </div>
 <canvas id="picture" width="800" height="450" aria-label="Original video"></canvas>
 <p id="personalCaption" hidden></p>
+<div id="viewerTransport">
 <div id="practiceHold" hidden>
 <p id="practiceHoldText"></p>
 <div class="line"><button type="button" id="replayStep">Replay this step</button><button type="button" class="primary" id="continueLesson">Continue</button></div>
 </div>
 <input type="range" id="scrub" min="0" step="0.01" value="0" aria-label="Combined tutorial time">
 <div class="line"><button class="primary" id="toggle">Play</button><output id="elapsed"></output><button id="store">Save tutorial</button></div>
+</div>
 <div id="teachChrome" hidden>
 <button type="button" id="hideTeach">Hide notes</button>
 <section id="teachPanel">

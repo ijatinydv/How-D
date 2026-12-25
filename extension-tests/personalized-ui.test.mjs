@@ -27,9 +27,15 @@ test("teaching helper mentions the video lesson only as extra copy",async()=>{
 test("studio and viewer keep a distinct personalized open path",async()=>{
   const studio=await readFile(new URL("../extension/studio.mjs",import.meta.url),"utf8");
   const viewer=await readFile(new URL("../extension/viewer.mjs",import.meta.url),"utf8");
+  const html=await readFile(new URL("../extension/studio.html",import.meta.url),"utf8");
   assert.match(studio,/buildPersonalizedLesson/);
   assert.match(studio,/openPersonalized/);
   assert.match(viewer,/openPersonalized/);
+  assert.match(viewer,/heldPart/);
+  assert.match(viewer,/saveRecord/);
+  assert.match(viewer,/playbackTime/);
   assert.match(viewer,/textContent/);
   assert.doesNotMatch(viewer,/innerHTML/);
+  assert.match(html,/id="viewerTransport"/);
+  assert.match(html,/id="practiceHold"/);
 });
