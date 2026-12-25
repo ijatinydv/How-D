@@ -62,7 +62,7 @@ export function CanvasOverlay({ lesson, box, onSelect }: CanvasOverlayProps) {
     role="button"
     tabIndex={0}
     aria-label="Select an area of the video. Drag to select; arrow keys move; Shift and arrow keys resize."
-    style={{ position: "absolute", inset: 0, overflow: "hidden", cursor: "crosshair", touchAction: "none", outlineColor: "#69ffd0" }}
+    style={{ position: "absolute", inset: 0, overflow: "hidden", cursor: "crosshair", touchAction: "none", outlineColor: "var(--color-accent)" }}
     onPointerDown={onPointerDown}
     onPointerMove={onPointerMove}
     onPointerUp={onPointerUp}
@@ -79,6 +79,6 @@ export function CanvasOverlay({ lesson, box, onSelect }: CanvasOverlayProps) {
       onSelect(adjustBox(current, lesson.canvas, dx, dy, event.shiftKey));
     }}
   >
-    {pixels && <div aria-hidden="true" style={{ position: "absolute", left: pixels.x, top: pixels.y, width: pixels.width, height: pixels.height, boxSizing: "border-box", border: "2px solid #69ffd0", boxShadow: "0 0 0 9999px rgba(0, 0, 0, 0.42)", pointerEvents: "none" }} />}
+    {pixels && <div aria-hidden="true" style={{ position: "absolute", left: pixels.x, top: pixels.y, width: pixels.width, height: pixels.height, boxSizing: "border-box", border: "2px solid var(--color-accent)", boxShadow: "0 0 0 9999px rgba(16, 18, 22, 0.46)", pointerEvents: "none" }} />}
   </div>;
 }

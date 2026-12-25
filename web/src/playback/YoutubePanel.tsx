@@ -26,7 +26,7 @@ export function YoutubePanel({id,duration,clips,close}:{
        status==="error" ? <p>Unable to play the matching video. Local playback is available.{" "}
          <button className="underline" onClick={()=>{setStatus("loading"); retry(n=>n+1);}}>Retry YouTube</button></p> :
        status==="playing" ? "Playing selected clips on YouTube" :
-       <button className="rounded-lg bg-accent px-4 py-2 text-paper" onClick={()=>connection.current?.play()}>
+       <button className="rounded-lg bg-accent px-4 py-2 text-on-accent" onClick={()=>connection.current?.play()}>
          {status==="blocked" ? "Try YouTube play again" : status==="finished" ? "Replay on YouTube" :
           status==="paused" ? "Resume on YouTube" : "Play clips on YouTube"}
        </button>}

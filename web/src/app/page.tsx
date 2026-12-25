@@ -5,7 +5,7 @@ import "./home.css";
 export default function Home(){
   return <main className="landing">
     <header className="flex items-center justify-between gap-3 border-b border-line py-5">
-      <a href="/" className="flex items-center gap-2 text-2xl font-black tracking-[-.07em]"><img src="/icon.svg" alt="" width="34" height="34"/>HOW’D</a>
+      <a href="/" className="flex items-center gap-2 font-serif text-2xl font-semibold tracking-[-.04em]"><img src="/icon.svg" alt="" width="34" height="34"/>HOW’D</a>
       <nav className="flex items-center gap-5 text-sm font-medium sm:gap-8" aria-label="Main">
         <a href="#youtube" className="hidden sm:block">YouTube</a>
         <a href="#install">Install</a>

@@ -130,7 +130,7 @@ export default function Player({lesson, title, youtubeId}: {lesson: Lesson; titl
       </div>
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_372px]">
         <div className="min-w-0">
-          <div className="overflow-hidden rounded-2xl bg-panel border border-line shadow-xl">
+          <div className="overflow-hidden rounded-2xl border border-line bg-stage shadow-xl">
             <div className={"relative aspect-video bg-black" + (history ? " mb-28" : "")}>
               <video ref={video} src={media.src} playsInline preload="metadata"
                 aria-label="Original recording" className="absolute inset-0 h-full w-full"
@@ -142,7 +142,7 @@ export default function Player({lesson, title, youtubeId}: {lesson: Lesson; titl
                 <History box={box} media={media} times={moments(edits,media.durationMs)} /> :
                 <CanvasOverlay lesson={lesson} box={playingContext || source ? null : box ?? preview} onSelect={select} />}
             </div>
-            <div className="px-3 py-4 text-white sm:px-5">
+            <div className="px-3 py-4 text-on-stage sm:px-5">
               {activeClip && <div className="mb-3 flex items-center gap-3 text-sm" aria-live="polite">
                 <strong className="shrink-0 rounded-md bg-accent/10 px-2 py-1 font-mono text-xs text-accent">
                   {status==="finished" ? "Done" : (current+1)+" / "+included.length}
@@ -156,7 +156,7 @@ export default function Player({lesson, title, youtubeId}: {lesson: Lesson; titl
                 {!selecting && <span className="absolute -top-1 h-3.5 w-1 rounded bg-white" style={{left:100*time/media.durationMs+"%"}}/>}
               </div>
               <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-                <button className="rounded-lg bg-accent px-4 py-2 text-sm font-bold text-paper hover:bg-accent/85"
+                <button className="rounded-lg bg-accent px-4 py-2 text-sm font-bold text-on-accent hover:bg-accent/85"
                   onClick={mainAction} disabled={broken || status === "seeking" || (selecting && !!box && !included.length)}>
                   <span aria-hidden="true">{active ? "Ⅱ" : "▶"} </span>{actionLabel}
                 </button>
@@ -173,7 +173,7 @@ export default function Player({lesson, title, youtubeId}: {lesson: Lesson; titl
                     </svg>
                     {history ? "Close history" : "Region history"}
                   </button>}
-                {!selecting && <button className="rounded-lg bg-raised px-3 py-2 text-sm" onClick={reset}>Final frame</button>}
+                {!selecting && <button className="rounded-lg bg-white/10 px-3 py-2 text-sm" onClick={reset}>Final frame</button>}
               </div>
             </div>
           </div>
@@ -267,12 +267,12 @@ export default function Player({lesson, title, youtubeId}: {lesson: Lesson; titl
                     <span className="block text-xs font-normal text-muted">{((clip.endMs-clip.startMs)/1000).toFixed(1)}s · {credit}</span>
                   </button>
                   <button disabled={broken} title="Watch from here in source" aria-label={"Source at "+clock(clip.startMs)}
-                    className="rounded-md bg-paper px-2 py-1 font-mono text-xs text-accent hover:bg-raised"
+                    className="rounded-md bg-stage px-2 py-1 font-mono text-xs text-accent hover:bg-raised"
                     onClick={() => play(true,0,clip.startMs)}>{clock(clip.startMs)} ↗</button>
                 </div>;
               })}
             </div>
-            <button className="mt-4 w-full rounded-xl bg-accent px-3 py-3 text-sm font-bold text-paper hover:bg-accent/85"
+            <button className="mt-4 w-full rounded-xl bg-accent px-3 py-3 text-sm font-bold text-on-accent hover:bg-accent/85"
               disabled={!included.length || broken} onClick={() => play(false)}>Play selected clips</button>
           </>}
           <p className="mt-4 hidden sm:block border-t border-line pt-4 text-xs leading-relaxed text-muted">Focus the frame and use arrow keys to move your selection. Hold Shift to resize.</p>

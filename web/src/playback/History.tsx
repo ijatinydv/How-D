@@ -61,7 +61,7 @@ export function History({media, box, times}: {media:Media; box:Canvas; times:num
   return <>
     <canvas ref={canvas} width={media.width} height={media.height}
       aria-label="Historical crop" className="absolute inset-0 h-full w-full object-contain" />
-    <div className="absolute inset-x-0 top-full flex h-28 items-center gap-3 bg-paper px-3 sm:gap-5 sm:px-5">
+    <div className="absolute inset-x-0 top-full flex h-28 items-center gap-3 bg-stage px-3 text-on-stage sm:gap-5 sm:px-5">
       <canvas ref={zoom} aria-label="Magnified detail" className="h-20 w-1/4 rounded-lg bg-panel object-contain"/>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center justify-between gap-x-2 text-xs">
