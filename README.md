@@ -17,13 +17,15 @@ Open the [interactive portrait](https://how-d.vercel.app/demo/?lesson=portrait) 
 
 For a personalized lesson, choose **Beginner** or **Advanced**, enable **Explain while I watch** and try asking *How can I make the upper lashes look fuller while keeping the lines separate?* Review the crops before sending. Choose **Watch my personalized lesson** to play the original clips with captions, then **Save tutorial** to revisit them.
 
-## How it works
+## Architecture
+
+![Chrome finds matching YouTube timestamps locally and replays the clips. An optional hosted AI guide ranks clips and explains steps.](docs/extension-architecture.svg)
 
 The extension detects visual changes locally and determines candidate timestamps. If you opt in, the hosted guide sends cropped before-and-after comparisons, your question and skill level to OpenAI to rank those moments and explain them. The full video stays in your browser. Replay works without AI. Public guides are rate limited.
 
 Stable views work best. Camera movement, cuts and obstructions can cause missed or unrelated matches. For older edits, scan from the start. This can take about as long as the video.
 
-[Local setup](docs/development.md#run-locally) · [Extension guide](docs/extension.md) · [Architecture](docs/ARCHITECURE.md) · [Evaluation](docs/evaluation.md)
+[Local setup](docs/development.md#run-locally) · [Extension guide](docs/extension.md) · [Architecture details](docs/ARCHITECURE.md) · [Evaluation](docs/evaluation.md)
 
 ## Demo credits
 

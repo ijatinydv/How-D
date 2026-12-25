@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="544" viewBox="0 0 1080 544" role="img" aria-labelledby="title desc">
+  <title id="title">HOW’D Chrome extension architecture</title>
+  <desc id="desc">Chrome scans the YouTube tab and finds matching timestamps locally. Replay works directly. An optional hosted guide ranks the matches and returns explanations for personalized playback.</desc>
+  <defs>
+    <marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
+      <path d="M0 0 10 5 0 10Z" fill="#087763"/>
+    </marker>
+    <style>
+      text { font-family: Arial, sans-serif; fill: #132c31; }
+      .label { font-size: 17px; font-weight: bold; letter-spacing: 2px; fill: #086955; }
+      .title { font-size: 25px; font-weight: bold; }
+      .body { font-size: 20px; fill: #344c52; }
+      .arrow { stroke: #087763; stroke-width: 4; fill: none; marker-end: url(#tip); }
+      .icon { stroke: #087763; stroke-width: 3; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    </style>
+  </defs>
+  <rect width="1080" height="544" rx="22" fill="#f1f6f5"/>
+  <text x="36" y="46" class="label">CHROME EXTENSION</text>
+  <text x="1044" y="46" class="body" text-anchor="end">The full video stays in your browser</text>
+  <g fill="white" stroke="#bbd1ce" stroke-width="2">
+    <rect x="36" y="76" width="296" height="186" rx="16"/>
+    <rect x="392" y="76" width="296" height="186" rx="16"/>
+    <rect x="748" y="76" width="296" height="186" rx="16"/>
+  </g>
+  <g class="icon">
+    <rect x="61" y="99" width="46" height="32" rx="5"/>
+    <path d="M79 107 91 115 79 123Z"/>
+    <path d="M417 111V99H430 M449 99H462V111 M417 119V131H430 M449 131H462V119 M414 115H465"/>
+    <path d="M774 103H819 M774 127H819 M786 98V108 M807 122V132"/>
+  </g>
+  <g class="title">
+    <text x="60" y="170">YouTube tab</text>
+    <text x="416" y="170">Local vision</text>
+    <text x="772" y="170">Lesson player</text>
+  </g>
+  <g class="body">
+    <text x="60" y="207">Scan earlier footage</text>
+    <text x="60" y="233">and select a detail.</text>
+    <text x="416" y="207">Find when the selected</text>
+    <text x="416" y="233">region changed.</text>
+    <text x="772" y="207">Replay original clips,</text>
+    <text x="772" y="233">adjust speed and save.</text>
+  </g>
+  <path class="arrow" d="M340 169H382"/>
+  <path class="arrow" d="M696 169H738"/>
+  <rect x="36" y="376" width="1008" height="136" rx="16" fill="#d7f3e9"/>
+  <g class="arrow" stroke-dasharray="8 6">
+    <path d="M540 269V368"/>
+    <path d="M896 376V271"/>
+  </g>
+  <g class="body" text-anchor="end">
+    <text x="516" y="313">Reviewed crops,</text>
+    <text x="516" y="339">goal and skill level</text>
+    <text x="872" y="313">Ranked clips and</text>
+    <text x="872" y="339">step explanations</text>
+  </g>
+  <text class="label" x="60" y="420">OPTIONAL AI GUIDE</text>
+  <text class="title" x="60" y="462">Python API on Render</text>
+  <path class="arrow" d="M341 454H393"/>
+  <text class="title" x="416" y="462">OpenAI</text>
+  <text class="body" x="1020" y="462" text-anchor="end">Only after you choose to send</text>
+</svg>
