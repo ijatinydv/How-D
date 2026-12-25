@@ -102,7 +102,7 @@ export function presentLesson(id,options){
     if(cues.length){
       caption=document.createElement("div");
       caption.dataset.howdCaption="true";
-      caption.style.cssText="position:fixed;z-index:2147483647;pointer-events:none;background:#101114ee;color:#fff;font:600 17px/1.35 system-ui;padding:8px 14px;border-radius:10px;overflow-wrap:anywhere;text-align:center;box-sizing:border-box;";
+      caption.style.cssText="position:fixed;z-index:2147483647;pointer-events:none;background:#171a1fee;color:#f2f4f7;font:600 17px/1.35 'IBM Plex Sans',system-ui;padding:8px 14px;border-radius:10px;overflow-wrap:anywhere;text-align:center;box-sizing:border-box;";
       (document.fullscreenElement || document.body).append(caption);
     }
     function tick(){
