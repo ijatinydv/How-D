@@ -69,14 +69,14 @@ export function History({media, box, times}: {media:Media; box:Canvas; times:num
           <span className="font-mono text-accent">{(ms/1000).toFixed(2)}s</span>
         </div>
         <div className="mt-1 flex items-center gap-2">
-          <button aria-label="Previous frame" disabled={failed || !index} className="size-9 rounded-lg bg-raised text-xl" onClick={()=>setIndex(index-1)}>‹</button>
+          <button aria-label="Previous frame" disabled={failed || !index} className="size-9 rounded-lg bg-raised text-xl text-ink" onClick={()=>setIndex(index-1)}>‹</button>
           <input type="range" aria-label="History frame" className="h-9 min-w-0 flex-1 accent-accent"
             min={0} max={times.length-1} value={index} disabled={failed}
             aria-valuetext={(ms/1000).toFixed(2)+" seconds"}
             onChange={e=>setIndex(e.target.valueAsNumber)} />
-          <button aria-label="Next frame" disabled={failed || index===times.length-1} className="size-9 rounded-lg bg-raised text-xl" onClick={()=>setIndex(index+1)}>›</button>
+          <button aria-label="Next frame" disabled={failed || index===times.length-1} className="size-9 rounded-lg bg-raised text-xl text-ink" onClick={()=>setIndex(index+1)}>›</button>
         </div>
-        <p className="text-center text-xs text-muted" aria-live="polite">{index ? "Edit "+index+" of "+(times.length-1) : "Before the first edit"}</p>
+        <p className="text-center text-xs text-[#c5ccd6]" aria-live="polite">{index ? "Edit "+index+" of "+(times.length-1) : "Before the first edit"}</p>
       </div>
     </div>
   </>;
