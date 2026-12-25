@@ -163,3 +163,22 @@ On the unindexed [inking guide](https://www.youtube.com/watch?v=ZUzMB2T0yC4&t=45
 | Advanced | 7:13–7:19 | 1 | The edge gains a closer dark mark. | Spacing changes the visual weight. | Compare the gap at both ends. | 1 |
 
 These sentences come from the fixture, not a model. They prove the panel, level label and session-only wording. They do not show that a model can teach the upper lashes. A live two-call comparison remains pending. Empty grounded output would pass safety and still would not demonstrate teaching.
+
+## Phase 7.2 | Hosted teaching on the same art selection
+
+Developer-operated Chromium run on [Inking a Drawing by FSI](https://www.youtube.com/watch?v=ZUzMB2T0yC4&t=450s), shared under Creative Commons per the uploader. The published 0.8.1 ZIP was extracted to a temporary test copy with test-only YouTube and Render host grants and tab capture allowlisting. This bypasses the manual permission steps. The video was absent from the packaged index. Both levels used the same half-speed original playback, with Explain while I watch enabled. The service reported public OpenAI access and gpt-6-luna. This was a hosted test, without provider mocks.
+
+The first pair exposed a misleading reference to a corner outside the crop. Commit 28b03ae revised enhanced teaching instructions to avoid screen directions, ignore selection handles and focus on distinct teaching points. Render /health confirmed teachingRevision 2 before the retake. Four paid requests total across both pairs. The second scan was fresh, so there is no claim of identical pixels between the first scan and retake.
+
+On the retake, the source was paused at 7:30. Quick scan at double speed took 48.137 seconds, observed 57 of 60 seconds and suggested 7:14 to 7:24. We selected the same upper lash point (0.20, 0.30) and reviewed three pairs. Both POSTs used exactly the same RGB bytes, row count and question, checked before forwarding. The goal was “How can I make the upper lashes look fuller while keeping the lines separate?”
+
+| Level | HTTP | Evidence rows observed in player | Original footage | Paused at |
+| --- | --- | --- | --- | --- |
+| Beginner | 200 | 2 | 7:18 to 7:23 | 443.996 s |
+| Advanced | 200 | 2 then 3 | 7:18 to 7:24 | 444.516 s |
+
+The beginner guide points out separate lines and asks the learner to compare gaps. The advanced guide explains the tradeoff between density and separation, then asks the learner to compare gaps near the base. The second advanced row shows a subtle adjustment with selection handles visible. Treat its description of density as an interpretation. The original footage is the reference. Both runs reached Replay complete and paused. The beginner replay recovered from a stalled seek. The demo excerpts remove waiting, hold the final frames and enlarge AI notes without replacing the source action.
+
+To reproduce only with new paid authorization, run scripts/check_release.py first and extract the matching public ZIP into .cache/published72. From web run node tests/youtube-live.mjs with HOWD_FIELD=art, HOWD_QUICK=1, HOWD_RECORD_HOSTED=1, no HOWD_COMPARE_LEVELS and the flower fixture off. Inspect the unique .cache/guides-* review.png and timestamps before writing SEND TWO to that run's approval.txt. Without approval it times out. No retries are budgeted. Keep raw outputs private.
+
+This tests one late edit, not general accuracy or measured learning outcomes. No independent learner study or manual-scrubbing speedup is claimed.
